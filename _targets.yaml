@@ -1,0 +1,4 @@
+seroprevalence:
+  store: seroprevalence_targets
+  script: seroprevalence_targets.R
+
