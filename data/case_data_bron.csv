@@ -1,0 +1,416 @@
+Continent,Region,ADM_0,ADM1_code,ADM1_name,Additional_Location_Info,YEAR,CASES,SPECIES,SOURCE,ProMed_Archive_Number,NOTES
+Africa,Southern Africa,BWA,BWA.14_1,South east,NA,2014,1,goats,OIE-WAHIS,NA,NA
+Africa,Southern Africa,BWA,BWA.14_1,South east,NA,2017,1,cattle,OIE-WAHIS,NA,NA
+Africa,Southern Africa,BWA,BWA.2_1,Chobe,NA,2014,2,NA,ProMed,20140727.26,NA
+Africa,Southern Africa,BWA,BWA.4_1,Gaborone,NA,2010,135,cattle,ProMed,20100630.22,NA
+Africa,Central Africa,CAF,NA,NA,NA,1996,NA,NA,OIE 1996-2004,NA,multiannual incidence - no clin disease
+Africa,Central Africa,CAF,NA,NA,NA,1997,NA,NA,OIE 1996-2004,NA,reported
+Africa,Central Africa,CAF,NA,NA,NA,2011,NA,NA,OIE-WAHIS,NA,present w/o quant
+Africa,Western Africa,CIV,NA,NA,NA,1996,NA,NA,OIE 1996-2004,NA,multiannual incidence - no clin disease
+Africa,Central Africa,CMR,NA,NA,NA,2003,NA,NA,OIE 1996-2004,NA,multiannual incidence
+Africa,Central Africa,COD,COD.15_1,Lualaba,NA,2015,12,NA,OIE-WAHIS,NA,NA
+Africa,Central Africa,COD,COD.24_1,Tanganyika,NA,2015,4,NA,OIE-WAHIS,NA,NA
+Africa,Central Africa,COD,COD.4_1,Haut-Lomami,NA,2015,6,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,COM,NA,NA,NA,2008,50,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,COM,NA,NA,NA,2009,173,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,COM,NA,NA,NA,2010,14,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,COM,NA,NA,NA,2015,8,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,DJI,NA,NA,NA,2002,NA,NA,OIE 1996-2004,NA,reported
+Africa,Eastern Africa,DJI,NA,NA,NA,2003,NA,NA,OIE 1996-2004,NA,reported
+Africa,Northern Africa,EGY,EGY.10_1,Al Minya,NA,1977,NA,"sheep, cattle","Meegan 1979, Swanepoel 2004, ProMed","20081203.3798, 20071110.3648",NA
+Africa,Northern Africa,EGY,EGY.12_1,Al Qalyubiyah,NA,1977,NA,"sheep, camels, goats, buffalo","Meegan 1979, Digoutte 1989, Swanepoel 2004, ProMed","20081203.3798, 20071110.3648, 19980110.0071",NA
+Africa,Northern Africa,EGY,EGY.16_1,Ash Sharqiyah,NA,1977,NA,"sheep, camels, goats, buffalo","Meegan 1979, Digoutte 1989, Swanepoel 2004, ProMed","20081203.3798, 20071110.3648, 19980110.0071",NA
+Africa,Northern Africa,EGY,EGY.16_1,Ash Sharqiyah,Belbeis (city),1978,NA,NA,"Meegan 1979, Swanepoel 2004, ProMed","20081203.3798, 20071110.3648",NA
+Africa,Northern Africa,EGY,EGY.17_1,Aswan,NA,1977,NA,"sheep, camels, goats, buffalo","Meegan 1979, Digoutte 1989, Swanepoel 2004, ProMed","20081203.3798, 20071110.3648, 19980110.0071",NA
+Africa,Northern Africa,EGY,EGY.17_1,Aswan,NA,1978,NA,NA,"Meegan 1979, Swanepoel 2004, ProMed","20081203.3798, 20071110.3648",NA
+Africa,Northern Africa,EGY,EGY.17_1,Aswan,spread to all five districts of Aswan,1993,NA,NA,"Arthur 1993, Nielsen 2020, ProMed",20030827.22,NA
+Africa,Northern Africa,EGY,"EGY.17_1, EGY.18_1","Aswan, Asyut, Upper",NA,1997,NA,"sheep, cattle",El-Rahim 1999,NA,NA
+Africa,Northern Africa,EGY,EGY.18_1,Asyut,NA,1978,NA,"sheep, cattle","Meegan 1979, Swanepoel 2004, ProMed","20081203.3798, 20071110.3648",NA
+Africa,Northern Africa,EGY,EGY.5_1,Al Gharbiyah,NA,1978,NA,sheep,"Meegan 1979, Swanepoel 2004, ProMed","20081203.3798, 20071110.3648",NA
+Africa,Northern Africa,EGY,NA,NA,NA,1996,NA,NA,OIE 1996-2004,NA,"multiannual incidence, outbreak in specific zones"
+Africa,Northern Africa,EGY,NA,NA,NA,2003,NA,NA,Nielsen 2020,NA,NA
+Africa,Western Africa,GHA,NA,NA,NA,2018,NA,NA,OIE-WAHIS,NA,NA
+Africa,Western Africa,GHA,NA,NA,NA,2019,NA,NA,OIE-WAHIS,NA,NA
+Africa,Western Africa,GIN,GIN.4_1,Kankan,NA,2006,6,NA,OIE-WAHIS,NA,NA
+Africa,Western Africa,GMB,NA,NA,NA,1987,NA,"sheep, cattle, goats",Ksiazek 1989,NA,NA
+Africa,Western Africa,GMB,NA,NA,NA,2002,8,NA,OIE 1996-2004,NA,reported
+Africa,Central Africa,GNQ,NA,NA,NA,2004,NA,NA,OIE 1996-2004,NA,multiannual incidence - no clin disease
+Africa,Eastern Africa,KEN,KEN.1_1,Baringo,NA,2018,NA,"sheep, goats, cattle",ProMed,"20180716.5909071, 20180806.5950711",NA
+Africa,Eastern Africa,KEN,KEN.10_1,Kajiado,NA,1998,NA,NA,"Swanepoel 2004, Murithi 2010, ProMed",19980217.03,NA
+Africa,Eastern Africa,KEN,KEN.10_1,Kajiado,NA,2007,2,cattle,ProMed,"20070219.0624, 20070201.0413",NA
+Africa,Eastern Africa,KEN,KEN.10_1,Kajiado,NA,2018,NA,"sheep, goats, cattle",ProMed,"20180704.5886934, 20180806.5950711",NA
+Africa,Eastern Africa,KEN,KEN.13_1,Kiambu,NA,1998,NA,NA,"Swanepoel 2004, Murithi 2010, ProMed",19980217.03,NA
+Africa,Eastern Africa,KEN,KEN.13_1,Kiambu,Thika,2007,NA,NA,ProMed,20070201.04,NA
+Africa,Eastern Africa,KEN,KEN.14_1,Kilifi,Malindi,2007,NA,NA,ProMed,20070201.04,NA
+Africa,Eastern Africa,KEN,KEN.15_1,Kirinyaga,NA,2007,NA,NA,ProMed,20070201.04,NA
+Africa,Eastern Africa,KEN,KEN.15_1,Kirinyaga,"Kihingo, Murang'a",2019,4,cattle,ProMed,20190301.63,NA
+Africa,Eastern Africa,KEN,KEN.18_1,Kitui,NA,2018,NA,NA,ProMed,20180704.59,NA
+Africa,Eastern Africa,KEN,KEN.21_1,Lamu,NA,2007,NA,NA,ProMed,20070201.04,NA
+Africa,Eastern Africa,KEN,KEN.24_1,Mandera,NA,2018,NA,"sheep, goats, cattle",ProMed,20180702.59,NA
+Africa,Eastern Africa,KEN,KEN.25_1,Marsabit,NA,2018,NA,NA,ProMed,20180704.59,NA
+Africa,Eastern Africa,KEN,KEN.26_1,Meru,NA,2018,NA,NA,ProMed,20180716.59,NA
+Africa,Eastern Africa,KEN,KEN.29_1,Murang'a,Muragua,2007,NA,NA,ProMed,20070201.04,NA
+Africa,Eastern Africa,KEN,KEN.30_1,Nairobi,NA,2007,NA,NA,ProMed,20070201.04,NA
+Africa,Eastern Africa,KEN,KEN.31_1,Nakuru,"Nakuru Ct, Lake Naivasha",1989,NA,NA,"Murithi 2010, Logan 1992",NA,NA
+Africa,Eastern Africa,KEN,KEN.31_1,Nakuru,Nakuru,2006,NA,livestock,Evans 2008,NA,NA
+Africa,Eastern Africa,KEN,KEN.35_1,Nyandarua,Shamata,2019,5,"cattle, sheep",ProMed,20190301.63,NA
+Africa,Eastern Africa,KEN,KEN.38_1,Siaya,NA,2018,NA,NA,ProMed,20180806.6,NA
+Africa,Eastern Africa,KEN,KEN.39_1,Taita Taveta,NA,2007,NA,NA,ProMed,20070201.04,NA
+Africa,Eastern Africa,KEN,KEN.40_1,Tana River,"Bangale, Madogo",2006,167,"sheep, goats, camels",ProMed,20070101,NA
+Africa,Eastern Africa,KEN,KEN.40_1,Tana River,NA,2007,NA,NA,ProMed,20070201.04,NA
+Africa,Eastern Africa,KEN,KEN.40_1,Tana River,NA,2018,18,"sheep, goats",ProMed,20180622.59,NA
+Africa,Eastern Africa,KEN,KEN.46_1,Wajir,NA,2007,NA,NA,ProMed,20070201.04,NA
+Africa,Eastern Africa,KEN,KEN.46_1,Wajir,NA,2018,25,camelids,ProMed,"20180622.5869367, 20180609.5847216",NA
+Africa,Eastern Africa,KEN,KEN.7_1,Garissa,NA,2006,7500,"sheep, goats, cattle, camels","Murithi 2010, ProMed, Evans 2008","20070219.0624, 20070111.0118, 20070106.0058, 20061228.3643",NA
+Africa,Eastern Africa,KEN,KEN.7_1,Garissa,NA,2007,NA,NA,ProMed,20070201.04,NA
+Africa,Eastern Africa,KEN,KEN.9_1,Isiolo,NA,2007,NA,NA,ProMed,20070201.04,NA
+Africa,Eastern Africa,KEN,KEN.9_1,Isiolo,NA,2018,25,NA,ProMed,20180626.59,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1930,NA,sheep,"Swanepoel 2004, ProMed",20180701.59,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1931,NA,sheep,"Swanepoel 2004, ProMed",20170605.51,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1950,250000,NA,"Davies 1975, Murithi 2010",NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1951,250000,NA,"Davies 1975, Murithi 2010",NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1952,NA,NA,Davies 1975,NA,"cited Scott, Weddel, and Reid 1956 (unable to find this article online)"
+Africa,Eastern Africa,KEN,NA,NA,NA,1956,NA,NA,Murithi 2010,NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1961,NA,NA,"Davies 1985 (2), Murithi 2010",NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1962,NA,camelids,"Davies 1985, Davies 1985 (2)",NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1963,NA,NA,"Davies 1985 (2), Murithi 2010",NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1964,NA,NA,Murithi 2010,NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1967,NA,NA,"Davies 1985, Davies 1985 (2), Murithi 2010",NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1968,NA,NA,"Swanepoel 2004, Davies 1975, Davies 1985, Davies 1985 (2), Murithi 2010",NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1969,NA,NA,"Davies 1975, Murithi 2010",NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1970,NA,NA,"Davies 1975, Murithi 2010",NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1971,NA,NA,"Davies 1975, Murithi 2010",NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1977,NA,NA,"Davies 1985 (2), Murithi 2010",NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1978,NA,NA,"Davies 1985, Davies 1985 (2), Swanepoel 2004, Murithi 2010",NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1979,NA,NA,"Davies 1985, Davies 1985 (2), Swanepoel 2004",NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1981,NA,NA,Murithi 2010,NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1983,NA,NA,Murithi 2010,NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1990,NA,NA,Murithi 2010,NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1991,NA,NA,Murithi 2010,NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1993,NA,NA,Murithi 2010,NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1997,105,NA,"Swanepoel 2004, Murithi 2010, OIE 1996-2004",NA,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,1999,14,NA,OIE 1996-2004,NA,reported
+Africa,Eastern Africa,KEN,NA,NA,NA,2002,1,NA,OIE 1996-2004,NA,reported
+Africa,Eastern Africa,KEN,NA,NA,NA,2007,NA,"sheep, cattle","Murithi 2010, ProMed",20070129.04,NA
+Africa,Eastern Africa,KEN,NA,NA,NA,2018,130,"sheep, goats, cattle, camels",ProMed,"20180716.5909071, 20180620.5865028",NA
+Africa,Northern Africa,LBY,LBY.21_1,"Eddes, Elgrafa, Awbari",NA,2020,1,"sheep, goats",ProMed,20200229.7,NA
+Africa,Northern Africa,LBY,LBY.22_1,"Ash Shati, Brak Ashati, Wade ashati",NA,2020,3,"sheep, goats",ProMed,20200229.7,NA
+Africa,Northern Africa,LBY,"LBY.6_1,","Alkufrah, aljouf",NA,2020,21,"sheep, goats",ProMed,"20200115.6891516, 20200213.6986855",NA
+Africa,Eastern Africa,MDG,MDG.5_1,Toamasina,Fenerive,1990,NA,"bovine abortions, cattle","Morvan 1991, Swanepoel 2004, ProMed",19981219.24,NA
+Africa,Eastern Africa,MDG,NA,NA,NA,1991,NA,bovine abortions,"Morvan 1992 (2), Swanepoel 2004, ProMed",19981219.24,NA
+Africa,Eastern Africa,MDG,NA,NA,NA,1996,NA,NA,OIE 1996-2004,NA,multiannual incidence - no disease
+Africa,Eastern Africa,MDG,NA,NA,NA,2007,NA,NA,Nielsen 2020,NA,NA
+Africa,Eastern Africa,MDG,MDG.1_1,Antananarivo,NA,2008,9,cattle,"Jeanmaire 2011, ProMed",20080510.16,NA
+Africa,Eastern Africa,MDG,MDG.3_1,Fianarantsoa,NA,2008,16,cattle,"Jeanmaire 2011, ProMed",20081227.41,NA
+Africa,Eastern Africa,MDG,MDG.3_1,Fianarantsoa,NA,2009,1,cattle,ProMed,20090427.16,NA
+Africa,Western Africa,MLI,MLI.2_1,Gao,NA,2016,9,"sheep, goats",ProMed,20170128.48,NA
+Africa,Eastern Africa,MOZ,MOZ.10_1,Tete,NA,2013,28,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,MOZ,MOZ.11_1,Zambezia,NA,2007,7,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,MOZ,MOZ.11_1,Zambezia,NA,2018,4,"cattle, goats",OIE-WAHIS,NA,NA
+Africa,Eastern Africa,MOZ,MOZ.2_1,Gaza,NA,2013,145,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,MOZ,MOZ.2_1,Gaza,NA,2014,14,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,MOZ,MOZ.3_1,Inhambane,NA,2013,28,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,MOZ,MOZ.4_1,Manica,NA,2007,34,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,MOZ,MOZ.6_1,Maputo,NA,2013,2,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,MOZ,MOZ.6_1,Maputo,NA,2014,154,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,MOZ,MOZ.6_1,Maputo,NA,2016,23,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,MOZ,MOZ.6_1,Maputo,NA,2018,21,"cattle, goats",OIE-WAHIS,NA,NA
+Africa,Eastern Africa,MOZ,MOZ.9_1,Sofala,NA,2007,14,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,MOZ,MOZ.9_1,Sofala,NA,2014,398,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,MOZ,NA,NA,NA,1969,NA,NA,Swanepoel 2004,NA,NA
+Africa,Eastern Africa,MOZ,NA,NA,NA,1996,NA,NA,OIE 1996-2004,NA,reported
+Africa,Eastern Africa,MOZ,NA,NA,NA,1997,NA,NA,OIE 1996-2004,NA,reported
+Africa,Eastern Africa,MOZ,NA,NA,NA,2001,NA,NA,OIE 1996-2004,NA,reported
+Africa,Eastern Africa,MOZ,NA,NA,NA,2002,NA,NA,OIE 1996-2004,NA,reported
+Africa,Eastern Africa,MOZ,NA,NA,NA,2017,NA,NA,OIE-WAHIS,NA,NA
+Africa,Western Africa,MRT,MRT.11_1,Tagant,NA,2012,NA,NA,"Sow 2014, ProMed",20121102.14,"reported corresponding animal outbreak, but ""no information has been provided, then or now, concerning the progress and extent of the outbreak in the animal population"""
+Africa,Western Africa,MRT,MRT.11_1,Tagant,Moudjeira,2015,6,"sheep, goats",ProMed,20151107.38,NA
+Africa,Western Africa,MRT,MRT.11_1,Tagant,"Derguel, Tidjikja",2020,10,"camelids, sheep, goat, cattle","OIE-WAHIS, ProMed","20200926.7813988,20201114.7943971",numbers and extend is wider
+Africa,Western Africa,MRT,MRT.13_1,Trarza,Keur Macene,2002,NA,"sheep, goats",ProMed,20031020.26,7 for MRT in OID db
+Africa,Western Africa,MRT,MRT.13_1,Trarza,NA,2012,NA,NA,"Sow 2014, ProMed",20121102.14,"reported corresponding animal outbreak, but ""no information has been provided, then or now, concerning the progress and extent of the outbreak in the animal population"""
+Africa,Western Africa,MRT,MRT.13_1,Trarza,"Rosso, Mederdra",2013,41,"sheep, goats",ProMed,20131018.2,NA
+Africa,Western Africa,MRT,MRT.2_1,Assaba,Kiffa,1998,NA,"sheep, goats, cattle, camels",ProMed,"19981111.2181, 19981114.2197",NA
+Africa,Western Africa,MRT,MRT.2_1,Assaba,Kankossa,2002,NA,"sheep, goats",ProMed,20031020.26,NA
+Africa,Western Africa,MRT,MRT.2_1,Assaba,NA,2012,NA,NA,"Sow 2014, ProMed",20121102.14,"reported corresponding animal outbreak, but ""no information has been provided, then or now, concerning the progress and extent of the outbreak in the animal population"""
+Africa,Western Africa,MRT,MRT.2_1,Assaba,Kiffa,2015,8,"sheep, goats",ProMed,20151107.38,NA
+Africa,Western Africa,MRT,MRT.3_1,Brakna,NA,1998,NA,"sheep, camels",ProMed,19990101,4 for MRT in OIE db
+Africa,Western Africa,MRT,MRT.3_1,Brakna,Aleg,2002,120,NA,ProMed,20030105,NA
+Africa,Western Africa,MRT,MRT.3_1,Brakna,"Magta-Lahjar,  Bababé",2012,1198,NA,"Sow 2014, ProMed, OIE-WAHIS",20121102.14,"reported corresponding animal outbreak, but ""no information has been provided, then or now, concerning the progress and extent of the outbreak in the animal population"""
+Africa,Western Africa,MRT,MRT.3_1,Brakna,"Magta-Lahjar,  Bababé",2013,90,"sheep, goats",ProMed,20131018.2,NA
+Africa,Western Africa,MRT,MRT.3_1,Brakna,"Aleg, Magta-Lahjar",2015,5,"sheep, goats",ProMed,20151107.38,NA
+Africa,Western Africa,MRT,MRT.3_1,Brakna,"Cheggar, Inegmane, Aleg, Kreimi El Hassi,",2020,42,"camelids, sheep, goat, cattle","OIE-WAHIS, ProMed","20200926.7813988, 20201114.7943971",numbers and extend is wider
+Africa,Western Africa,MRT,MRT.5_1,Gorgol,Foum Gleita,2002,60,NA,ProMed,20030105,NA
+Africa,Western Africa,MRT,MRT.6_1,Guidimaka,NA,2013,40,"sheep, goats",ProMed,20131018.2,NA
+Africa,Western Africa,MRT,MRT.7_1,Hodh ech Chargui,NA,1998,NA,"sheep, camels",ProMed,19990101,NA
+Africa,Western Africa,MRT,MRT.8_1,Hodh el Gharbi,Aioun,1998,NA,"sheep, goats, cattle, camels",ProMed,"19981111.2181, 19981114.2197",NA
+Africa,Western Africa,MRT,MRT.8_1,Hodh el Gharbi,Kobeni,2002,NA,"sheep, goats",ProMed,20031020.26,NA
+Africa,Western Africa,MRT,MRT.8_1,Hodh el Gharbi,NA,2006,6,NA,OIE-WAHIS,NA,NA
+Africa,Western Africa,MRT,MRT.8_1,Hodh el Gharbi,NA,2012,NA,NA,"Sow 2014, ProMed",20121102.14,"reported corresponding animal outbreak, but ""no information has been provided, then or now, concerning the progress and extent of the outbreak in the animal population"""
+Africa,Western Africa,MRT,MRT.8_1,Hodh El Gharbi,"Chica, Tamchekett",2020,16,"camelids, sheep, goat, cattle","OIE-WAHIS, ProMed","20200926.7813988, 20201114.7943971",numbers and extend is wider
+Africa,Western Africa,MRT,NA,NA,NA,1987,NA,NA,"Paweska 2015, ProMed",20030105,NA
+Africa,Western Africa,MRT,NA,NA,NA,1988,NA,NA,Paweska 2015,NA,NA
+Africa,Western Africa,MRT,NA,NA,NA,1993,NA,small ruminants,Zeller 1995 (2),NA,NA
+Africa,Western Africa,MRT,NA,NA,NA,1999,NA,NA,OIE 1996-2004,NA,multiannual incidence
+Africa,Western Africa,MRT,NA,NA,NA,2003,4,NA,OIE 1996-2004,NA,reported
+Africa,Western Africa,MRT,NA,NA,NA,2010,173,NA,"Nielsen 2020, Faye 2014, OIE-WAHIS",NA,See WAHIS for ADM1 break up
+Africa,Western Africa,MRT,NA,Babebe,NA,2013,120,"sheep, goats",ProMed,20131018.2,NA
+Africa,Western Africa,MRT,NA,NA,NA,2017,NA,?+,OIE-WAHIS,NA,NA
+Africa,Western Africa,MRT,NA,NA,NA,2018,NA,?+,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,MWI,NA,NA,NA,1996,NA,NA,OIE 1996-2004,NA,multiannual incidence - no disease
+Africa,Eastern Africa,MWI,NA,NA,NA,1997,NA,NA,OIE 1996-2004,NA,multiannual incidence - no disease
+Africa,Eastern Africa,MWI,NA,NA,NA,1998,NA,NA,OIE 1996-2004,NA,multiannual incidence - no disease
+Africa,Eastern Africa,MWI,NA,NA,NA,1999,NA,NA,OIE 1996-2004,NA,multiannual incidence - no disease
+Africa,Eastern Africa,MWI,NA,NA,NA,2000,NA,NA,OIE 1996-2004,NA,multiannual incidence - no disease
+Africa,Eastern Africa,MWI,NA,NA,NA,2001,NA,NA,OIE 1996-2004,NA,multiannual incidence - no disease
+Africa,Eastern Africa,MWI,NA,NA,NA,2002,NA,NA,OIE 1996-2004,NA,multiannual incidence - no disease
+Africa,Eastern Africa,MYT,MYT.11_1,M'tsangamouji,NA,2008,12,cattle,ProMed,20080522.17,NA
+Africa,Eastern Africa,MYT,NA,NA,NA,2019,100,cattle,ProMed,20190211.63,NA
+Africa,Eastern Africa,MYT,NA,NA,NA,2019,26,ruminants,ProMed,20190820.66,NA
+Africa,Southern Africa,NAM,NA,NA,NA,1955,NA,sheep,Swanepoel 2004,NA,NA
+Africa,Southern Africa,NAM,NA,NA,NA,1985,NA,NA,ProMed,20100618.21,NA
+Africa,Southern Africa,NAM,NA,NA,NA,2010,63,Adusted for 17 ProMed records,OIE-WAHIS,NA,NA
+Africa,Southern Africa,NAM,NAM.1_1,!Karas,NA,2010,7,NA,ProMed,20100618.21,NA
+Africa,Southern Africa,NAM,NAM.11_1,Oshikoto,NA,2011,60,incl 6 wildlife,OIE-WAHIS,NA,NA
+Africa,Southern Africa,NAM,NAM.2_1,Erongo,NA,2010,NA,NA,ProMed,20100709.23,NA
+Africa,Southern Africa,NAM,NAM.3_1,Hardap,Hebron,2010,10,sheep,ProMed,"20100514.1577, 20100618.2050",NA
+Africa,Southern Africa,NAM,NAM.6_1,Kunene,NA,2012,7,Wildlife,OIE-WAHIS,NA,NA
+Africa,Western Africa,NER,NER.6_1,Tahoua,NA,2016,546,"sheep, goats, cattle","ProMed, OIE-WAHIS",20160920.45,NA
+Africa,Western Africa,NGA,NGA.2_1,Adamawa,NA,2017,NA,cattle,ProMed,20170727.52,NA
+Africa,Western Africa,NGA,NGA.20_1,Kano,NA,2017,NA,cattle,ProMed,20170727.52,NA
+Africa,Western Africa,NGA,NGA.34_1,Sokoto,NA,2017,NA,cattle,ProMed,20170727.52,NA
+Africa,Western Africa,NGA,NGA.8_1,Borno,NA,2017,NA,cattle,ProMed,20170727.52,NA
+Africa,Eastern Africa,RWA,NA,NA,NA,2012,97,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,RWA,NA,NA,NA,2014,8504,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,RWA,NA,NA,NA,2016,79,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,RWA,RWA.1_1,Gakenke,NA,2013,21,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,RWA,RWA.1_1,Gicumbi,NA,2018,39,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,RWA,RWA.2_1,Gisagara,NA,2013,136,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,RWA,RWA.2_1,Huye,NA,2013,49,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,RWA,RWA.2_1,Kamonyi,NA,2013,30,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,RWA,RWA.2_1,Gisagara,NA,2017,55,NA,OIE-WAHIS,NA,More details in OIE db
+Africa,Eastern Africa,RWA,RWA.2_1,Kamonyi,NA,2017,14,NA,OIE-WAHIS,NA,More details in OIE db
+Africa,Eastern Africa,RWA,RWA.2_1,Nyanza,NA,2017,12,NA,OIE-WAHIS,NA,More details in OIE db
+Africa,Eastern Africa,RWA,RWA.2_1,Nyaruguru,NA,2017,162,NA,OIE-WAHIS,NA,More details in OIE db
+Africa,Eastern Africa,RWA,RWA.2_1,Kamonyi,Amajyepfo,2018,23,cattle,"ProMed, OIE-WAHIS",20180731.59,More details in OIE db
+Africa,Eastern Africa,RWA,RWA.3_1,Bugesera,NA,2013,19,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,RWA,RWA.3_1,Kirehe,NA,2013,48,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,RWA,RWA.3_1,Nyagatare,NA,2013,95,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,RWA,RWA.3_1,Rwamagana,NA,2013,21,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,RWA,RWA.3_1,Bugesera,NA,2017,120,NA,OIE-WAHIS,NA,More details in OIE db
+Africa,Eastern Africa,RWA,RWA.3_1,Gatsibo,NA,2017,72,NA,OIE-WAHIS,NA,More details in OIE db
+Africa,Eastern Africa,RWA,RWA.3_1,Kayonza,NA,2017,394,NA,OIE-WAHIS,NA,More details in OIE db
+Africa,Eastern Africa,RWA,RWA.3_1,Kirehe,NA,2017,19,NA,OIE-WAHIS,NA,More details in OIE db
+Africa,Eastern Africa,RWA,RWA.3_1,Ngoma,NA,2017,37,NA,OIE-WAHIS,NA,More details in OIE db
+Africa,Eastern Africa,RWA,RWA.3_1,Nyagatare,NA,2017,214,NA,OIE-WAHIS,NA,More details in OIE db
+Africa,Eastern Africa,RWA,RWA.3_1,Nyarugenge,NA,2017,9,NA,OIE-WAHIS,NA,More details in OIE db
+Africa,Eastern Africa,RWA,RWA.3_1,Rwamagana,NA,2017,35,NA,OIE-WAHIS,NA,More details in OIE db
+Africa,Eastern Africa,RWA,RWA.3_1,Kayonza,NA,2018,54,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,RWA,RWA.3_1,Kirehe,NA,2018,12,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,RWA,RWA.3_1,Ngoma,NA,2018,14,cattle,"ProMed, OIE-WAHIS",20180731.59,More details in OIE db
+Africa,Eastern Africa,RWA,RWA.3_1,Rwamagana,NA,2018,15,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,RWA,RWA.4_1,Ruhango,NA,2013,32,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,RWA,RWA.5_1,Kicukiro,NA,2013,18,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,RWA,RWA.5_1,Gasabo,NA,2017,6,NA,OIE-WAHIS,NA,More details in OIE db
+Africa,Eastern Africa,RWA,RWA.5_1,Gasabo,NA,2018,24,NA,OIE-WAHIS,NA,NA
+Asia,Western Asia,SAU,SAU.10_1,Jizan,NA,2000,11000,"sheep, cattle, camels","ProMed, OIE 1996-2004",20040907.25,NA
+Asia,Western Asia,SAU,SAU.10_1,Jizan,NA,2004,5,sheep,ProMed,"20040907.2500, 20041003.2723",NA
+Asia,Western Asia,SAU,SAU.10_1,Jizan,NA,2010,6,"cattle, sheep",ProMed,20100824.3,NA
+Africa,Northern Africa,SDN,NA,NA,NA,1974,NA,"sheep, camels, goats",Digoutte 1989,NA,NA
+Africa,Northern Africa,SDN,NA,NA,NA,1975,NA,"sheep, camels, goats","Meegan 1979, Digoutte 1989",NA,NA
+Africa,Northern Africa,SDN,NA,NA,NA,1981,NA,"sheep, goats, cattle",ProMed,20180701.59,NA
+Africa,Northern Africa,SDN,SDN.10_1,Northern,Merowe and Ed Debba,2020,4578,livestock,ProMed,20201018.79,NA
+Africa,Northern Africa,SDN,SDN.11_1,Red Sea,NA,2019,21,goats,"ProMed, OIE-WAHIS",20191209.68,NA
+Africa,Northern Africa,SDN,SDN.12_1,River Nile,NA,2019,53,"sheep, goats","ProMed, OIE-WAHIS",20191107.68,NA
+Africa,Northern Africa,SDN,SDN.18_1,White Nile,Kosti,1973,NA,"sheep, camels, goats","Eisa 1984, Digoutte 1989, Swanepoel 2004, ProMed",20071110.36,NA
+Africa,Northern Africa,SDN,SDN.18_1,White Nile,NA,2007,NA,sheep,ProMed,"20071106.3611, 20071114.3694",NA
+Africa,Northern Africa,SDN,SDN.6_1,Kassala,NA,2019,8,sheep,"ProMed, OIE-WAHIS",NA,NA
+Africa,Northern Africa,SDN,SDN.7_1,Khartoum,NA,1976,NA,"sheep, camels, goats","Eisa 1984, Digoutte 1989, Swanepoel 2004, ProMed",20071110.36,NA
+Africa,Northern Africa,SDN,SDN.9_1,Northern Kurdofan,Northern Kurdofan,2019,12,sheep,"ProMed, OIE-WAHIS",NA,NA
+Africa,Western Africa,SEN,NA,NA,"Ross-Bethio, Rao, M Pal",1994,NA,NA,Thonnon 2002,NA,NA
+Africa,Western Africa,SEN,NA,NA,NA,1997,NA,NA,OIE 1996-2004,NA,multiannual incidence - no disease
+Africa,Western Africa,SEN,NA,NA,NA,1998,NA,NA,OIE 1996-2004,NA,multiannual incidence - no disease
+Africa,Western Africa,SEN,NA,NA,NA,1999,3,NA,OIE 1996-2004,NA,reported
+Africa,Western Africa,SEN,NA,NA,NA,2001,12,NA,OIE 1996-2004,NA,reported
+Africa,Western Africa,SEN,NA,NA,NA,2002,3,NA,OIE 1996-2004,NA,reported
+Africa,Western Africa,SEN,NA,NA,NA,2003,1868,"sheep, goats","ProMed, OIE 1996-2004",20031122.29,reported 16
+Africa,Western Africa,SEN,SEN.1_1,Dakar,NA,2013,7,cattle,"Sow 2016, ProMed",20140318.23,NA
+Africa,Western Africa,SEN,SEN.10_1,Saint-Louis,Dagana / Rosso,1987,NA,NA,Ksiazek 1989,NA,NA
+Africa,Western Africa,SEN,SEN.10_1,Saint-Louis,NA,2003,NA,"sheep, goats",ProMed,20031122.29,NA
+Africa,Western Africa,SEN,SEN.10_1,Saint-Louis,NA,2013,45,"cattle, goats, 8 wildlife","Sow 2016, ProMed, OIE-WAHIS","20130924.1964250, 20131018.2008030",NA
+Africa,Western Africa,SEN,SEN.10_1,Saint-Louis,NA,2014,1,NA,"Sow 2016, OIE-WAHIS",NA,NA
+Africa,Western Africa,SEN,SEN.10_1,Saint-Louis,NA,2015,63,NA,OIE-WAHIS,NA,NA
+Africa,Western Africa,SEN,SEN.10_1,Saint-Louis,NA,2019,84,sheep/goats,OIE-WAHIS,NA,NA
+Africa,Western Africa,SEN,SEN.10_1,Saint-Louis,Bango,2020,1,antelope,"OIE-WAHIS, ProMed",20201019.79,NA
+Africa,Western Africa,SEN,SEN.12_1,Tambacounda,NA,2003,NA,"sheep, goats",ProMed,20031122.29,NA
+Africa,Western Africa,SEN,SEN.12_1,Tambacounda,NA,2015,35,NA,OIE-WAHIS,NA,NA
+Africa,Western Africa,SEN,SEN.13_1,Thies,NA,2019,10,sheep/goats,OIE-WAHIS,NA,NA
+Africa,Western Africa,SEN,SEN.14_1,Ziguinchor,NA,2019,75,sheep/goats,OIE-WAHIS,NA,NA
+Africa,Western Africa,SEN,SEN.4_1,Kaffrine,NA,2018,9,NA,OIE-WAHIS,NA,NA
+Africa,Western Africa,SEN,SEN.5_1,Kaolack,NA,2015,11,NA,OIE-WAHIS,NA,NA
+Africa,Western Africa,SEN,SEN.5_1,Kaolack,NA,2018,10,NA,OIE-WAHIS,NA,NA
+Africa,Western Africa,SEN,SEN.6_1,Kedougou,NA,2018,34,NA,OIE-WAHIS,NA,NA
+Africa,Western Africa,SEN,SEN.8_1,Louga,NA,2018,21,NA,OIE-WAHIS,NA,NA
+Africa,Western Africa,SEN,SEN.8_1,Louga,NA,2019,12,sheep/goats,OIE-WAHIS,NA,NA
+Africa,Western Africa,SEN,SEN.9_1,Matam,NA,2003,NA,"sheep, goats",ProMed,20031122.29,NA
+Africa,Western Africa,SEN,SEN.9_1,Matam,NA,2016,30,NA,OIE-WAHIS,NA,NA
+Africa,Western Africa,SEN,SEN.9_1,Matam,NA,2018,37,NA,OIE-WAHIS,NA,NA
+Africa,Western Africa,SEN,SYC.25_1,Saint Louis,NA,2018,10,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,SOM,NA,NA,NA,1997,NA,NA,Swanepoel 2004,NA,NA
+Africa,Eastern Africa,SOM,SOM.10_1,Jubbada Hoose,Lower Juba,1998,NA,NA,"Swanepoel 2004, ProMed",19980123.02,NA
+Africa,Eastern Africa,SOM,SOM.10_1,Jubbada Hoose,NA,2007,NA,"sheep, goats",ProMed,20070109.01,NA
+Africa,Eastern Africa,SOM,SOM.9_1,Jubbada Dhexe,Middle Juba,1998,NA,NA,"Swanepoel 2004, ProMed",19980123.02,NA
+Africa,Eastern Africa,SSD,SSD.4_1,Lakes,NA,2017,8,cattle,"ProMed, OIE-WAHIS",20180309.57,NA
+Africa,Eastern Africa,SSD,SSD.5_1,North Bahr-al-Ghazal,Eastern Lakes,2018,9,cattle,ProMed,20180410.57,Not in OIE db
+Africa,Southern Africa,SWZ,SWZ.1_1,Hhohho,NA,2008,22,cattle,ProMed,20080729.23,NA
+Africa,Central Africa,TCD,NA,NA,NA,2002,NA,NA,OIE 1996-2004,NA,multiannual incidence - no clin disease
+Africa,Central Africa,TCD,NA,NA,NA,2018,9,antelope,ProMed,20190524.65,NA
+Africa,Eastern Africa,TZA,NA,NA,NA,1930,1026,NA,Sindato 2014,NA,NA
+Africa,Eastern Africa,TZA,NA,NA,NA,1947,1402,NA,Sindato 2014,NA,NA
+Africa,Eastern Africa,TZA,NA,NA,NA,1957,3518,NA,Sindato 2014,NA,NA
+Africa,Eastern Africa,TZA,NA,NA,NA,1960,NA,NA,Sindato 2014,NA,NA
+Africa,Eastern Africa,TZA,NA,NA,NA,1963,NA,NA,Sindato 2014,NA,NA
+Africa,Eastern Africa,TZA,NA,NA,NA,1968,NA,NA,Sindato 2014,NA,NA
+Africa,Eastern Africa,TZA,NA,NA,NA,1977,NA,NA,Sindato 2014,NA,NA
+Africa,Eastern Africa,TZA,NA,NA,NA,1978,NA,NA,Sindato 2014,NA,NA
+Africa,Eastern Africa,TZA,NA,NA,NA,1989,NA,NA,Sindato 2014,NA,NA
+Africa,Eastern Africa,TZA,NA,NA,NA,1996,NA,NA,ProMed,19980324.06,NA
+Africa,Eastern Africa,TZA,NA,NA,NA,1997,NA,NA,Sindato 2014,NA,NA
+Africa,Eastern Africa,TZA,NA,NA,NA,1998,93,sheep,"Sindato 2014, ProMed",19980309.04,NA
+Africa,Eastern Africa,TZA,NA,NA,NA,2006,NA,NA,Sindato 2014,NA,NA
+Africa,Eastern Africa,TZA,TZA.1_1,Arusha,NA,1998,NA,sheep,"Sindato 2014, ProMed",19980309.04,NA
+Africa,Eastern Africa,TZA,TZA.1_1,Arusha,NA,2007,12520,"sheep, goats, cattle","Sindato 2014, ProMed, OIE-WAHIS",20070212.05,NA
+Africa,Eastern Africa,TZA,TZA.14_1,Morogoro,NA,2007,NA,NA,"Sindato 2014, ProMed",20070324.1,NA
+Africa,Eastern Africa,TZA,TZA.25_1,Singida,NA,2007,5787,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,TZA,TZA.3_1,Dodoma,NA,2007,9423,NA,"Sindato 2014, ProMed, OIE-WAHIS",20070324.1,NA
+Africa,Eastern Africa,TZA,TZA.5_1,Iringa,NA,2007,4398,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,TZA,TZA.9_1,Kilimanjaro,NA,1998,NA,sheep,"Sindato 2014, ProMed",19980309.04,NA
+Africa,Eastern Africa,UGA,KEN.4_1,Busia,NA,2019,1,cattle,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,NA,NA,NA,1944,NA,NA,Smithburn 1948,NA,NA
+Africa,Eastern Africa,UGA,NA,NA,NA,2007,NA,?+,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,UGA.12_1,Kabale,NA,2016,136,NA,"ProMed, OIE-WAHIS",20160401.41,NA
+Africa,Eastern Africa,UGA,UGA.20_1,Kapchorwa,Kween,2018,28,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,UGA.28_1,Kotido,Kaabong,2018,3,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,UGA.28_1,Kotido,NA,2018,1,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,UGA.3_1,Arua,NA,2018,6,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,UGA.3_1,Arua,NA,2019,12,goats,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,UGA.37_1,Mayuge,NA,2019,8,cattle,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,UGA.39_1,Mbarara,Kiruhura,2017,13,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,UGA.39_1,Mbarara,Isingiro,2018,48,NA,"OIE-WAHIS, ProMed",20180817.6,NA
+Africa,Eastern Africa,UGA,UGA.39_1,Mbarara,Kiruhura,2018,129,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,UGA.39_1,Mbarara,NA,2018,24,NA,OIE-WAHIS,20180907.6,NA
+Africa,Eastern Africa,UGA,UGA.39_1,Mbarara,Mabarara,2019,7,cattle,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,UGA.42_1,Mpigi,Gomba,2017,2,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,UGA.43_1,Mubende,NA,2018,13,NA,"OIE-WAHIS, ProMed",20180124.56,NA
+Africa,Eastern Africa,UGA,UGA.45_1,Nakapiripirit,Amudat,2018,1,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,UGA.46_1,Nakasongola,Nakasonglola,2019,17,cattle,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,UGA.51_1,Rakai,Lyantonde,2018,40,NA,"OIE-WAHIS, ProMed",20180907.6,NA
+Africa,Eastern Africa,UGA,UGA.57_1,Wakiso,NA,2018,3,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,UGA.57_1,Wakiso,NA,2019,2,goats,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,UGA.6_1,Bushenyi,NA,2018,8,NA,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,UGA.6_1,Bushenyi,NA,2019,34,cattle,OIE-WAHIS,NA,NA
+Africa,Eastern Africa,UGA,UGA.9_1,Hoima,Holma,2018,1,NA,OIE-WAHIS,NA,NA
+Asia,Western Asia,YEM,NA,NA,NA,2000,6000,NA,"ProMed, CDC Yemen 2000",20040907.25,NA
+Asia,Western Asia,YEM,NA,NA,NA,2001,21,NA,OIE 1996-2004,NA,NA
+Asia,Western Asia,YEM,NA,NA,NA,2002,NA,NA,OIE 1996-2004,NA,multiannual incidence - suspected
+Asia,Western Asia,YEM,NA,NA,NA,2003,15,NA,OIE 1996-2004,NA,NA
+Asia,Western Asia,YEM,NA,NA,NA,2004,NA,NA,OIE 1996-2004,NA,multiannual incidence
+Africa,Southern Africa,ZAF,NA,NA,NA,1952,NA,NA,Swanepoel 2004,NA,NA
+Africa,Southern Africa,ZAF,NA,NA,NA,1958,NA,NA,Swanepoel 2004,NA,NA
+Africa,Southern Africa,ZAF,NA,NA,NA,1959,NA,NA,Swanepoel 2004,NA,NA
+Africa,Southern Africa,ZAF,NA,NA,NA,1971,NA,NA,Swanepoel 2004,NA,NA
+Africa,Southern Africa,ZAF,NA,NA,NA,1974,NA,NA,"Swanepoel 2004, Paweska 2015",NA,NA
+Africa,Southern Africa,ZAF,NA,NA,NA,2008,353,"sheep, goats, cattle, buffalo",Pienaar 2013,NA,OIE-WAHIS more details
+Africa,Southern Africa,ZAF,NA,NA,NA,2010,2791,14342case in report - OIE-WAHIS records,Pienaar 2013,NA,recorded in both indegenous and exotic wildlife
+Africa,Southern Africa,ZAF,NA,NA,NA,2011,4139,NA,Pienaar 2013,NA,OIE-WAHIS more details
+Africa,Southern Africa,ZAF,ZAF.1_1,Eastern Cape,NA,1973,NA,sheep,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.1_1,Eastern Cape,NA,1977,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.1_1,Eastern Cape,NA,1978,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.1_1,Eastern Cape,NA,1985,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.1_1,Eastern Cape,NA,2009,2,"sheep, goats, cattle",OIE-WAHIS,NA,OIE-WAHIS more details
+Africa,Southern Africa,ZAF,ZAF.1_1,Eastern Cape,NA,2010,550,"sheep, goats, cattle","Pienaar 2013, ProMed, OIE-WAHIS",20100321.09,OIE-WAHIS more details
+Africa,Southern Africa,ZAF,ZAF.1_1,Eastern Cape,NA,2011,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,NA,1951,NA,"cattle, sheep","Gear 1951, Pienaar 2013",NA,NA
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,Luckhoff,1953,NA,sheep,Gear 1955,NA,NA
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,NA,1955,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,NA,1956,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,NA,1957,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,"Frankfort, Kroonstad, Koppies, Odendaalsrus",1969,NA,NA,"Swanepoel 2004, Pienaar 2013",NA,NA
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,"Frankfort, Kroonstad, Koppies, Odendaalsrus",1970,NA,NA,"Swanepoel 2004, Pienaar 2013",NA,NA
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,NA,1973,NA,sheep,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,NA,1975,NA,NA,"Van Velden 1977, Swanepoel 2004, Paweska 2015",NA,NA
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,NA,1976,NA,NA,"Pienaar 2013, Swanepoel 2004, Paweska 2015",NA,NA
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,NA,1977,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,NA,1978,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,NA,1981,NA,NA,"Swanepoel 2004, Pienaar 2013",NA,NA
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,NA,1982,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,NA,1983,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,NA,1984,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,Lejweleputswa District,2010,8847,NA,"Pienaar 2013, ProMed, OIE-WAHIS",20100309.08,OIE-WAHIS more details
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,NA,2018,335,sheep,"ProMed, OIE-WAHIS",20180625.59,NA
+Africa,Southern Africa,ZAF,ZAF.3_1,Gauteng,Johannesburg,1950,NA,"cattle, sheep","Mundel 1951, Pienaar 2013, Paweska 2015, ProMed",20070219.06,NA
+Africa,Southern Africa,ZAF,ZAF.3_1,Gauteng,Johannesburg (Southern Transvaal),1951,NA,"cattle, sheep","Mundel 1951, Gear 1951, Pienaar 2013, Paweska 2015",NA,NA
+Africa,Southern Africa,ZAF,ZAF.3_1,Gauteng,NA,2008,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.3_1,Gauteng,NA,2010,5,"sheep, goats, cattle","Pienaar 2013, ProMed, OIE-WAHIS",20100321.09,OIE-WAHIS more details
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,Lower Umfolozi,1969,NA,NA,"Swanepoel 2004, Pienaar 2013",NA,NA
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,Lower Umfolozi,1970,NA,NA,"Swanepoel 2004, Pienaar 2013",NA,NA
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,NA,1973,NA,sheep,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,NA,1980,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,NA,1981,NA,NA,"Swanepoel 2004, Pienaar 2013",NA,NA
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,NA,1982,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,NA,1983,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,NA,1984,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,NA,1985,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,NA,1991,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,NA,2009,275,"sheep, goats, cattle","Pienaar 2013, ProMed, OIE-WAHIS",20090310.1,OIE-WAHIS more details
+Africa,Southern Africa,ZAF,ZAF.5_1,Limpopo,NA,2008,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.5_1,Limpopo,NA,2010,1,"sheep, goats, cattle","Pienaar 2013, OIE-WAHIS",NA,OIE-WAHIS more details
+Africa,Southern Africa,ZAF,ZAF.6_1,Mpumalanga,Standerton,1969,NA,NA,"Swanepoel 2004, Pienaar 2013",NA,NA
+Africa,Southern Africa,ZAF,ZAF.6_1,Mpumalanga,Standerton,1970,NA,NA,"Swanepoel 2004, Pienaar 2013",NA,NA
+Africa,Southern Africa,ZAF,ZAF.6_1,Mpumalanga,"Kruger National Park, Skukuza",1999,6,"buffalo, goats","Pienaar 2013, ProMed",19990208.02,NA
+Africa,Southern Africa,ZAF,ZAF.6_1,Mpumalanga,NA,2008,5,buffalo,"Pienaar 2013, ProMed",20080210.05,NA
+Africa,Southern Africa,ZAF,ZAF.6_1,Mpumalanga,NA,2008,NA,"sheep, cattle","Mapaco 2012, Pienaar 2013, ProMed",20080729.23,NA
+Africa,Southern Africa,ZAF,ZAF.6_1,Mpumalanga,NA,2009,11,"sheep, goats, cattle","Pienaar 2013, OIE-WAHIS",NA,OIE-WAHIS more details
+Africa,Southern Africa,ZAF,ZAF.6_1,Mpumalanga,NA,2010,31,"sheep, goats, cattle","Pienaar 2013, ProMed, OIE-WAHIS",20100321.09,OIE-WAHIS more details
+Africa,Southern Africa,ZAF,ZAF.7_1,North West,Western Transvaal,1951,NA,"cattle, sheep","Gear 1951, Pienaar 2013",NA,NA
+Africa,Southern Africa,ZAF,ZAF.7_1,North West,Vryburg,1969,NA,NA,"Swanepoel 2004, Pienaar 2013",NA,NA
+Africa,Southern Africa,ZAF,ZAF.7_1,North West,Vryburg,1970,NA,NA,"Swanepoel 2004, Pienaar 2013",NA,NA
+Africa,Southern Africa,ZAF,ZAF.7_1,North West,NA,1973,NA,sheep,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.7_1,North West,NA,1977,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.7_1,North West,NA,2008,22,cattle,"Pienaar 2013, ProMed",20080607.18,NA
+Africa,Southern Africa,ZAF,ZAF.7_1,North West,NA,2010,444,"sheep, goats, cattle","Pienaar 2013, ProMed",20100324.09,OIE-WAHIS more details
+Africa,Southern Africa,ZAF,ZAF.8_1,Northern Cape,NA,1951,NA,"cattle, sheep","Gear 1951, Pienaar 2013",NA,NA
+Africa,Southern Africa,ZAF,ZAF.8_1,Northern Cape,Gannapan,1953,NA,"cattle, sheep",Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.8_1,Northern Cape,NA,1973,NA,sheep,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.8_1,Northern Cape,NA,1977,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.8_1,Northern Cape,NA,1978,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.8_1,Northern Cape,NA,2009,53,"sheep, goats, cattle",Pienaar 2013,NA,OIE-WAHIS more details
+Africa,Southern Africa,ZAF,ZAF.8_1,Northern Cape,NA,2010,1062,"sheep, goats, cattle","Pienaar 2013, ProMed",20100321.09,OIE-WAHIS more details
+Africa,Southern Africa,ZAF,ZAF.8_1,Northern Cape,NA,2011,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.9_1,Western Cape,NA,1973,NA,sheep,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.9_1,Western Cape,NA,1983,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.9_1,Western Cape,NA,1985,NA,NA,Pienaar 2013,NA,NA
+Africa,Southern Africa,ZAF,ZAF.9_1,Western Cape,NA,2010,611,"sheep, goats, cattle","Pienaar 2013, ProMed",20100330.1,OIE-WAHIS more details
+Africa,Southern Africa,ZAF,ZAF.9_1,Western Cape,NA,2011,NA,NA,Pienaar 2013,NA,NA
+Africa,Eastern Africa,ZMB,NA,NA,NA,1973,NA,NA,Swanepoel 2004,NA,NA
+Africa,Eastern Africa,ZMB,NA,NA,NA,1974,NA,NA,"Davies 1992, Swanepoel 2004",NA,NA
+Africa,Eastern Africa,ZMB,NA,NA,NA,1975,NA,NA,Davies 1992,NA,NA
+Africa,Eastern Africa,ZMB,NA,NA,NA,1976,NA,NA,Davies 1992,NA,NA
+Africa,Eastern Africa,ZMB,NA,NA,NA,1977,NA,NA,Davies 1992,NA,NA
+Africa,Eastern Africa,ZMB,NA,NA,NA,1978,NA,NA,"Davies 1992, Swanepoel 2004",NA,NA
+Africa,Eastern Africa,ZMB,NA,NA,NA,1985,NA,NA,Swanepoel 2004,NA,NA
+Africa,Eastern Africa,ZMB,NA,NA,NA,1995,NA,NA,OIE 1996-2004,NA,mulitannual incidence - last record
+Africa,Eastern Africa,ZMB,NA,NA,NA,1997,NA,NA,OIE 1996-2004,NA,mulitannual incidence
+Africa,Eastern Africa,ZWE,NA,NA,NA,1957,NA,NA,Swanepoel 2004,NA,NA
+Africa,Eastern Africa,ZWE,NA,NA,NA,1970,NA,NA,Swanepoel 2004,NA,NA
+Africa,Eastern Africa,ZWE,NA,NA,NA,1978,NA,"sheep, cattle","Swanepoel 1976, Swanepoel 2004",NA,NA
+Africa,Eastern Africa,ZWE,NA,NA,NA,1995,NA,NA,OIE 1996-2004,NA,mulitannual incidence - last record
+Africa,Eastern Africa,ZWE,NA,NA,NA,1996,NA,NA,OIE 1996-2004,NA,multiannual incidence - no disease
+Africa,Eastern Africa,ZWE,NA,NA,NA,1999,5,NA,OIE 1996-2004,NA,multiannual incidence
+Africa,Eastern Africa,ZWE,ZWE.3_1,Manicaland,NA,2001,8,cattle,ProMed,20010923.23,2 OIE db
+Africa,Eastern Africa,ZWE,ZWE.4_1,Mashonaland Central,NA,1969,NA,cattle,"Swanepoel 1976, Swanepoel 2004",NA,NA
+Africa,Eastern Africa,ZWE,ZWE.4_1,Mashonaland Central,NA,1998,NA,sheep,ProMed,19980414.07,NA
+Africa,Eastern Africa,ZWE,ZWE.5_1,Mashonaland East,NA,1969,NA,cattle,"Swanepoel 1976, Swanepoel 2004",NA,NA
+Africa,Eastern Africa,ZWE,ZWE.5_1,Mashonaland East,NA,1998,NA,cattle,ProMed,19980414.07,10 in OIE db
+Africa,Eastern Africa,ZWE,ZWE.6_1,Mashonaland West,NA,1969,NA,cattle,"Swanepoel 1976, Swanepoel 2004",NA,NA
+Africa,Eastern Africa,ZWE,ZWE.8_1,Matabeleland North,NA,1955,NA,"sheep, cattle","Swanepoel 1976, Swanepoel 2004, Shone 1958",NA,NA
+Africa,Eastern Africa,ZWE,ZWE.9_1,Matabeleland South,NA,1955,NA,sheep,"Swanepoel 1976, Swanepoel 2004",NA,NA

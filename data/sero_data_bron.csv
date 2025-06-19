@@ -1,0 +1,674 @@
+Continent,Region,ADM_0,ADM1_code,ADM1_name,YEAR,YEAR_upper,OUTBREAK2,SPECIES,SAMPLE_SIZE,POSITIVE,RAW_PROPORTION,PROPORTION,TEST_USED,AB_TYPE,SOURCE
+Africa,Western Africa,BEN,NA,NA,1991,NA,No,cattle,400,83,0.2075,0.2075,ELISA,IgG,Zeller 1995 (1)
+Africa,Western Africa,BEN,NA,NA,1991,NA,No,sheep,706,12,0.016997167,0.016997167,ELISA,IgG,Zeller 1995 (1)
+Africa,Western Africa,BFA,NA,NA,1984,1985,No,"cattle, horses, sheep",96,3,0.03125,0.03125,IFA,IgM_IgG,Saluzzo 1987
+Africa,Western Africa,BFA,NA,NA,1987,NA,No,sheep,482,76,0.157676349,0.157676349,ELISA,IgG,Gonzalez 1992
+Africa,Western Africa,BFA,NA,NA,1990,1991,No,sheep,1395,24,0.017204301,0.017204301,ELISA,IgG,Zeller 1995 (1)
+Africa,Western Africa,BFA,BFA.10_1,Nord,2005,2007,No,cattle,40,9,0.225,0.225,ELISA,IgG,Boussini 2014
+Africa,Western Africa,BFA,BFA.10_1,Nord,2005,2007,No,goats,40,0,0,0,ELISA,IgG,Boussini 2014
+Africa,Western Africa,BFA,BFA.10_1,Nord,2005,2007,No,sheep,40,0,0,0,ELISA,IgG,Boussini 2014
+Africa,Western Africa,BFA,BFA.11_1,Plateau-Central,2005,2007,No,cattle,40,6,0.15,0.15,ELISA,IgG,Boussini 2014
+Africa,Western Africa,BFA,BFA.11_1,Plateau-Central,2005,2007,No,goats,80,0,0,0,ELISA,IgG,Boussini 2014
+Africa,Western Africa,BFA,BFA.11_1,Plateau-Central,2005,2007,No,sheep,80,4,0.05,0.05,ELISA,IgG,Boussini 2014
+Africa,Western Africa,BFA,BFA.12_1,Sahel,2005,2007,No,cattle,40,3,0.075,0.075,ELISA,IgG,Boussini 2014
+Africa,Western Africa,BFA,BFA.12_1,Sahel,2005,2007,No,goats,80,8,0.1,0.1,ELISA,IgG,Boussini 2014
+Africa,Western Africa,BFA,BFA.12_1,Sahel,2005,2007,No,sheep,80,10,0.125,0.125,ELISA,IgG,Boussini 2014
+Africa,Southern Africa,BWA,BWA.2_1,Chobe,2010,2011,Outbreak associated,cattle,424,36,0.08490566,0.08490566,VNT,IgM_IgG,Jori 2014
+Africa,Southern Africa,BWA,BWA.12_1,North-West,2010,NA,Outbreak associated,buffalo,72,7,0.097222222,0.097222222,VNT,IgM_IgG,Jori 2015
+Africa,Southern Africa,BWA,BWA.12_1,North-West,2010,NA,Outbreak associated,cattle,439,13,0.029612756,0.029612756,VNT,IgM_IgG,Jori 2015
+Africa,Southern Africa,BWA,BWA.2_1,Chobe,2010,NA,Outbreak associated,buffalo,78,12,0.153846154,0.153846154,VNT,IgM_IgG,Jori 2015
+Africa,Southern Africa,BWA,BWA.2_1,Chobe,2010,NA,Outbreak associated,cattle,424,36,0.08490566,0.08490566,VNT,IgM_IgG,Jori 2015
+Africa,Central Africa,CAF,NA,NA,1985,1986,No,sheep,30,14,0.466666667,0.466666667,IFA,Unknown,Gonzalez 1987
+Africa,Central Africa,CAF,NA,NA,1985,1986,No,cattle,294,0,0,0,IFA,Unknown,Gonzalez 1987
+Africa,Central Africa,CAF,NA,NA,1992,1993,No,cattle,237,19,0.080168776,0.080168776,ELISA,IgG,Guilherme 1996
+Africa,Central Africa,CAF,CAF.2.1,Bangui,2010,2012,Outbreak associated,cattle,727,57,0.078404402,0.078404402,ELISA,IgG,Nakoune 2016
+Africa,Central Africa,CAF,CAF.2.1,Bangui,2010,2012,Outbreak associated,goats,219,11,0.050228311,0.050228311,ELISA,IgG,Nakoune 2016
+Africa,Central Africa,CAF,CAF.2.1,Bangui,2010,2012,Outbreak associated,sheep,325,42,0.129230769,0.129230769,ELISA,IgG,Nakoune 2016
+Africa,Western Africa,CIV,NA,NA,1990,1992,No,sheep,1049,91,0.086749285,0.086749285,ELISA,IgG,Zeller 1995 (1)
+Africa,Western Africa,CIV,NA,NA,2012,2014,No,cattle,192,8,0.041666667,0.041666667,ELISA,IgM_IgG,Kanouté 2016
+Africa,Western Africa,CIV,NA,NA,2012,2014,No,goats,161,0,0,0,ELISA,IgM_IgG,Kanouté 2016
+Africa,Western Africa,CIV,NA,NA,2012,2014,No,sheep,333,8,0.024024024,0.024024024,ELISA,IgM_IgG,Kanouté 2016
+Africa,Central Africa,CMR,CMR.1_1,Adamaoua,1967,NA,No,sheep,63,14,0.222222222,0.222222222,Uncertain,IgM_IgG,Maurice 1967
+Africa,Central Africa,CMR,CMR.4_1,Extrême-Nord,1967,NA,No,sheep,59,27,0.457627119,0.457627119,Uncertain,IgM_IgG,Maurice 1967
+Africa,Central Africa,CMR,NA,NA,1989,NA,No,sheep,413,51,0.123486683,0.123486683,ELISA,IgG,Zeller 1995 (1)
+Africa,Central Africa,CMR,NA,NA,1989,NA,No,cattle,203,19,0.093596059,0.093596059,ELISA,IgG,Zeller 1995 (1)
+Africa,Central Africa,CMR,CMR.2_1,Centre,2003,NA,Outbreak associated,goats,26,6,0.230769231,0.230769231,ELISA,IgG,LeBreton 2006
+Africa,Central Africa,CMR,CMR.1_1,Adamaoua,2013,2013,No,cattle,748,65,0.086898396,0.086898396,ELISA,IgG,de Bronsvoort 2019
+Africa,Central Africa,CMR,CMR.6_1,Nord-Ouest,2013,2013,No,cattle,750,52,0.069333333,0.069333333,ELISA,IgG,de Bronsvoort 2019
+Africa,Central Africa,CMR,CMR.1_1,Adamaoua,2013,2014,No,cattle,265,31,0.116981132,0.116981132,ELISA,IgM,Rissmann 2017
+Africa,Central Africa,CMR,CMR.10_1,Sud,2013,2014,No,cattle,46,5,0.108695652,0.108695652,ELISA,IgM,Rissmann 2017
+Africa,Central Africa,CMR,CMR.10_1,Sud,2013,2014,No,ruminants,175,6,0.034285714,0.034285714,ELISA,IgM,Rissmann 2017
+Africa,Central Africa,CMR,CMR.2_1,Centre,2013,2014,No,cattle,11,1,0.090909091,0.090909091,ELISA,IgM,Rissmann 2017
+Africa,Central Africa,CMR,CMR.2_1,Centre,2013,2014,No,ruminants,223,11,0.049327354,0.049327354,ELISA,IgM,Rissmann 2017
+Africa,Central Africa,CMR,CMR.4_1,Extrême-Nord,2013,2014,No,cattle,251,48,0.19123506,0.19123506,ELISA,IgM,Rissmann 2017
+Africa,Central Africa,CMR,CMR.4_1,Extrême-Nord,2013,2014,No,ruminants,14,1,0.071428571,0.071428571,ELISA,IgM,Rissmann 2017
+Africa,Central Africa,CMR,CMR.5_1,Littoral,2013,2014,No,ruminants,82,1,0.012195122,0.012195122,ELISA,IgM,Rissmann 2017
+Africa,Central Africa,CMR,CMR.6_1,Nord-Ouest,2013,2014,No,ruminants,210,6,0.028571429,0.028571429,ELISA,IgM,Rissmann 2017
+Africa,Central Africa,CMR,CMR.7_1,Nord,2013,2014,No,cattle,459,54,0.117647059,0.117647059,ELISA,IgM,Rissmann 2017
+Africa,Central Africa,CMR,CMR.7_1,Nord,2013,2014,No,ruminants,42,1,0.023809524,0.023809524,ELISA,IgM,Rissmann 2017
+Africa,Central Africa,CMR,CMR.8_1,Ouest,2013,2014,No,ruminants,55,1,0.018181818,0.018181818,ELISA,IgM,Rissmann 2017
+Africa,Central Africa,CMR,CMR.9_1,Sud-Ouest,2013,2014,No,ruminants,120,4,0.033333333,0.033333333,ELISA,IgM,Rissmann 2017
+Africa,Central Africa,CMR,CMR.7_1,Nord,2016,2017,No,goats,355,8,0.022535211,0.022535211,ELISA,IgG,Poueme 2019
+Africa,Central Africa,CMR,CMR.7_1,Nord,2016,2017,No,sheep,325,15,0.046153846,0.046153846,ELISA,IgG,Poueme 2019
+Africa,Central Africa,COD,COD.19_1,Nord-Kivu,2013,NA,No,cattle,152,19,0.125,0.125,ELISA,IgG,Tshilenge 2018
+Africa,Central Africa,COD,COD.22-1,Sud-Kivu,2013,NA,No,cattle,150,0,0,0,ELISA,IgG,Tshilenge 2018
+Africa,Central Africa,COD,COD.6_1,Ituri,2013,NA,No,cattle,150,9,0.06,0.06,ELISA,IgG,Tshilenge 2018
+Africa,Central Africa,COD,COD.11_1,Kongo Central,2014,2015,Outbreak associated,cattle,222,21,0.094594595,0.094594595,ELISA,IgG,Tshilenge 2019
+Africa,Central Africa,COD,COD.12_1,Kwango,2014,2015,Outbreak associated,cattle,151,29,0.19205298,0.19205298,ELISA,IgG,Tshilenge 2019
+Africa,Central Africa,COD,COD.16_1,Maï-Ndombe,2014,2015,Outbreak associated,cattle,85,16,0.188235294,0.188235294,ELISA,IgG,Tshilenge 2019
+Africa,Central Africa,COD,COD.19_1,Nord-Kivu,2014,2015,Outbreak associated,cattle,254,56,0.220472441,0.220472441,ELISA,IgG,Tshilenge 2019
+Africa,Central Africa,COD,COD.2_1,Équateur,2014,2015,Outbreak associated,cattle,170,8,0.047058824,0.047058824,ELISA,IgG,Tshilenge 2019
+Africa,Central Africa,COD,COD.22-1,Sud-Kivu,2014,2015,Outbreak associated,cattle,150,8,0.053333333,0.053333333,ELISA,IgG,Tshilenge 2019
+Africa,Central Africa,COD,COD.3_1,Haut-Katanga,2014,2015,Outbreak associated,cattle,268,34,0.126865672,0.126865672,ELISA,IgG,Tshilenge 2019
+Africa,Central Africa,COD,COD.9_1,Kasaï,2014,2015,Outbreak associated,cattle,156,11,0.070512821,0.070512821,ELISA,IgG,Tshilenge 2019
+Africa,Central Africa,COD,MAR.10_1,Oriental,2014,2015,Outbreak associated,cattle,219,20,0.091324201,0.091324201,ELISA,IgG,Tshilenge 2019
+Africa,Central Africa,COD,COD.13_1,Kwilu,2017,NA,No,cattle,677,43,0.06351551,0.06351551,IFA,IgG,Halawi 2019
+Africa,Eastern Africa,COM,NA,NA,2009,NA,Outbreak associated,ruminants,488,160,0.327868852,0.327868852,ELISA,IgG,Roger 2011
+Africa,Eastern Africa,COM,COM.1_1,Mwali,2011,NA,Outbreak associated,ruminants,48,22,0.458333333,0.458333333,ELISA,IgG,Roger 2014
+Africa,Eastern Africa,COM,COM.2_1,Njazídja,2011,NA,Outbreak associated,ruminants,174,43,0.247126437,0.247126437,ELISA,IgG,Roger 2014
+Africa,Eastern Africa,COM,COM.3_1,Nzwani,2011,NA,Outbreak associated,ruminants,53,11,0.20754717,0.20754717,ELISA,IgG,Roger 2014
+Africa,Northern Africa,EGY,NA,NA,1977,1978,Outbreak associated,buffalo,744,149,0.200268817,0.200268817,HI,IgM_IgG,Hoogstraal 1979
+Africa,Northern Africa,EGY,NA,NA,1977,1978,Outbreak associated,camels,466,100,0.214592275,0.214592275,HI,IgM_IgG,Hoogstraal 1979
+Africa,Northern Africa,EGY,NA,NA,1977,1978,Outbreak associated,cattle,924,236,0.255411255,0.255411255,HI,IgM_IgG,Hoogstraal 1979
+Africa,Northern Africa,EGY,NA,NA,1977,1978,Outbreak associated,donkeys,292,7,0.023972603,0.023972603,HI,IgM_IgG,Hoogstraal 1979
+Africa,Northern Africa,EGY,NA,NA,1977,1978,Outbreak associated,goats,472,35,0.074152542,0.074152542,HI,IgM_IgG,Hoogstraal 1979
+Africa,Northern Africa,EGY,NA,NA,1977,1978,Outbreak associated,sheep,1475,556,0.376949153,0.376949153,HI,IgM_IgG,Hoogstraal 1979
+Africa,Northern Africa,EGY,NA,NA,1977,1978,Outbreak associated,ruminants,4273,1085,0.253919963,0.253919963,HI,IgM_IgG,Kenawy 2018
+Africa,Northern Africa,EGY,EGY.1_1,Ad Daqahliyah,1977,1978,Outbreak associated,cattle,244,1,0.004098361,0.004098361,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.1_1,Ad Daqahliyah,1977,1978,Outbreak associated,sheep,761,21,0.027595269,0.027595269,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.10_1,Al Minya,1977,1978,Outbreak associated,cattle,133,7,0.052631579,0.052631579,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.10_1,Al Minya,1977,1978,Outbreak associated,sheep,243,23,0.094650206,0.094650206,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.12_1,Al Qalyubiyah,1977,1978,Outbreak associated,cattle,377,56,0.148541114,0.148541114,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.12_1,Al Qalyubiyah,1977,1978,Outbreak associated,sheep,540,200,0.37037037,0.37037037,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.16_1,Ash Sharqiyah,1977,1978,Outbreak associated,cattle,125,45,0.36,0.36,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.16_1,Ash Sharqiyah,1977,1978,Outbreak associated,sheep,275,143,0.52,0.52,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.17_1,Aswan,1977,1978,Outbreak associated,sheep,301,96,0.318936877,0.318936877,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.17_1,Aswan,1977,1978,Outbreak associated,cattle,134,77,0.574626866,0.574626866,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.18_1,Asyut,1977,1978,Outbreak associated,cattle,11,5,0.454545455,0.454545455,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.18_1,Asyut,1977,1978,Outbreak associated,sheep,178,72,0.404494382,0.404494382,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.19_1,Bani Suwayf,1977,1978,Outbreak associated,cattle,133,0,0,0,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.19_1,Bani Suwayf,1977,1978,Outbreak associated,sheep,179,0,0,0,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.25_1,Qina,1977,1978,Outbreak associated,cattle,164,0,0,0,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.25_1,Qina,1977,1978,Outbreak associated,sheep,261,4,0.01532567,0.01532567,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.3_1,Al Buhayrah,1977,1978,Outbreak associated,cattle,419,4,0.009546539,0.009546539,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.3_1,Al Buhayrah,1977,1978,Outbreak associated,sheep,549,6,0.010928962,0.010928962,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.4_1,Al Fayyum,1977,1978,Outbreak associated,cattle,52,0,0,0,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.4_1,Al Fayyum,1977,1978,Outbreak associated,sheep,93,9,0.096774194,0.096774194,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.5_1,Al Gharbiyah,1977,1978,Outbreak associated,cattle,307,11,0.035830619,0.035830619,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.5_1,Al Gharbiyah,1977,1978,Outbreak associated,sheep,252,0,0,0,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.8_1,Al Jizah,1977,1978,Outbreak associated,cattle,277,53,0.19133574,0.19133574,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.8_1,Al Jizah,1977,1978,Outbreak associated,sheep,181,42,0.232044199,0.232044199,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.9_1,Al Minufiyah,1977,1978,Outbreak associated,cattle,259,2,0.007722008,0.007722008,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,EGY.9_1,Al Minufiyah,1977,1978,Outbreak associated,sheep,295,0,0,0,HI,IgM_IgG,Meegan 1979
+Africa,Northern Africa,EGY,NA,NA,1984,NA,No,sheep,406,24,0.0591133,0.0591133,"HI, PRNT",IgM_IgG,Allam 1986
+Africa,Northern Africa,EGY,EGY.1_1,Ad Daqahliyah,1985,1986,No,sheep,1714,21,0.012252042,0.012252042,ELISA,IgG,Botros 1988
+Africa,Northern Africa,EGY,EGY.17_1,Aswan,1993,NA,Outbreak associated,"buffalo, cattle, goats, sheep",38,15,0.394736842,0.394736842,IFA,IgM,Arthur 1993
+Africa,Northern Africa,EGY,NA,NA,1994,NA,Outbreak associated,"cattle, sheep",223,99,0.443946188,0.443946188,Unknown,Unknown,Kenawy 2018
+Africa,Northern Africa,EGY,"EGY.17_1, EGY.18_1","Aswan, Assiut, Upper",1997,NA,Outbreak associated,cattle,93,57,0.612903226,0.612903226,VNT,IgM_IgG,El-Rahim 1999
+Africa,Northern Africa,EGY,"EGY.17_1, EGY.18_1","Aswan, Assiut, Upper",1997,NA,Outbreak associated,sheep,57,48,0.842105263,0.842105263,VNT,IgM_IgG,El-Rahim 1999
+Africa,Northern Africa,EGY,EGY.10_1,Al Minya,2000,NA,No,rats,100,30,0.3,0.3,ELISA,IgG,Youssef 2000
+Africa,Northern Africa,EGY,EGY.3_1,Al Buhayrah,2000,NA,No,rats,100,36,0.36,0.36,ELISA,IgG,Youssef 2000
+Africa,Northern Africa,EGY,EGY.6_1,Al Iskandariyah,2000,NA,No,rats,100,22,0.22,0.22,ELISA,IgG,Youssef 2000
+Africa,Northern Africa,EGY,NA,NA,2003,NA,Outbreak associated,"cattle, sheep",101,8,0.079207921,0.079207921,Unknown,Unknown,Kenawy 2018
+Africa,Northern Africa,EGY,EGY.8_1,Al Jizah,2009,NA,No,buffalo,153,1,0.006535948,0.006535948,ELISA,IgG,Horton 2014
+Africa,Northern Africa,EGY,EGY.8_1,Al Jizah,2009,NA,No,camels,10,1,0.1,0.1,ELISA,IgG,Horton 2014
+Africa,Northern Africa,EGY,EGY.8_1,Al Jizah,2009,NA,No,cattle,161,2,0.01242236,0.01242236,ELISA,IgG,Horton 2014
+Africa,Northern Africa,EGY,EGY.8_1,Al Jizah,2009,NA,No,sheep,174,7,0.040229885,0.040229885,ELISA,IgG,Horton 2014
+Africa,Northern Africa,EGY,NA,NA,2013,2015,No,cattle,4167,527,0.126469882,0.126469882,ELISA,IgG,Mroz 2017 b
+Africa,Northern Africa,EGY,NA,NA,2014,2015,No,buffalo,188,11,0.058510638,0.058510638,ELISA,IgG,Mroz 2017
+Africa,Northern Africa,EGY,NA,NA,2014,2015,No,camels,221,7,0.031674208,0.031674208,ELISA,IgG,Mroz 2017
+Africa,Northern Africa,EGY,NA,NA,2014,2015,No,goats,26,0,0,0,ELISA,IgG,Mroz 2017
+Africa,Northern Africa,EGY,NA,NA,2014,2015,No,sheep,438,2,0.00456621,0.00456621,ELISA,IgG,Mroz 2017
+Africa,Northern Africa,EGY,NA,NA,2017,NA,No,camels,80,7,0.0875,0.0875,ELISA,IgG,El Bahgy 2018
+Africa,Northern Africa,ES-IC,NA,NA,2012,NA,No,camels,100,0,0,0,ELISA,IgG,Mentaberre 2013
+Africa,Northern Africa,ESH,ESH.2_1,Es Semara,2008,NA,No,ruminants,263,6,0.022813688,0.022813688,ELISA,IgG,Di Nardo 2014
+Africa,Northern Africa,ESH,ESH.4_1,Oued el Dahab,2008,NA,No,ruminants,363,1,0.002754821,0.002754821,ELISA,IgG,Di Nardo 2014
+Africa,Northern Africa,ESH,NA,NA,2008,NA,No,ruminants,356,4,0.011235955,0.011235955,ELISA,IgG,Di Nardo 2014
+Africa,Northern Africa,ESH,ESH.2_1,Es Semara,2009,NA,No,camels,40,2,0.05,0.05,ELISA,IgG,El-Harrak 2011
+Africa,Northern Africa,ESH,ESH.4_1,Oued el Dahab,2009,NA,No,camels,58,13,0.224137931,0.224137931,ELISA,IgG,El-Harrak 2011
+Africa,Eastern Africa,ETH,NA,NA,1997,1998,No,cattle,21,0,0,0,VNT,IgM_IgG,Paweska 2005
+Africa,Eastern Africa,ETH,NA,NA,1997,1998,No,camels,51,2,0.039215686,0.039215686,VNT,IgM_IgG,Paweska 2005
+Africa,Eastern Africa,ETH,NA,NA,1997,1998,No,goats,8,0,0,0,VNT,IgM_IgG,Paweska 2005
+Africa,Eastern Africa,ETH,NA,NA,1997,1998,No,sheep,34,2,0.058823529,0.058823529,VNT,IgM_IgG,Paweska 2005
+Africa,Eastern Africa,ETH,ETH.9_1,Somali,2016,NA,No,goats,252,15,0.05952381,0.05952381,ELISA,IgG,Ibrahim 2020
+Africa,Eastern Africa,ETH,ETH.9_1,Somali,2016,NA,No,sheep,229,17,0.074235808,0.074235808,ELISA,IgG,Ibrahim 2020
+Africa,Eastern Africa,ETH,ETH.9_1,Somali,2016,NA,No,camels,141,60,0.425531915,0.425531915,ELISA,IgG,Ibrahim 2020
+Africa,Eastern Africa,ETH,ETH.9_1,Somali,2016,NA,No,cattle,108,19,0.175925926,0.175925926,ELISA,IgG,Ibrahim 2020
+Africa,Eastern Africa,ETH,ETH.6_1,Gambela Peoples,2018,2019,No,cattle,368,28,0.076086957,0.076086957,ELISA,IgG,Asebe 2020
+Africa,Central Africa,GAB,NA,NA,2014,NA,No,ruminants,201,13,0.064676617,0.064676617,ELISA,IgG,Maganga 2017
+Africa,Western Africa,GIN,NA,NA,1984,1985,No,cattle,40,2,0.05,0.05,IFA,IgM_IgG,Saluzzo 1987
+Africa,Western Africa,GMB,NA,NA,1984,1985,No,cattle,20,1,0.05,0.05,IFA,IgM_IgG,Saluzzo 1987
+Africa,Western Africa,GMB,NA,NA,1988,NA,Outbreak associated,sheep,108,44,0.407407407,0.407407407,ELISA,IgG,Ksiazek 1989
+Africa,Western Africa,GMB,NA,NA,1988,NA,Outbreak associated,cattle,7,4,0.571428571,0.571428571,ELISA,IgG,Ksiazek 1989
+Africa,Western Africa,GMB,NA,NA,1988,NA,Outbreak associated,goats,21,8,0.380952381,0.380952381,ELISA,IgG,Ksiazek 1989
+Asia,Southern Asia,IND,IND.29_1,Rajasthan,1980,NA,No,"goats, sheep",405,41,0.101234568,0.101234568,HI,IgM_IgG,Joshi 1995
+Asia,Southern Asia,IRN,IRN.17_1,Kordestan,2016,2016,No,goats,28,0,0,0,ELISA,IgM_IgG,Fakour 2017
+Asia,Southern Asia,IRN,IRN.17_1,Kordestan,2016,2016,No,cattle,118,2,0.016949153,0.016949153,ELISA,IgM_IgG,Fakour 2017
+Asia,Southern Asia,IRN,IRN.17_1,Kordestan,2016,2016,No,sheep,142,3,0.021126761,0.021126761,ELISA,IgM_IgG,Fakour 2017
+Asia,Western Asia,IRQ,IRQ.2_1,Al-Basrah,2012,NA,No,sheep,1215,108,0.088888889,0.088888889,ELISA,IgG,Muhsen 2012
+Asia,Western Asia,IRQ,IRQ.16_1,Ninawa,2012,2013,No,sheep,184,2,0.010869565,0.010869565,ELISA,IgM_IgG,Saleh Aghaa 2013
+Asia,Western Asia,IRQ,IRQ.16_1,Ninawa,2012,2013,No,goats,184,9,0.048913043,0.048913043,ELISA,IgM_IgG,Saleh Aghaa 2013
+Africa,Eastern Africa,KEN,NA,NA,1968,NA,Outbreak associated,cattle,537,180,0.335195531,0.335195531,ELISA,IgG,Davies 1975
+Africa,Eastern Africa,KEN,NA,NA,1969,NA,Outbreak associated,cattle,582,22,0.037800687,0.037800687,ELISA,IgG,Davies 1975
+Africa,Eastern Africa,KEN,NA,NA,1970,NA,Outbreak associated,cattle,192,7,0.036458333,0.036458333,ELISA,IgG,Davies 1975
+Africa,Eastern Africa,KEN,NA,NA,1971,NA,Outbreak associated,cattle,252,9,0.035714286,0.035714286,ELISA,IgG,Davies 1975
+Africa,Eastern Africa,KEN,NA,NA,1972,NA,Outbreak associated,cattle,192,0,0,0,ELISA,IgG,Davies 1975
+Africa,Eastern Africa,KEN,NA,NA,1973,NA,No,cattle,189,0,0,0,ELISA,IgG,Davies 1975
+Africa,Eastern Africa,KEN,NA,NA,1974,NA,No,cattle,130,0,0,0,ELISA,IgG,Davies 1975
+Africa,Eastern Africa,KEN,KEN.20_1,Laikipia,1980,1981,Outbreak associated,camels,91,0,0,0,VNT,IgM_IgG,Davies 1985
+Africa,Eastern Africa,KEN,KEN.25_1,Marsabit,1980,1981,Outbreak associated,camels,22,0,0,0,VNT,IgM_IgG,Davies 1985
+Africa,Eastern Africa,KEN,KEN.26_1,Meru,1980,1981,Outbreak associated,camels,116,0,0,0,VNT,IgM_IgG,Davies 1985
+Africa,Eastern Africa,KEN,KEN.30_1,Nairobi,1980,1981,Outbreak associated,camels,143,32,0.223776224,0.223776224,VNT,IgM_IgG,Davies 1985
+Africa,Eastern Africa,KEN,KEN.37_1,Samburu,1980,1981,Outbreak associated,camels,109,0,0,0,VNT,IgM_IgG,Davies 1985
+Africa,Eastern Africa,KEN,KEN.40_1,Tana River,1980,1981,Outbreak associated,camels,42,0,0,0,VNT,IgM_IgG,Davies 1985
+Africa,Eastern Africa,KEN,KEN.7_1,Garissa,1980,1981,Outbreak associated,camels,48,0,0,0,VNT,IgM_IgG,Davies 1985
+Africa,Eastern Africa,KEN,NA,NA,1987,1997,Outbreak associated,wildlife,58,0,0,0,ELISA,IgG,Fisher 2000
+Africa,Eastern Africa,KEN,NA,NA,1997,1998,Outbreak associated,camels,11,4,0.363636364,0.363636364,VNT,IgM_IgG,Paweska 2005
+Africa,Eastern Africa,KEN,NA,NA,1997,1998,Outbreak associated,cattle,77,45,0.584415584,0.584415584,VNT,IgM_IgG,Paweska 2005
+Africa,Eastern Africa,KEN,NA,NA,1997,1998,Outbreak associated,goats,426,184,0.431924883,0.431924883,VNT,IgM_IgG,Paweska 2005
+Africa,Eastern Africa,KEN,NA,NA,1997,1998,Outbreak associated,sheep,165,43,0.260606061,0.260606061,VNT,IgM_IgG,Paweska 2005
+Africa,Eastern Africa,KEN,NA,NA,1999,2005,Outbreak associated,buffalo,265,49,0.18490566,0.18490566,ELISA,IgG,Evans 2008
+Africa,Eastern Africa,KEN,NA,NA,1999,2005,Outbreak associated,wildlife,479,41,0.08559499,0.08559499,VNT,IgM_IgG,Evans 2008
+Africa,Eastern Africa,KEN,NA,NA,1999,2006,Outbreak associated,goats,75,2,0.026666667,0.026666667,ELISA,IgG,Rostal 2010
+Africa,Eastern Africa,KEN,NA,NA,1999,2006,Outbreak associated,sheep,188,34,0.180851064,0.180851064,ELISA,IgG,Rostal 2010
+Africa,Eastern Africa,KEN,KEN.19_1,Kwale,2000,NA,Outbreak associated,camels,15,1,0.066666667,0.066666667,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.33_1,Narok,2000,NA,Outbreak associated,buffalo,2,0,0,0,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.39_1,Taita Taveta,2000,NA,Outbreak associated,buffalo,10,0,0,0,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.7_1,Garissa,2000,NA,Outbreak associated,camels,13,1,0.076923077,0.076923077,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.20_1,Laikipia,2004,NA,No,buffalo,49,0,0,0,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.10_1,Kajiado,2006,NA,Outbreak associated,ruminants,94,4,0.042553191,0.042553191,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,NA,NA,2007,NA,Outbreak associated,buffalo,26,4,0.153846154,0.153846154,ELISA,IgG,Bird 2008
+Africa,Eastern Africa,KEN,NA,NA,2007,NA,Outbreak associated,camels,110,23,0.209090909,0.209090909,ELISA,IgG,Bird 2008
+Africa,Eastern Africa,KEN,NA,NA,2007,NA,Outbreak associated,cattle,1226,114,0.092985318,0.092985318,ELISA,IgG,Bird 2008
+Africa,Eastern Africa,KEN,NA,NA,2007,NA,Outbreak associated,goats,1181,23,0.019475021,0.019475021,ELISA,IgG,Bird 2008
+Africa,Eastern Africa,KEN,NA,NA,2007,NA,Outbreak associated,sheep,641,65,0.101404056,0.101404056,ELISA,IgG,Bird 2008
+Africa,Eastern Africa,KEN,NA,NA,2007,NA,Outbreak associated,wildlife,66,3,0.045454545,0.045454545,ELISA,IgG,Bird 2008
+Africa,Eastern Africa,KEN,KEN.20_1,Laikipia,2007,NA,Outbreak associated,buffalo,111,9,0.081081081,0.081081081,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.20_1,Laikipia,2007,NA,Outbreak associated,ruminants,13,0,0,0,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.31_1,Nakuru,2007,NA,Outbreak associated,buffalo,27,11,0.407407407,0.407407407,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.31_1,Nakuru,2007,NA,Outbreak associated,ruminants,37,7,0.189189189,0.189189189,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.33_1,Narok,2007,NA,Outbreak associated,buffalo,25,14,0.56,0.56,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.33_1,Narok,2007,NA,Outbreak associated,ruminants,58,39,0.672413793,0.672413793,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.9_1,Isiolo,2007,NA,Outbreak associated,camels,28,16,0.571428571,0.571428571,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,NA,NA,2007,NA,Outbreak associated,buffalo,167,0,0,0,VNT,IgM_IgG,Evans 2008
+Africa,Eastern Africa,KEN,NA,NA,2007,NA,Outbreak associated,wildlife,83,21,0.253012048,0.253012048,VNT,IgM_IgG,Evans 2008
+Africa,Eastern Africa,KEN,KEN.24_1,Mandera,2008,NA,Outbreak associated,ruminants,14,0,0,0,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.25_1,Marsabit,2008,NA,Outbreak associated,buffalo,2,0,0,0,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.25_1,Marsabit,2008,NA,Outbreak associated,ruminants,4,0,0,0,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.26_1,Meru,2008,NA,Outbreak associated,ruminants,13,2,0.153846154,0.153846154,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.26_1,Meru,2008,NA,Outbreak associated,buffalo,61,1,0.016393443,0.016393443,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.39_1,Taita Taveta,2008,NA,Outbreak associated,buffalo,89,9,0.101123596,0.101123596,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.39_1,Taita Taveta,2008,NA,Outbreak associated,ruminants,14,1,0.071428571,0.071428571,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.40_1,Tana River,2008,NA,Outbreak associated,buffalo,40,2,0.05,0.05,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.46_1,Wajir,2008,NA,Outbreak associated,ruminants,29,1,0.034482759,0.034482759,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.7_1,Garissa,2008,NA,Outbreak associated,ruminants,37,0,0,0,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,NA,NA,2008,NA,Outbreak associated,ruminants,22,1,0.045454545,0.045454545,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,"KEN.18_1, KEN.39_1","Kitui, Taita Taveta",2008,2015,Outbreak associated,wildlife,27,4,0.148148148,0.148148148,ELISA,IgG,Lwande 2015
+Africa,Eastern Africa,KEN,KEN.20_1,Laikipia,2008,2015,Outbreak associated,wildlife,16,2,0.125,0.125,ELISA,IgG,Lwande 2015
+Africa,Eastern Africa,KEN,KEN.31_1,Nakuru,2008,2015,Outbreak associated,wildlife,29,0,0,0,ELISA,IgG,Lwande 2015
+Africa,Eastern Africa,KEN,KEN.33_1,Narok,2008,2015,Outbreak associated,wildlife,135,24,0.177777778,0.177777778,ELISA,IgG,Lwande 2015
+Africa,Eastern Africa,KEN,KEN.7_1,Garissa,2008,2015,Outbreak associated,wildlife,88,6,0.068181818,0.068181818,ELISA,IgG,Lwande 2015
+Africa,Eastern Africa,KEN,KEN.26_1,Meru,2009,NA,No,ruminants,29,1,0.034482759,0.034482759,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.46_1,Wajir,2009,NA,No,ruminants,2,0,0,0,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.7_1,Garissa,2009,NA,No,ruminants,2,0,0,0,ELISA,IgG,Britch 2013
+Africa,Eastern Africa,KEN,KEN.1_1,Baringo,2009,NA,No,goats,98,19,0.193877551,0.193877551,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.1_1,Baringo,2009,NA,No,sheep,154,16,0.103896104,0.103896104,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.7_1,Garissa,2009,NA,No,goats,200,2,0.01,0.01,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.7_1,Garissa,2009,NA,No,sheep,67,6,0.089552239,0.089552239,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.1_1,Baringo,2010,NA,No,goats,153,21,0.137254902,0.137254902,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.1_1,Baringo,2010,NA,No,sheep,216,18,0.083333333,0.083333333,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.31_1,Nakuru,2010,NA,No,goats,141,1,0.007092199,0.007092199,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.31_1,Nakuru,2010,NA,No,sheep,177,5,0.028248588,0.028248588,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.7_1,Garissa,2010,NA,No,goats,510,38,0.074509804,0.074509804,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.7_1,Garissa,2010,NA,No,sheep,176,42,0.238636364,0.238636364,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.1_1,Baringo,2011,NA,No,goats,170,12,0.070588235,0.070588235,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.1_1,Baringo,2011,NA,No,sheep,256,17,0.06640625,0.06640625,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.31_1,Nakuru,2011,NA,No,goats,141,3,0.021276596,0.021276596,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.31_1,Nakuru,2011,NA,No,sheep,177,4,0.02259887,0.02259887,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.1_1,Baringo,2012,NA,No,goats,98,13,0.132653061,0.132653061,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.1_1,Baringo,2012,NA,No,sheep,102,8,0.078431373,0.078431373,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.7_1,Garissa,2012,NA,No,goats,139,1,0.007194245,0.007194245,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.7_1,Garissa,2012,NA,No,sheep,67,4,0.059701493,0.059701493,ELISA,IgG,Lichoti 2014
+Africa,Eastern Africa,KEN,KEN.7_1,Garissa,2012,2013,No,cattle,1396,183,0.131088825,0.131088825,ELISA,IgG,Owange 2014
+Africa,Eastern Africa,KEN,KEN.40_1,Tana River,2013,2014,Outbreak associated,cattle,450,117,0.26,0.26,ELISA,IgG,Bett 2019
+Africa,Eastern Africa,KEN,KEN.40_1,Tana River,2013,2014,Outbreak associated,goats,924,224,0.242424242,0.242424242,ELISA,IgG,Bett 2019
+Africa,Eastern Africa,KEN,KEN.40_1,Tana River,2013,2014,Outbreak associated,sheep,558,150,0.268817204,0.268817204,ELISA,IgG,Bett 2019
+Africa,Eastern Africa,KEN,KEN.7_1,Garissa,2013,NA,No,cattle,12,4,0.333333333,0.333333333,ELISA,IgG,Nanyingi 2017
+Africa,Eastern Africa,KEN,KEN.7_1,Garissa,2013,NA,No,goats,271,70,0.258302583,0.258302583,ELISA,IgG,Nanyingi 2017
+Africa,Eastern Africa,KEN,KEN.7_1,Garissa,2013,NA,No,sheep,87,28,0.32183908,0.32183908,ELISA,IgG,Nanyingi 2017
+Africa,Eastern Africa,KEN,KEN.40_1,Tana River,2014,2015,Outbreak associated,goats,182,16,0.087912088,0.087912088,ELISA,IgG,Mbotha 2018
+Africa,Eastern Africa,KEN,KEN.40_1,Tana River,2014,2015,Outbreak associated,sheep,65,5,0.076923077,0.076923077,ELISA,IgG,Mbotha 2018
+Africa,Eastern Africa,KEN,KEN.4_1,Busia,2017,NA,No,cattle,983,14,0.014242116,0.014242116,ELISA,IgG,Fèvre 2017
+Africa,Northern Africa,LBY,LBY.12_1,Benghazi,2015,2016,No,cattle,24,0,0,0,ELISA,IgM_IgG,Mahmoud 2018
+Africa,Northern Africa,LBY,LBY.12_1,Benghazi,2015,2016,No,"goats, sheep",134,0,0,0,ELISA,IgM_IgG,Mahmoud 2018
+Africa,Northern Africa,LBY,LBY.17_1,Nalut,2015,2016,No,"goats, sheep",60,0,0,0,ELISA,IgM_IgG,Mahmoud 2018
+Africa,Northern Africa,LBY,LBY.18_1,Sabha,2015,2016,No,"goats, sheep",48,0,0,0,ELISA,IgM_IgG,Mahmoud 2018
+Africa,Northern Africa,LBY,LBY.2_1,Al Jabal al Akhdar,2015,2016,No,cattle,21,0,0,0,ELISA,IgM_IgG,Mahmoud 2018
+Africa,Northern Africa,LBY,LBY.2_1,Al Jabal al Akhdar,2015,2016,No,"goats, sheep",29,0,0,0,ELISA,IgM_IgG,Mahmoud 2018
+Africa,Northern Africa,LBY,LBY.3_1,Al Jabal al Gharbi,2015,2016,No,"goats, sheep",100,0,0,0,ELISA,IgM_IgG,Mahmoud 2018
+Africa,Northern Africa,LBY,LBY.7_1,Al Marj,2015,2016,No,"goats, sheep",61,0,0,0,ELISA,IgM_IgG,Mahmoud 2018
+Africa,Northern Africa,LBY,LBY.7_1,Al Marj,2015,2016,No,cattle,29,0,0,0,ELISA,IgM_IgG,Mahmoud 2018
+Africa,Northern Africa,LBY,LBY.8_1,Al Marqqb,2015,2016,No,cattle,70,0,0,0,ELISA,IgM_IgG,Mahmoud 2018
+Africa,Northern Africa,LBY,LBY.9_1,Ajdabiya,2015,2016,No,cattle,10,0,0,0,ELISA,IgM_IgG,Mahmoud 2018
+Africa,Northern Africa,LBY,LBY.9_1,Ajdabiya,2015,2016,No,"goats, sheep",88,0,0,0,ELISA,IgM_IgG,Mahmoud 2018
+Africa,Northern Africa,LBY,LBY.13_1,Al Qubbah,2015,2016,No,cattle,7,0,0,0,ELISA,IgM_IgG,Mahmoud 2018
+Africa,Northern Africa,LBY,LBY.13_1,Al Qubbah,2015,2016,No,"goats, sheep",25,0,0,0,ELISA,IgM_IgG,Mahmoud 2018
+Africa,Northern Africa,LBY,LBY.3_1,Mizdah,2015,2016,No,"goats, sheep",10,0,0,0,ELISA,IgM_IgG,Mahmoud 2018
+Africa,Northern Africa,LBY,LBY.3_1,Yafran-Juda,2015,2016,No,cattle,10,0,0,0,ELISA,IgM_IgG,Mahmoud 2018
+Africa,Northern Africa,LBY,LBY.3_1,Yafran-Juda,2015,2016,No,"goats, sheep",131,0,0,0,ELISA,IgM_IgG,Mahmoud 2018
+Africa,Northern Africa,MAR,MAR.6_1,Guelmim - Es-Semara,2009,NA,No,camels,2,0,0,0,ELISA,IgG,El-Harrak 2011
+Africa,Eastern Africa,MDG,MDG.2_1,Antsiranana,1977,1987,No,wildlife,150,NA,NA,0,Unknown,Unknown,Fontenille 1988
+Africa,Eastern Africa,MDG,NA,NA,1990,NA,Outbreak associated,cattle,38,17,0.447368421,0.447368421,IFA,Unknown,Morvan 1991
+Africa,Eastern Africa,MDG,NA,NA,1991,NA,Outbreak associated,cattle,172,57,0.331395349,0.331395349,ELISA,IgM,Morvan 1992 (1)
+Africa,Eastern Africa,MDG,MDG.1_1,Antananarivo,1991,NA,Outbreak associated,cattle,994,264,0.265593561,0.265593561,ELISA,IgM,Morvan 1992 (2)
+Africa,Eastern Africa,MDG,NA,NA,2008,NA,Outbreak associated,ruminants,989,33,0.033367037,0.033367037,ELISA,IgM,Jeanmaire 2011
+Africa,Eastern Africa,MDG,NA,NA,2008,NA,Outbreak associated,cattle,3437,887,0.258073902,0.258073902,ELISA,IgG,Jeanmaire 2011
+Africa,Eastern Africa,MDG,NA,NA,2008,NA,Outbreak associated,cattle,3437,9,0.002618563,0.002618563,ELISA,IgM,Jeanmaire 2011
+Africa,Eastern Africa,MDG,NA,NA,2008,NA,Outbreak associated,ruminants,989,244,0.246713852,0.246713852,ELISA,IgG,Jeanmaire 2011
+Africa,Eastern Africa,MDG,MDG.1_1,Antananarivo,2009,NA,Outbreak associated,cattle,894,250,0.279642058,0.279642058,ELISA,IgG,Chevalier 2011
+Africa,Western Africa,MLI,MLI.1_1,Bamako,2005,2014,No,cattle,19,0,0,0,ELISA,IgG,Subudhi 2018
+Africa,Western Africa,MLI,MLI.2_1,Gao,2005,2014,No,cattle,19,3,0.157894737,0.157894737,ELISA,IgG,Subudhi 2018
+Africa,Western Africa,MLI,MLI.3_1,Kayes,2005,2014,No,cattle,19,0,0,0,ELISA,IgG,Subudhi 2018
+Africa,Western Africa,MLI,MLI.4_1,Kidal,2005,2014,No,cattle,20,2,0.1,0.1,ELISA,IgG,Subudhi 2018
+Africa,Western Africa,MLI,MLI.5_1,Koulikoro,2005,2014,No,cattle,54,3,0.055555556,0.055555556,ELISA,IgG,Subudhi 2018
+Africa,Western Africa,MLI,MLI.6_1,Mopti,2005,2014,No,cattle,499,18,0.036072144,0.036072144,ELISA,IgG,Subudhi 2018
+Africa,Western Africa,MLI,MLI.7_1,Ségou,2005,2014,No,cattle,211,5,0.023696682,0.023696682,ELISA,IgG,Subudhi 2018
+Africa,Western Africa,MLI,MLI.8_1,Sikasso,2005,2014,No,cattle,80,0,0,0,ELISA,IgG,Subudhi 2018
+Africa,Western Africa,MLI,MLI.9_1,Timbuktu,2005,2014,No,cattle,20,2,0.1,0.1,ELISA,IgG,Subudhi 2018
+Africa,Eastern Africa,MOZ,MOZ.11_1,Zambezia,2007,NA,Outbreak associated,goats,377,80,0.212201592,0.212201592,ELISA,IgG,Fafetine 2013
+Africa,Eastern Africa,MOZ,MOZ.11_1,Zambezia,2007,NA,Outbreak associated,sheep,277,99,0.357400722,0.357400722,ELISA,IgG,Fafetine 2013
+Africa,Eastern Africa,MOZ,MOZ.11_1,Zambezia,2010,NA,No,goats,449,52,0.115812918,0.115812918,ELISA,IgG,Fafetine 2013
+Africa,Eastern Africa,MOZ,MOZ.11_1,Zambezia,2010,NA,No,sheep,313,29,0.092651757,0.092651757,ELISA,IgG,Fafetine 2013
+Africa,Eastern Africa,MOZ,MOZ.6_1,Maputo,2010,2011,No,ruminants,404,149,0.368811881,0.368811881,PRNT,IgM_IgG,Lagerqvist 2013
+Africa,Eastern Africa,MOZ,MOZ.11_1,Zambezia,2013,NA,Outbreak associated,sheep,181,80,0.44198895,0.44198895,ELISA,IgM_IgG,Blomström 2016
+Africa,Eastern Africa,MOZ,MOZ.11_1,Zambezia,2013,NA,Outbreak associated,goats,188,47,0.25,0.25,ELISA,IgM_IgG,Blomström 2016
+Africa,Eastern Africa,MOZ,KEN.40_1,Cabo Delgado,2013,2014,Outbreak associated,goats,281,7,0.024911032,0.024911032,ELISA,IgM_IgG,Moiane 2017
+Africa,Eastern Africa,MOZ,KEN.40_1,Gaza,2013,2014,Outbreak associated,goats,223,45,0.201793722,0.201793722,ELISA,IgM_IgG,Moiane 2017
+Africa,Eastern Africa,MOZ,KEN.40_1,Maputo,2013,2014,Outbreak associated,goats,9,2,0.222222222,0.222222222,ELISA,IgM_IgG,Moiane 2017
+Africa,Eastern Africa,MOZ,MOZ.2_1,Gaza,2013,2014,Outbreak associated,cattle,749,144,0.192256342,0.192256342,ELISA,IgM_IgG,Moiane 2017
+Africa,Eastern Africa,MOZ,MOZ.6_1,Maputo,2013,2014,Outbreak associated,cattle,228,68,0.298245614,0.298245614,ELISA,IgM_IgG,Moiane 2017
+Africa,Eastern Africa,MOZ,MOZ.1_1,Cabo Delgado,2013,2014,Outbreak associated,cattle,31,8,0.258064516,0.258064516,ELISA,IgM_IgG,Moiane 2017
+Africa,Eastern Africa,MOZ,MOZ.10_1,Tete,2013,2014,Outbreak associated,cattle,30,19,0.633333333,0.633333333,ELISA,IgM_IgG,Moiane 2017
+Africa,Eastern Africa,MOZ,MOZ.11_1,Gaza,2013,2014,Outbreak associated,sheep,72,13,0.180555556,0.180555556,ELISA,IgM_IgG,Moiane 2017
+Africa,Eastern Africa,MOZ,MOZ.11_1,Maputo,2013,2014,Outbreak associated,sheep,13,3,0.230769231,0.230769231,ELISA,IgM_IgG,Moiane 2017
+Africa,Eastern Africa,MOZ,MOZ.11_1,Tete,2013,2014,Outbreak associated,goats,129,5,0.03875969,0.03875969,ELISA,IgM_IgG,Moiane 2017
+Africa,Eastern Africa,MOZ,MOZ.3_1,Inhambane,2013,2014,Outbreak associated,goats,241,43,0.178423237,0.178423237,ELISA,IgM_IgG,Moiane 2017
+Africa,Eastern Africa,MOZ,MOZ.8_1,Niassa,2013,2014,Outbreak associated,goats,234,3,0.012820513,0.012820513,ELISA,IgM_IgG,Moiane 2017
+Africa,Eastern Africa,MOZ,MOZ.9_1,Sofala,2013,2014,Outbreak associated,cattle,543,350,0.644567219,0.644567219,ELISA,IgM_IgG,Moiane 2017
+Africa,Eastern Africa,MOZ,MOZ.9_1,Sofala,2013,2014,Outbreak associated,buffalo,47,18,0.382978723,0.382978723,ELISA,IgM_IgG,Moiane 2017
+Africa,Eastern Africa,MOZ,MOZ.10_1,Tete,2013,2014,Outbreak associated,buffalo,22,3,0.136363636,0.136363636,ELISA,IgM_IgG,Moiane 2017
+Africa,Eastern Africa,MOZ,MOZ.2_1,Gaza,2014,NA,Outbreak associated,ruminants,39,5,0.128205128,0.128205128,ELISA,IgM,Fafetine 2016
+Africa,Eastern Africa,MOZ,MOZ.6_1,Maputo,2014,NA,Outbreak associated,ruminants,88,49,0.556818182,0.556818182,ELISA,IgG,Fafetine 2016
+Africa,Western Africa,MRT,MRT.3_1,Brakna,1982,NA,No,"cattle, goats, sheep",48,2,0.041666667,0.041666667,ELISA,IgG,Ksiazek 1989
+Africa,Western Africa,MRT,NA,NA,1984,NA,No,"goats, sheep",345,3,0.008695652,0.008695652,Unknown,IgG,Jouan 1988
+Africa,Western Africa,MRT,NA,NA,1984,NA,No,cattle,25,2,0.08,0.08,IFA,IgM_IgG,Saluzzo 1985
+Africa,Western Africa,MRT,NA,NA,1984,NA,No,rodents,56,0,0,0,IFA,IgM_IgG,Saluzzo 1985
+Africa,Western Africa,MRT,MRT.11_1,Tagant,1984,1985,No,"horses, sheep",195,17,0.087179487,0.087179487,IFA,IgM_IgG,Saluzzo 1987
+Africa,Western Africa,MRT,MRT.13_1,Trarza,1984,1985,No,"cattle, horses, sheep",365,4,0.010958904,0.010958904,IFA,IgM_IgG,Saluzzo 1987
+Africa,Western Africa,MRT,MRT.2_1,Assaba,1984,1985,No,"cattle, horses",105,18,0.171428571,0.171428571,IFA,IgM_IgG,Saluzzo 1987
+Africa,Western Africa,MRT,MRT.5_1,Gorgol,1984,1985,No,"horses, sheep",96,6,0.0625,0.0625,IFA,IgM_IgG,Saluzzo 1987
+Africa,Western Africa,MRT,MRT.6_1,Guidimaka,1984,1985,No,"cattle, horses, sheep",150,20,0.133333333,0.133333333,IFA,IgM_IgG,Saluzzo 1987
+Africa,Western Africa,MRT,MRT.8_1,Hodh el Gharbi,1984,1985,No,"cattle, horses, sheep",153,26,0.169934641,0.169934641,IFA,IgM_IgG,Saluzzo 1987
+Africa,Western Africa,MRT,NA,NA,1986,NA,No,goats,262,42,0.160305344,0.160305344,"IFA, PRNT",IgM_IgG,Saluzzo 1987 (2)
+Africa,Western Africa,MRT,NA,NA,1986,NA,No,sheep,84,12,0.142857143,0.142857143,"IFA, PRNT",IgM_IgG,Saluzzo 1987 (2)
+Africa,Western Africa,MRT,NA,NA,1986,NA,No,cattle,62,8,0.129032258,0.129032258,"IFA, PRNT",IgM_IgG,Saluzzo 1987 (2)
+Africa,Western Africa,MRT,NA,NA,1986,NA,No,camels,58,19,0.327586207,0.327586207,"IFA, PRNT",IgM_IgG,Saluzzo 1987 (2)
+Africa,Western Africa,MRT,MRT.13_1,Trarza,1988,NA,Outbreak associated,sheep,128,86,0.671875,0.671875,ELISA,IgG,Ksiazek 1989
+Africa,Western Africa,MRT,MRT.13_1,Trarza,1988,NA,Outbreak associated,cattle,17,13,0.764705882,0.764705882,ELISA,IgG,Ksiazek 1989
+Africa,Western Africa,MRT,MRT.13_1,Trarza,1988,NA,Outbreak associated,goats,327,199,0.608562691,0.608562691,ELISA,IgG,Ksiazek 1989
+Africa,Western Africa,MRT,MRT.13_1,Trarza,1988,NA,Outbreak associated,ruminants,134,10,0.074626866,0.074626866,ELISA,IgM,Lancelot 1988
+Africa,Western Africa,MRT,MRT.2_1,Assaba,1988,NA,Outbreak associated,ruminants,198,37,0.186868687,0.186868687,ELISA,IgM,Lancelot 1988
+Africa,Western Africa,MRT,MRT.3_1,Brakna,1988,NA,Outbreak associated,ruminants,42,4,0.095238095,0.095238095,ELISA,IgM,Lancelot 1988
+Africa,Western Africa,MRT,MRT.5_1,Gorgol,1988,NA,Outbreak associated,ruminants,136,44,0.323529412,0.323529412,ELISA,IgM,Lancelot 1988
+Africa,Western Africa,MRT,MRT.6_1,Guidimaka,1988,NA,Outbreak associated,ruminants,74,2,0.027027027,0.027027027,ELISA,IgM,Lancelot 1988
+Africa,Western Africa,MRT,MRT.8_1,Hodh el Gharbi,1988,NA,Outbreak associated,ruminants,265,11,0.041509434,0.041509434,ELISA,IgM,Lancelot 1988
+Africa,Western Africa,MRT,"MRT.2_1	Assaba, MRT.3_1,Brakna,MRT.13_1","Assaba, Brakna,Trarza",2003,NA,Outbreak associated,ruminants,54,25,0.462962963,0.462962963,ELISA,IgM,Faye 2007
+Africa,Western Africa,MRT,MRT.1_1,Adrar,2010,NA,Outbreak associated,camels,10,9,0.9,0.9,ELISA,IgG,Jäckel 2013
+Africa,Western Africa,MRT,MRT.1_1,Adrar,2010,NA,Outbreak associated,ruminants,42,32,0.761904762,0.761904762,ELISA,IgG,Jäckel 2013
+Africa,Western Africa,MRT,MRT.10_1,Nouakchott,2010,NA,Outbreak associated,cattle,1,0,0,0,ELISA,IgG,Jäckel 2013
+Africa,Western Africa,MRT,MRT.10_1,Nouakchott,2010,NA,Outbreak associated,ruminants,7,1,0.142857143,0.142857143,ELISA,IgG,Jäckel 2013
+Africa,Western Africa,MRT,MRT.13_1,Trarza,2010,NA,Outbreak associated,cattle,6,1,0.166666667,0.166666667,ELISA,IgG,Jäckel 2013
+Africa,Western Africa,MRT,MRT.13_1,Trarza,2010,NA,Outbreak associated,ruminants,2,0,0,0,ELISA,IgG,Jäckel 2013
+Africa,Western Africa,MRT,MRT.2_1,Assaba,2010,NA,Outbreak associated,cattle,1,0,0,0,ELISA,IgG,Jäckel 2013
+Africa,Western Africa,MRT,MRT.3_1,Brakna,2010,NA,Outbreak associated,camels,3,1,0.333333333,0.333333333,ELISA,IgG,Jäckel 2013
+Africa,Western Africa,MRT,MRT.4_1,Dakhlet Nouadhibou,2010,NA,Outbreak associated,camels,39,16,0.41025641,0.41025641,ELISA,IgG,Jäckel 2013
+Africa,Western Africa,MRT,MRT.5_1,Gorgol,2010,NA,Outbreak associated,camels,10,2,0.2,0.2,ELISA,IgG,Jäckel 2013
+Africa,Western Africa,MRT,MRT.5_1,Gorgol,2010,NA,Outbreak associated,ruminants,2,0,0,0,ELISA,IgG,Jäckel 2013
+Africa,Western Africa,MRT,MRT.9_1,Inchiri,2010,NA,Outbreak associated,ruminants,40,31,0.775,0.775,ELISA,IgG,Jäckel 2013
+Africa,Western Africa,MRT,NA,NA,2012,2013,Outbreak associated,camels,81,24,0.296296296,0.296296296,ELISA,IgG,Rissmann 2016
+Africa,Western Africa,MRT,NA,NA,2012,2013,Outbreak associated,cattle,488,73,0.149590164,0.149590164,ELISA,IgG,Rissmann 2016
+Africa,Western Africa,MRT,NA,NA,2012,2013,Outbreak associated,ruminants,497,81,0.162977867,0.162977867,ELISA,IgG,Rissmann 2016
+Africa,Eastern Africa,MYT,MYT.1_1,Acoua,2007,2008,Outbreak associated,cattle,6,0,0,0,ELISA,IgG,Cêtre-Sossah 2012
+Africa,Eastern Africa,MYT,MYT.10_1,Koungou,2007,2008,Outbreak associated,cattle,10,0,0,0,ELISA,IgG,Cêtre-Sossah 2012
+Africa,Eastern Africa,MYT,MYT.11_1,M'tsangamouji,2007,2008,Outbreak associated,cattle,21,6,0.285714286,0.285714286,ELISA,IgG,Cêtre-Sossah 2012
+Africa,Eastern Africa,MYT,MYT.12_1,Mamoudzou,2007,2008,Outbreak associated,cattle,28,0,0,0,ELISA,IgG,Cêtre-Sossah 2012
+Africa,Eastern Africa,MYT,MYT.14_1,Ouangani,2007,2008,Outbreak associated,cattle,45,4,0.088888889,0.088888889,ELISA,IgG,Cêtre-Sossah 2012
+Africa,Eastern Africa,MYT,MYT.16_1,Sada,2007,2008,Outbreak associated,cattle,20,0,0,0,ELISA,IgG,Cêtre-Sossah 2012
+Africa,Eastern Africa,MYT,MYT.17_1,Tsingoni,2007,2008,Outbreak associated,cattle,60,5,0.083333333,0.083333333,ELISA,IgG,Cêtre-Sossah 2012
+Africa,Eastern Africa,MYT,MYT.2_1,Bandraboua,2007,2008,Outbreak associated,cattle,31,5,0.161290323,0.161290323,ELISA,IgG,Cêtre-Sossah 2012
+Africa,Eastern Africa,MYT,MYT.3_1,Bandrele,2007,2008,Outbreak associated,cattle,6,0,0,0,ELISA,IgG,Cêtre-Sossah 2012
+Africa,Eastern Africa,MYT,MYT.4_1,Boueni,2007,2008,Outbreak associated,cattle,1,0,0,0,ELISA,IgG,Cêtre-Sossah 2012
+Africa,Eastern Africa,MYT,MYT.5_1,Chiconi,2007,2008,Outbreak associated,cattle,9,0,0,0,ELISA,IgG,Cêtre-Sossah 2012
+Africa,Eastern Africa,MYT,MYT.6_1,Chirongui,2007,2008,Outbreak associated,cattle,5,2,0.4,0.4,ELISA,IgG,Cêtre-Sossah 2012
+Africa,Eastern Africa,MYT,MYT.7_1,Dembeni,2007,2008,Outbreak associated,cattle,32,7,0.21875,0.21875,ELISA,IgG,Cêtre-Sossah 2012
+Africa,Eastern Africa,MYT,MYT.8_1,Dzaoudzi,2007,2008,Outbreak associated,cattle,1,0,0,0,ELISA,IgG,Cêtre-Sossah 2012
+Africa,Eastern Africa,MYT,MYT.9_1,Kani-Keli,2007,2008,Outbreak associated,cattle,26,3,0.115384615,0.115384615,ELISA,IgG,Cêtre-Sossah 2012
+Africa,Eastern Africa,MYT,NA,NA,2011,NA,Outbreak associated,ruminants,422,145,0.343601896,0.343601896,ELISA,IgG,Lernout 2013
+Africa,Eastern Africa,MYT,NA,NA,2018,2019,Outbreak associated,ruminants,493,19,0.038539554,0.038539554,ELISA,IgG,Metras 2020
+Africa,Southern Africa,NAM,NA,NA,1987,1997,No,wildlife,32,0,0,0,ELISA,IgG,Fisher 2000
+Africa,Western Africa,NER,NER.6_1,Tahoua,1984,NA,No,ruminants,418,9,0.0215311,0.0215311,ELISA,IgG,Mariner 1995
+Africa,Western Africa,NER,NER.1_1,Agadez,1984,1985,No,"horses, sheep",295,8,0.027118644,0.027118644,IFA,IgM_IgG,Saluzzo 1987
+Africa,Western Africa,NER,NER.2_1,Diffa,1984,1985,No,horses,111,2,0.018018018,0.018018018,IFA,IgM_IgG,Saluzzo 1987
+Africa,Western Africa,NER,NER.3_1,Dosso,1984,1985,No,"horses, sheep",145,2,0.013793103,0.013793103,IFA,IgM_IgG,Saluzzo 1987
+Africa,Western Africa,NER,NER.4_1,Maradi,1984,1985,No,"horses, sheep",241,7,0.029045643,0.029045643,IFA,IgM_IgG,Saluzzo 1987
+Africa,Western Africa,NER,NER.5_1,Niamey,1984,1985,No,"horses, sheep",263,5,0.019011407,0.019011407,IFA,IgM_IgG,Saluzzo 1987
+Africa,Western Africa,NER,NER.8_1,Zinder,1984,1985,No,"horses, sheep",145,9,0.062068966,0.062068966,IFA,IgM_IgG,Saluzzo 1987
+Africa,Western Africa,NER,NER.5_1,Niamey,1985,NA,No,cattle,732,84,0.114754098,0.114754098,ELISA,IgG,Mariner 1995
+Africa,Western Africa,NER,NER.1_1,Agadez,1987,NA,No,camels,174,46,0.264367816,0.264367816,ELISA,IgG,Mariner 1995
+Africa,Western Africa,NER,"NER.2_1,NER.4_1","Diffa, Maradi",1987,NA,No,cattle,226,25,0.110619469,0.110619469,ELISA,IgG,Mariner 1995
+Africa,Western Africa,NER,NER.5_1,Niamey,1987,NA,No,camels,38,15,0.394736842,0.394736842,ELISA,IgG,Mariner 1995
+Africa,Western Africa,NER,NER.5_1,Niamey,1987,NA,No,goats,126,34,0.26984127,0.26984127,ELISA,IgG,Mariner 1995
+Africa,Western Africa,NER,NER.5_1,Niamey,1987,NA,No,sheep,145,44,0.303448276,0.303448276,ELISA,IgG,Mariner 1995
+Africa,Western Africa,NER,NER.7_1,Tillabéry,1987,NA,No,sheep,69,19,0.275362319,0.275362319,ELISA,IgG,Mariner 1995
+Africa,Western Africa,NER,NER.1_1,Agadez,1988,NA,No,camels,141,62,0.439716312,0.439716312,ELISA,IgG,Mariner 1995
+Africa,Western Africa,NER,NER.4_1,Maradi,1988,NA,No,goats,98,0,0,0,ELISA,IgG,Mariner 1995
+Africa,Western Africa,NER,NER.6_1,Tahoua,1988,NA,No,cattle,96,4,0.041666667,0.041666667,ELISA,IgG,Mariner 1995
+Africa,Western Africa,NER,NER.6_1,Tahoua,1988,NA,No,sheep,57,10,0.175438596,0.175438596,ELISA,IgG,Mariner 1995
+Africa,Western Africa,NER,NER.7_1,Tillabéry,1988,NA,No,cattle,67,5,0.074626866,0.074626866,ELISA,IgG,Mariner 1995
+Africa,Western Africa,NER,NER.8_1,Zinder,1988,NA,No,cattle,80,3,0.0375,0.0375,ELISA,IgG,Mariner 1995
+Africa,Western Africa,NGA,NGA.9_1,Cross River,1986,NA,No,cattle,87,16,0.183908046,0.183908046,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.2_1,Adamawa,1987,NA,No,cattle,60,19,0.316666667,0.316666667,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.25_1,Lagos,1987,NA,No,horses,51,5,0.098039216,0.098039216,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.28_1,Ogun,1987,NA,No,cattle,78,9,0.115384615,0.115384615,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.31_1,Oyo,1987,NA,No,cattle,166,7,0.042168675,0.042168675,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.31_1,Oyo,1987,NA,No,goats,62,1,0.016129032,0.016129032,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.31_1,Oyo,1987,NA,No,sheep,120,6,0.05,0.05,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.8_1,Borno,1987,NA,No,camels,157,3,0.01910828,0.01910828,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.8_1,Borno,1987,NA,No,goats,53,10,0.188679245,0.188679245,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.8_1,Borno,1987,NA,No,sheep,56,25,0.446428571,0.446428571,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.15_1,Federal Capital Territory,1988,NA,No,cattle,15,3,0.2,0.2,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.20_1,Kano,1988,NA,No,cattle,50,2,0.04,0.04,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.20_1,Kano,1988,NA,No,goats,60,4,0.066666667,0.066666667,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.20_1,Kano,1988,NA,No,sheep,45,8,0.177777778,0.177777778,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.24_1,Kwara,1988,NA,No,sheep,96,12,0.125,0.125,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.30_1,Osun,1988,NA,No,cattle,51,0,0,0,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.30_1,Osun,1988,NA,No,goats,35,0,0,0,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.30_1,Osun,1988,NA,No,sheep,36,0,0,0,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.31_1,Oyo,1988,NA,No,cattle,261,21,0.08045977,0.08045977,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.31_1,Oyo,1988,NA,No,goats,273,34,0.124542125,0.124542125,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.31_1,Oyo,1988,NA,No,pigs,100,0,0,0,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.31_1,Oyo,1988,NA,No,sheep,225,53,0.235555556,0.235555556,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.20_1,Kano,1989,NA,No,camels,23,3,0.130434783,0.130434783,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.20_1,Kano,1989,NA,No,goats,56,7,0.125,0.125,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.20_1,Kano,1989,NA,No,sheep,20,8,0.4,0.4,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.25_1,Lagos,1989,NA,No,cattle,19,3,0.157894737,0.157894737,"HI, PRNT",IgM_IgG,Olaleye 1996
+Africa,Western Africa,NGA,NGA.19_1,Kaduna,2016,NA,No,sheep,200,9,0.045,0.045,ELISA,IgG,Adamu 2020
+Africa,Western Africa,NGA,NGA.27_1,Niger,2017,2018,Outbreak associated,cattle,107,6,0.056074766,0.056074766,ELISA,IgM,Alhaji 2020
+Africa,Western Africa,NGA,NGA.31_1,Oyo,2017,NA,Outbreak associated,"cattle, goats, sheep",290,2,0.006896552,0.006896552,ELISA,IgM,Opayele 2019
+NA,NA,POL,TBD,Eastern,2013,NA,No,cattle,543,0,0,0,ELISA,IgG,Bazanow 2018
+NA,NA,POL,TBD,Southern,2013,NA,No,cattle,59,0,0,0,ELISA,IgG,Bazanow 2018
+NA,NA,POL,TBD,Central,2018,NA,No,cattle,43,0,0,0,ELISA,IgG,Bazanow 2018
+NA,NA,POL,TBD,Eastern,2018,NA,No,cattle,235,0,0,0,ELISA,IgG,Bazanow 2018
+NA,NA,POL,TBD,Northern,2018,NA,No,cattle,43,0,0,0,ELISA,IgG,Bazanow 2018
+NA,NA,POL,TBD,Northwestern,2018,NA,No,cattle,22,0,0,0,ELISA,IgG,Bazanow 2018
+NA,NA,POL,TBD,Southern,2018,NA,No,cattle,19,0,0,0,ELISA,IgG,Bazanow 2018
+NA,NA,POL,TBD,Southwestern,2018,NA,No,cattle,9,0,0,0,ELISA,IgG,Bazanow 2018
+Africa,Eastern Africa,RWA,RWA.1_1,Amajyaruguru,2012,2013,Outbreak associated,cattle,91,9,0.098901099,0.098901099,ELISA,IgG,Umuhoza 2017
+Africa,Eastern Africa,RWA,RWA.2_1,Amajyepfo,2012,2013,Outbreak associated,cattle,97,14,0.144329897,0.144329897,ELISA,IgG,Umuhoza 2017
+Africa,Eastern Africa,RWA,RWA.3_1,Iburasirazuba,2012,2013,Outbreak associated,cattle,407,77,0.189189189,0.189189189,ELISA,IgG,Umuhoza 2017
+Asia,Western Asia,SAU,NA,NA,2007,NA,No,camels,2472,5,0.002022654,0.002022654,Unknown,Unknown,Al-Afaleq 2007
+Asia,Western Asia,SAU,NA,NA,2007,NA,No,camels,29,0,0,0,ELISA,IgG,Al-Qabati 2010
+Asia,Western Asia,SAU,NA,NA,2007,NA,No,cattle,242,0,0,0,ELISA,IgG,Al-Qabati 2010
+Asia,Western Asia,SAU,NA,NA,2007,NA,No,goats,102,0,0,0,ELISA,IgG,Al-Qabati 2010
+Asia,Western Asia,SAU,NA,NA,2007,NA,No,sheep,225,2,0.008888889,0.008888889,ELISA,IgG,Al-Qabati 2010
+Asia,Western Asia,SAU,EGY.16_1,Ash Sharqiyah,2007,NA,No,"goats, sheep",118,0,0,0,VNT,IgM_IgG,Boshra 2015
+Asia,Western Asia,SAU,SAU.10_1,Jizan,2009,NA,No,goats,40,18,0.45,0.45,ELISA,IgG,Mohamed 2011
+Asia,Western Asia,SAU,SAU.10_1,Jizan,2009,NA,No,sheep,50,36,0.72,0.72,ELISA,IgG,Mohamed 2011
+Asia,Western Asia,SAU,SAU.11_1,Makkah,2009,NA,No,sheep,30,12,0.4,0.4,ELISA,IgG,Mohamed 2011
+Asia,Western Asia,SAU,SAU.11_1,Makkah,2011,NA,Outbreak associated,ruminants,126,17,0.134920635,0.134920635,ELISA,IgM_IgG,Mohamed 2014
+Asia,Western Asia,SAU,SAU.7_1,Ar Riyad,2013,2014,No,"goats, sheep",509,1,0.001964637,0.001964637,VNT,IgM_IgG,Boshra 2015
+Asia,Western Asia,SAU,SAU.1_1,`Asir,2014,NA,No,"goats, sheep",58,1,0.017241379,0.017241379,VNT,IgM_IgG,Boshra 2015
+Asia,Western Asia,SAU,SAU.5_1,Medina,2016,2017,No,goats,187,22,0.117647059,0.117647059,ELISA,IgM_IgG,Shabana 2020
+Asia,Western Asia,SAU,SAU.5_1,Medina,2016,2017,No,sheep,360,25,0.069444444,0.069444444,ELISA,IgM_IgG,Shabana 2020
+Asia,Western Asia,SAU,NA,NA,NA,NA,No,camels,408,0,0,0,ELISA,IgM_IgG,Al-Afaleq 2012
+Asia,Western Asia,SAU,NA,NA,NA,NA,No,cattle,610,0,0,0,ELISA,IgG,Al-Afaleq 2012
+Asia,Western Asia,SAU,NA,NA,NA,NA,No,goats,963,3,0.003115265,0.003115265,ELISA,IgG,Al-Afaleq 2012
+Asia,Western Asia,SAU,NA,NA,NA,NA,No,sheep,1499,4,0.002668446,0.002668446,ELISA,IgG,Al-Afaleq 2012
+Africa,Northern Africa,SDN,SDN.1_1,Al Jazirah,1979,1983,All,camels,38,3,0.078947368,0.078947368,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.1_1,Al Jazirah,1979,1983,All,cattle,30,16,0.533333333,0.533333333,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.12_1,River Nile,1979,1983,All,cattle,20,4,0.2,0.2,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.12_1,River Nile,1979,1983,All,donkeys,25,1,0.04,0.04,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.12_1,River Nile,1979,1983,All,goats,10,3,0.3,0.3,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.12_1,River Nile,1979,1983,All,sheep,100,37,0.37,0.37,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.13_1,Sennar,1979,1983,All,cattle,20,11,0.55,0.55,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.13_1,Sennar,1979,1983,All,sheep,72,37,0.513888889,0.513888889,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.14_1,South Darfur,1979,1983,All,goats,14,0,0,0,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.14_1,South Darfur,1979,1983,All,horses,16,0,0,0,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.14_1,South Darfur,1979,1983,All,sheep,12,0,0,0,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.15_1,South Kurdufan,1979,1983,All,sheep,6,3,0.5,0.5,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.4_1,Central Darfur,1979,1983,All,goats,16,0,0,0,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.5_1,East Darfur,1979,1983,All,goats,16,0,0,0,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.6_1,Kassala,1979,1983,All,goats,37,2,0.054054054,0.054054054,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.6_1,Kassala,1979,1983,All,sheep,15,5,0.333333333,0.333333333,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.7_1,Khartoum,1979,1983,All,cattle,50,20,0.4,0.4,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.7_1,Khartoum,1979,1983,All,sheep,155,46,0.296774194,0.296774194,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.9_1,North Kurdufan,1979,1983,All,cattle,20,7,0.35,0.35,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,SDN.9_1,North Kurdufan,1979,1983,All,sheep,16,0,0,0,AGP,IgM_IgG,Eisa 1984
+Africa,Northern Africa,SDN,NA,NA,2009,NA,Outbreak associated,sheep,160,101,0.63125,0.63125,ELISA,IgG,Mohamed 2011
+Africa,Northern Africa,SDN,NA,NA,2014,2015,No,camels,60,8,0.133333333,0.133333333,ELISA,IgG,Abdallah 2016
+Africa,Northern Africa,SDN,SDN.7_1,Khartoum,2014,2015,No,camels,180,15,0.083333333,0.083333333,ELISA,IgG,Abdallah 2016
+Africa,Northern Africa,SDN,NA,NA,2017,NA,No,camels,120,20,0.166666667,0.166666667,ELISA,IgG,El Bahgy 2018
+Africa,Western Africa,SEN,SEN.10_1,Saint-Louis,1982,NA,No,"cattle, goats, sheep",23,0,0,0,ELISA,IgG,Ksiazek 1989
+Africa,Western Africa,SEN,SEN.10_1,Saint-Louis,1983,NA,No,"cattle, goats, sheep",63,2,0.031746032,0.031746032,ELISA,IgG,Ksiazek 1989
+Africa,Western Africa,SEN,NA,NA,1984,1985,No,"cattle, horses, sheep",311,8,0.025723473,0.025723473,IFA,IgM_IgG,Saluzzo 1987
+Africa,Western Africa,SEN,SEN.10_1,Saint-Louis,1984,1985,No,"cattle, horses, sheep",331,9,0.027190332,0.027190332,IFA,IgM_IgG,Saluzzo 1987
+Africa,Western Africa,SEN,SEN.13_1,Thiès,1986,NA,Outbreak associated,"cattle, goats, sheep",46,0,0,0,ELISA,IgG,Ksiazek 1989
+Africa,Western Africa,SEN,SEN.10_1,Saint-Louis,1987,NA,Outbreak associated,"cattle, goats, sheep",87,74,0.850574713,0.850574713,ELISA,IgG,Ksiazek 1989
+Africa,Western Africa,SEN,SEN.13_1,Thiès,1987,NA,Outbreak associated,"cattle, goats, sheep",83,0,0,0,ELISA,IgG,Ksiazek 1989
+Africa,Western Africa,SEN,SEN.13_1,Thiès,1988,NA,Outbreak associated,goats,19,1,0.052631579,0.052631579,ELISA,IgG,Ksiazek 1989
+Africa,Western Africa,SEN,SEN.13_1,Thiès,1988,NA,Outbreak associated,sheep,10,0,0,0,ELISA,IgG,Ksiazek 1989
+Africa,Western Africa,SEN,"SEN.9_1,SEN.10_1","Matam, Saint-Louis",1988,NA,Outbreak associated,ruminants,634,138,0.217665615,0.217665615,ELISA,IgG,Thigone 1992
+Africa,Western Africa,SEN,SEN.9_1,Matam,1989,NA,Outbreak associated,sheep,375,113,0.301333333,0.301333333,Unknown,IgG,Wilson 1994
+Africa,Western Africa,SEN,NA,NA,1990,NA,No,ruminants,1225,211,0.172244898,0.172244898,ELISA,IgG,Thiongane 1994
+Africa,Western Africa,SEN,NA,NA,1991,NA,No,sheep,600,37,0.061666667,0.061666667,ELISA,IgG,Zeller 1995 (1)
+Africa,Western Africa,SEN,SEN.13_1,Thiès,1992,NA,No,cattle,48,0,0,0,ELISA,IgG,Zeller 1997
+Africa,Western Africa,SEN,SEN.13_1,Thiès,1992,NA,No,sheep,14,0,0,0,ELISA,IgG,Zeller 1997
+Africa,Western Africa,SEN,SEN.8_1,Louga,1992,NA,No,"goats, sheep",220,7,0.031818182,0.031818182,ELISA,IgG,Zeller 1997
+Africa,Western Africa,SEN,SEN.13_1,Thiès,1993,NA,No,cattle,39,0,0,0,ELISA,IgG,Zeller 1997
+Africa,Western Africa,SEN,SEN.13_1,Thiès,1993,NA,No,sheep,8,0,0,0,ELISA,IgG,Zeller 1997
+Africa,Western Africa,SEN,SEN.8_1,Louga,1993,NA,No,"goats, sheep",320,11,0.034375,0.034375,ELISA,IgG,Zeller 1997
+Africa,Western Africa,SEN,SEN.8_1,Louga,1994,NA,Outbreak associated,"goats, sheep",320,18,0.05625,0.05625,ELISA,IgG,Zeller 1997
+Africa,Western Africa,SEN,SEN.1_1,Dakar,1996,1998,Outbreak associated,rodents,18,1,0.055555556,0.055555556,VNT,IgM_IgG,Gora 2000
+Africa,Western Africa,SEN,SEN.10_1,Saint-Louis,1996,1998,Outbreak associated,rodents,73,7,0.095890411,0.095890411,VNT,IgM_IgG,Gora 2000
+Africa,Western Africa,SEN,SEN.13_1,Thiès,1996,1998,Outbreak associated,rodents,86,3,0.034883721,0.034883721,VNT,IgM_IgG,Gora 2000
+Africa,Western Africa,SEN,SEN.4_1,Kaffrine,1996,1998,Outbreak associated,rodents,13,0,0,0,VNT,IgM_IgG,Gora 2000
+Africa,Western Africa,SEN,SEN.6_1,Kédougou,1996,1998,Outbreak associated,rodents,62,0,0,0,VNT,IgM_IgG,Gora 2000
+Africa,Western Africa,SEN,SEN.8_1,Louga,1996,1998,Outbreak associated,rodents,38,0,0,0,VNT,IgM_IgG,Gora 2000
+Africa,Western Africa,SEN,SEN.8_1,Louga,2003,NA,Outbreak associated,ruminants,610,3,0.004918033,0.004918033,VNT,IgM_IgG,Chevalier 2005
+Africa,Western Africa,SEN,SEN.8_1,Louga,2004,NA,Outbreak associated,sheep,260,7,0.026923077,0.026923077,VNT,IgM_IgG,Chevalier 2009
+Africa,Western Africa,SEN,SEN.13_1,Thiès,2013,2014,Outbreak associated,"goats, sheep",40,30,0.75,0.75,ELISA,IgG,Sow 2016
+Africa,Western Africa,SEN,SEN.6_1,Kédougou,2013,2014,Outbreak associated,"cattle, goats, sheep",97,25,0.257731959,0.257731959,ELISA,IgG,Sow 2016
+Africa,Western Africa,SEN,SEN.9_1,Matam,2015,2016,Outbreak associated,cattle,70,10,0.142857143,0.142857143,ELISA,IgG,Durand 2020
+Africa,Western Africa,SEN,SEN.9_1,Matam,2015,2016,Outbreak associated,goats,215,33,0.153488372,0.153488372,ELISA,IgG,Durand 2020
+Africa,Western Africa,SEN,SEN.9_1,Matam,2015,2016,Outbreak associated,sheep,597,73,0.122278057,0.122278057,ELISA,IgG,Durand 2020
+Africa,Eastern Africa,SOM,NA,NA,1997,1998,Outbreak associated,camels,94,69,0.734042553,0.734042553,VNT,IgM_IgG,Paweska 2005
+Africa,Eastern Africa,SOM,NA,NA,1997,1998,Outbreak associated,cattle,12,3,0.25,0.25,VNT,IgM_IgG,Paweska 2005
+Africa,Eastern Africa,SOM,NA,NA,1997,1998,Outbreak associated,goats,39,19,0.487179487,0.487179487,VNT,IgM_IgG,Paweska 2005
+Africa,Eastern Africa,SOM,NA,NA,1997,1998,Outbreak associated,sheep,33,8,0.242424242,0.242424242,VNT,IgM_IgG,Paweska 2005
+Africa,Eastern Africa,SOM,"SOM.1_1,SOM.13_1,SOM.16_1,SOM.17_1,SOM.18_1","Awdal, Sanaag, Sool, Togdheer, Woqooyi Galbeed",2001,NA,No,ruminants,4570,90,0.019693654,0.019693654,ELISA,IgG,Soumare 2006
+Africa,Eastern Africa,SOM,"SOM.4_1,SOM.11_1,SOM.12_1","Bari, Mudug, Nugaal",2003,NA,No,ruminants,4050,206,0.050864198,0.050864198,ELISA,IgG,Soumare 2006
+Africa,Eastern Africa,SOM,NA,NA,2009,NA,No,goats,180,54,0.3,0.3,ELISA,IgG,Mohamed 2011
+Africa,Eastern Africa,SOM,NA,NA,2009,NA,No,sheep,120,52,0.433333333,0.433333333,ELISA,IgG,Mohamed 2011
+Africa,Eastern Africa,SSD,SSD.3_1,Jungoli,1979,1983,No,cattle,40,6,0.15,0.15,AGP,IgM_IgG,Eisa 1984
+Africa,Eastern Africa,SSD,SSD.7_1,Upper Nile,1979,1983,No,cattle,22,3,0.136363636,0.136363636,AGP,IgM_IgG,Eisa 1984
+Africa,Eastern Africa,SSD,SSD.9_1,West Bahr-al-Ghazal,1979,1983,No,goats,30,22,0.733333333,0.733333333,AGP,IgM_IgG,Eisa 1984
+Africa,Central Africa,TCD,TCD.1_1,Barh el Ghazel,1967,NA,No,ruminants,1,0,0,0,Uncertain,IgM_IgG,Maurice 1967
+Africa,Central Africa,TCD,TCD.16_1,Moyen-Chari,1967,NA,No,ruminants,8,3,0.375,375,Uncertain,IgM_IgG,Maurice 1967
+Africa,Central Africa,TCD,TCD.16_1,Moyen-Chari,1967,NA,No,sheep,14,4,0.285714286,0.285714286,Uncertain,IgM_IgG,Maurice 1967
+Africa,Central Africa,TCD,TCD.17_1,Ouaddaï,1967,NA,No,ruminants,24,11,0.458333333,0.458333333,Uncertain,IgM_IgG,Maurice 1967
+Africa,Central Africa,TCD,TCD.17_1,Ouaddaï,1967,NA,No,sheep,18,1,0.055555556,0.055555556,Uncertain,IgM_IgG,Maurice 1967
+Africa,Central Africa,TCD,TCD.22_1,Ville de N'Djamena,1967,NA,No,sheep,96,7,0.072916667,0.072916667,Uncertain,IgM_IgG,Maurice 1967
+Africa,Central Africa,TCD,TCD.9_1,Kanem,1967,NA,No,sheep,23,2,0.086956522,0.086956522,Uncertain,IgM_IgG,Maurice 1967
+Africa,Central Africa,TCD,TCD.17_1,Ouaddaï,2002,NA,Outbreak associated,cattle,114,5,0.043859649,0.043859649,ELISA,IgG,Ringot 2004
+Africa,Central Africa,TCD,TCD.17_1,Ouaddaï,2002,NA,Outbreak associated,goats,139,12,0.086330935,0.086330935,ELISA,IgG,Ringot 2004
+Africa,Central Africa,TCD,TCD.17_1,Ouaddaï,2002,NA,Outbreak associated,sheep,300,32,0.106666667,0.106666667,ELISA,IgG,Ringot 2004
+Africa,Central Africa,TCD,TCD.10_1,Lac,2010,2011,No,cattle,715,270,0.377622378,0.377622378,ELISA,IgG,Abakar 2014
+Africa,Central Africa,TCD,TCD.10_1,Lac,2010,2011,No,goats,144,27,0.1875,0.1875,ELISA,IgG,Abakar 2014
+Africa,Central Africa,TCD,TCD.10_1,Lac,2010,2011,No,sheep,65,7,0.107692308,0.107692308,ELISA,IgG,Abakar 2014
+Africa,Western Africa,TGO,NA,NA,1990,1991,No,sheep,327,7,0.021406728,0.021406728,ELISA,IgG,Zeller 1995 (1)
+Africa,Western Africa,TGO,NA,NA,1990,NA,No,cattle,395,37,0.093670886,0.093670886,ELISA,IgG,Zeller 1995 (1)
+Africa,Northern Africa,TUN,TUN.10_1,Kebili,2006,2007,No,goats,27,0,0,0,ELISA,IgG,Ayari-Fakhfakh 2011
+Africa,Northern Africa,TUN,TUN.10_1,Kebili,2006,2007,No,sheep,21,0,0,0,ELISA,IgG,Ayari-Fakhfakh 2011
+Africa,Northern Africa,TUN,TUN.14_1,Médenine,2006,2007,No,goats,1,0,0,0,ELISA,IgG,Ayari-Fakhfakh 2011
+Africa,Northern Africa,TUN,TUN.16_1,Nabeul,2006,2007,No,goats,49,0,0,0,ELISA,IgG,Ayari-Fakhfakh 2011
+Africa,Northern Africa,TUN,TUN.16_1,Nabeul,2006,2007,No,sheep,67,0,0,0,ELISA,IgG,Ayari-Fakhfakh 2011
+Africa,Northern Africa,TUN,TUN.20_1,Sousse,2006,2007,No,goats,9,0,0,0,ELISA,IgG,Ayari-Fakhfakh 2011
+Africa,Northern Africa,TUN,TUN.20_1,Sousse,2006,2007,No,sheep,55,0,0,0,ELISA,IgG,Ayari-Fakhfakh 2011
+Africa,Northern Africa,TUN,TUN.4_1,Bizerte,2006,2007,No,sheep,44,0,0,0,ELISA,IgG,Ayari-Fakhfakh 2011
+Africa,Northern Africa,TUN,TUN.8_1,Kairouan,2006,2007,No,goats,33,0,0,0,ELISA,IgG,Ayari-Fakhfakh 2011
+Africa,Northern Africa,TUN,TUN.8_1,Kairouan,2006,2007,No,sheep,76,0,0,0,ELISA,IgG,Ayari-Fakhfakh 2011
+Africa,Northern Africa,TUN,TUN.10_1,Kebili,2016,NA,No,camels,118,0,0,0,ELISA,IgG,Hassine 2017
+Africa,Northern Africa,TUN,TUN.10_1,Kebili,2017,2018,No,camels,264,101,0.382575758,0.382575758,ELISA,IgG,Selmi 2020
+Africa,Northern Africa,TUN,TUN.20_1,Sousse,2017,2018,No,camels,40,0,0,0,ELISA,IgG,Selmi 2020
+Africa,Northern Africa,TUN,TUN.21_1,Tataouine,2017,2018,No,camels,75,22,0.293333333,0.293333333,ELISA,IgG,Selmi 2020
+Africa,Northern Africa,TUN,TUN.22_1,Tozeur,2017,2018,No,camels,23,14,0.608695652,0.608695652,ELISA,IgG,Selmi 2020
+Africa,Northern Africa,TUN,TUN.5_1,Gabès,2017,2018,No,camels,26,25,0.961538462,0.961538462,ELISA,IgG,Selmi 2020
+Africa,Northern Africa,TUN,TUN.8_1,Kairouan,2017,2018,No,camels,42,0,0,0,ELISA,IgG,Selmi 2020
+Asia,Western Asia,TUR,NA,NA,2005,NA,No,camels,72,1,0.013888889,0.013888889,ELISA,IgM_IgG,Gür 2017
+Asia,Western Asia,TUR,TUR.29_1,Elazig,2005,NA,No,water buffalo,8,0,0,0,ELISA,IgM_IgG,Gür 2017
+Asia,Western Asia,TUR,TUR.3_1,Afyon,2005,NA,No,water buffalo,168,10,0.05952381,0.05952381,ELISA,IgM_IgG,Gür 2017
+Asia,Western Asia,TUR,TUR.53_1,Konya,2005,NA,No,water buffalo,10,0,0,0,ELISA,IgM_IgG,Gür 2017
+Asia,Western Asia,TUR,TUR.6_1,Amasya,2005,NA,No,water buffalo,80,12,0.15,0.15,ELISA,IgM_IgG,Gür 2017
+Asia,Western Asia,TUR,TUR.67_1,Samsun,2005,NA,No,water buffalo,69,8,0.115942029,0.115942029,ELISA,IgM_IgG,Gür 2017
+Asia,Western Asia,TUR,TUR.7_1,Ankara,2005,NA,No,water buffalo,35,5,0.142857143,0.142857143,ELISA,IgM_IgG,Gür 2017
+Asia,Western Asia,TUR,TUR.72_1,Sivas,2005,NA,No,water buffalo,21,0,0,0,ELISA,IgM_IgG,Gür 2017
+Asia,Western Asia,TUR,TUR.74_1,Tokat,2005,NA,No,water buffalo,19,0,0,0,ELISA,IgM_IgG,Gür 2017
+Asia,Western Asia,TUR,NA,NA,2010,NA,No,buffalo,70,0,0,0,ELISA,IgM_IgG,Albayrak 2013
+Asia,Western Asia,TUR,NA,NA,2010,NA,No,cattle,70,0,0,0,ELISA,IgM_IgG,Albayrak 2013
+Asia,Western Asia,TUR,NA,NA,2010,NA,No,goats,70,0,0,0,ELISA,IgM_IgG,Albayrak 2013
+Asia,Western Asia,TUR,NA,NA,2010,NA,No,horses,70,0,0,0,ELISA,IgM_IgG,Albayrak 2013
+Asia,Western Asia,TUR,NA,NA,2010,NA,No,sheep,70,0,0,0,ELISA,IgM_IgG,Albayrak 2013
+Asia,Western Asia,TUR,TUR.45_1,Kars,2013,2014,No,sheep,460,0,0,0,ELISA,IgM_IgG,Yilmaz 2015
+Africa,Eastern Africa,TZA,NA,NA,1997,1998,Outbreak associated,cattle,47,11,0.234042553,0.234042553,VNT,IgM_IgG,Paweska 2005
+Africa,Eastern Africa,TZA,NA,NA,1997,1998,Outbreak associated,goats,96,20,0.208333333,0.208333333,VNT,IgM_IgG,Paweska 2005
+Africa,Eastern Africa,TZA,NA,NA,1997,1998,Outbreak associated,sheep,58,12,0.206896552,0.206896552,VNT,IgM_IgG,Paweska 2005
+Africa,Eastern Africa,TZA,NA,NA,2010,NA,No,camels,123,41,0.333333333,0.333333333,ELISA,IgG,Swai 2014
+Africa,Eastern Africa,TZA,TZA.8_1,Kigoma,2011,NA,No,ruminants,411,22,0.053527981,0.053527981,ELISA,IgG,Kifaro 2014
+Africa,Eastern Africa,TZA,TZA.14_1,Morogoro,2011,NA,No,ruminants,1680,190,0.113095238,0.113095238,ELISA,IgG,Sumaye 2013
+Africa,Eastern Africa,TZA,TZA.1_1,Arusha,2013,NA,No,cattle,85,30,0.352941176,0.352941176,ELISA,IgG,Sindato 2015
+Africa,Eastern Africa,TZA,TZA.1_1,Arusha,2013,NA,No,goats,90,33,0.366666667,0.366666667,ELISA,IgG,Sindato 2015
+Africa,Eastern Africa,TZA,TZA.1_1,Arusha,2013,NA,No,sheep,68,19,0.279411765,0.279411765,ELISA,IgG,Sindato 2015
+Africa,Eastern Africa,TZA,TZA.12_1,Mara,2013,NA,No,cattle,120,56,0.466666667,0.466666667,ELISA,IgG,Sindato 2015
+Africa,Eastern Africa,TZA,TZA.12_1,Mara,2013,NA,No,goats,105,43,0.40952381,0.40952381,ELISA,IgG,Sindato 2015
+Africa,Eastern Africa,TZA,TZA.12_1,Mara,2013,NA,No,sheep,32,4,0.125,0.125,ELISA,IgG,Sindato 2015
+Africa,Eastern Africa,TZA,TZA.13_1,Mbeya,2013,NA,No,cattle,211,198,0.938388626,0.938388626,ELISA,IgG,Sindato 2015
+Africa,Eastern Africa,TZA,TZA.13_1,Mbeya,2013,NA,No,goats,14,1,0.071428571,0.071428571,ELISA,IgG,Sindato 2015
+Africa,Eastern Africa,TZA,TZA.3_1,Dodoma,2013,NA,No,cattle,124,63,0.508064516,0.508064516,ELISA,IgG,Sindato 2015
+Africa,Eastern Africa,TZA,TZA.3_1,Dodoma,2013,NA,No,goats,91,34,0.373626374,0.373626374,ELISA,IgG,Sindato 2015
+Africa,Eastern Africa,TZA,TZA.3_1,Dodoma,2013,NA,No,sheep,29,3,0.103448276,0.103448276,ELISA,IgG,Sindato 2015
+Africa,Eastern Africa,TZA,TZA.6_1,Kagera,2013,NA,No,cattle,131,74,0.564885496,0.564885496,ELISA,IgG,Sindato 2015
+Africa,Eastern Africa,TZA,TZA.6_1,Kagera,2013,NA,No,goats,94,38,0.404255319,0.404255319,ELISA,IgG,Sindato 2015
+Africa,Eastern Africa,TZA,TZA.8_1,Kigoma,2013,NA,No,cattle,85,31,0.364705882,0.364705882,ELISA,IgG,Sindato 2015
+Africa,Eastern Africa,TZA,TZA.8_1,Kigoma,2013,NA,No,goats,137,81,0.591240876,0.591240876,ELISA,IgG,Sindato 2015
+Africa,Eastern Africa,TZA,TZA.1_1,Arusha,2014,NA,No,sheep,41,1,0.024390244,0.024390244,ELISA,IgG,Wensman 2015
+Africa,Eastern Africa,TZA,TZA.14_1,Morogoro,2014,NA,No,goats,122,16,0.131147541,0.131147541,ELISA,IgG,Wensman 2015
+Africa,Eastern Africa,TZA,TZA.14_1,Morogoro,2014,NA,No,sheep,127,12,0.094488189,0.094488189,ELISA,IgG,Wensman 2015
+Africa,Eastern Africa,TZA,TZA.13_1,Mbeya,2015,2016,No,cattle,147,47,0.319727891,0.319727891,ELISA,IgM_IgG,Matiko 2018
+Africa,Eastern Africa,TZA,TZA.14_1,Morogoro,2015,2016,No,cattle,209,57,0.272727273,0.272727273,ELISA,IgM_IgG,Matiko 2018
+Africa,Eastern Africa,TZA,TZA.11_1,Manyara,2015,2016,No,cattle,84,84,1,1,ELISA,IgM_IgG,Salekwa 2019
+Africa,Eastern Africa,TZA,TZA.13_1,Mbeya,2015,2016,No,cattle,87,23,0.264367816,0.264367816,ELISA,IgM_IgG,Salekwa 2019
+Africa,Eastern Africa,TZA,TZA.25_1,Singida,2015,2016,No,cattle,101,1,0.00990099,0.00990099,ELISA,IgM_IgG,Salekwa 2019
+Africa,Eastern Africa,TZA,TZA.3_1,Dodoma,2015,2016,No,cattle,171,10,0.058479532,0.058479532,ELISA,IgM_IgG,Salekwa 2019
+Africa,Eastern Africa,UGA,NA,NA,1997,1998,No,goats,237,9,0.037974684,0.037974684,VNT,IgM_IgG,Paweska 2005
+Africa,Eastern Africa,UGA,NA,NA,1997,1998,No,sheep,5,0,0,0,VNT,IgM_IgG,Paweska 2005
+Africa,Eastern Africa,UGA,"UGA.35_1,UGA.42_1,UGA.43_1,UGA.53_1","Masaka, Mpigi, Mubende, Sembabule",2009,NA,No,goats,1430,136,0.095104895,0.095104895,ELISA,IgG,Magona 2013
+Africa,Eastern Africa,UGA,UGA.16_1,Kampala,2011,NA,No,Little epauletted fruit bat,29,0,0,0,PRNT,IgM_IgG,Kading 2018
+Africa,Eastern Africa,UGA,UGA.57_1,Wakiso,2011,NA,No,African strawcolored fruit bat,7,0,0,0,PRNT,IgM_IgG,Kading 2018
+Africa,Eastern Africa,UGA,UGA.57_1,Wakiso,2011,NA,No,Angolan freetailed bat,32,0,0,0,PRNT,IgM_IgG,Kading 2018
+Africa,Eastern Africa,UGA,UGA.57_1,Wakiso,2011,NA,No,Little epauletted fruit bat,1,0,0,0,PRNT,IgM_IgG,Kading 2018
+Africa,Eastern Africa,UGA,UGA.57_1,Wakiso,2011,NA,No,little free-tailed bat,2,0,0,0,PRNT,IgM_IgG,Kading 2018
+Africa,Eastern Africa,UGA,UGA.20_1,Kween,2012,NA,No,Angolan softfurred fruit bat,9,0,0,0,PRNT,IgM_IgG,Kading 2018
+Africa,Eastern Africa,UGA,UGA.20_1,Kween,2012,NA,No,Egyptian rousette,45,0,0,0,PRNT,IgM_IgG,Kading 2018
+Africa,Eastern Africa,UGA,UGA.20_1,Kween,2012,NA,No,Large-eared slitfaced bat,7,0,0,0,PRNT,IgM_IgG,Kading 2018
+Africa,Eastern Africa,UGA,UGA.20_1,Kween,2012,NA,No,Noack's leafnosed bat,3,0,0,0,PRNT,IgM_IgG,Kading 2018
+Africa,Eastern Africa,UGA,UGA.57_1,Wakiso,2012,NA,No,Little epauletted fruit bat,19,0,0,0,PRNT,IgM_IgG,Kading 2018
+Africa,Eastern Africa,UGA,UGA.57_1,Wakiso,2012,NA,No,little free-tailed bat,15,0,0,0,PRNT,IgM_IgG,Kading 2018
+Africa,Eastern Africa,UGA,,NA,2012,NA,No,African strawcolored fruit bat,8,0,0,0,PRNT,IgM_IgG,Kading 2018
+Africa,Eastern Africa,UGA,UGA.57_1,Wakiso,2013,NA,No,Little epauletted fruit bat,52,5,0.096153846,0.096153846,PRNT,IgM_IgG,Kading 2018
+Africa,Eastern Africa,UGA,UGA.57_1,Wakiso,2013,NA,No,little free-tailed bat,69,0,0,0,PRNT,IgM_IgG,Kading 2018
+Africa,Eastern Africa,UGA,,NA,2013,NA,No,Egyptian rousette,54,3,0.055555556,0.055555556,PRNT,IgM_IgG,Kading 2018
+Africa,Eastern Africa,UGA,UGA.26_1,Kisoro,2015,NA,No,goats,336,12,0.035714286,0.035714286,ELISA,IgG,Budasha 2018
+Africa,Eastern Africa,UGA,UGA.26_1,Kisoro,2016,NA,Outbreak associated,cattle,341,70,0.205278592,0.205278592,ELISA,IgG,Budasha 2018
+Africa,Eastern Africa,UGA,UGA.26_1,Kisoro,2016,NA,Outbreak associated,sheep,232,22,0.094827586,0.094827586,ELISA,IgG,Budasha 2018
+Africa,Eastern Africa,UGA,UGA.12_1,Kabale,2016,NA,Outbreak associated,"cattle, goats, sheep",861,111,0.128919861,0.128919861,ELISA,IgG,Nyakarahuka 2018
+Africa,Eastern Africa,UGA,UGA.11_1,Kabale,2016,NA,Outbreak associated,ruminants,83,8,0.096385542,0.096385542,ELISA,IgG,Shoemaker 2019
+Africa,Southern Africa,ZAF,NA,NA,1986,1987,Outbreak associated,rodents,140,9,0.064285714,0.064285714,VNT,IgM_IgG,Pretorius 1997
+Africa,Southern Africa,ZAF,NA,NA,1987,1997,All,wildlife,119,0,0,0,ELISA,IgG,Fisher 2000
+Africa,Southern Africa,ZAF,ZAF.2_1,Free state,1987,1997,All,wildlife,13,0,0,0,ELISA,IgG,Fisher 2000
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,1987,1997,All,wildlife,50,0,0,0,ELISA,IgG,Fisher 2000
+Africa,Southern Africa,ZAF,NA,NA,1988,1990,No,rodents,171,38,0.222222222,0.222222222,VNT,IgM_IgG,Pretorius 1997
+Africa,Southern Africa,ZAF,NA,NA,1993,1995,No,wildlife,509,0,0,0,ELISA,IgG,Barnard 1997
+Africa,Southern Africa,ZAF,NA,NA,1999,NA,Outbreak associated,warthog,1,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,NA,NA,2001,2003,No,buffalo,258,53,0.205426357,0.205426357,VNT,IgM_IgG,Paweska 2005
+Africa,Southern Africa,ZAF,NA,NA,2001,2003,No,cattle,537,0,0,0,VNT,IgM_IgG,Paweska 2005
+Africa,Southern Africa,ZAF,NA,NA,2001,2003,No,sheep,198,0,0,0,VNT,IgM_IgG,Paweska 2005
+Africa,Southern Africa,ZAF,ZAF.5_1,Limpopo,2003,2004,No,buffalo,550,115,0.209090909,0.209090909,ELISA,IgG,LaBeaud 2011 (2)
+Africa,Southern Africa,ZAF,NA,NA,2006,NA,No,warthog,3,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.9_1,Western Cape,2007,NA,No,pigs,102,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.5_1,Limpopo,2007,NA,No,ruminants,100,49,0.49,0.49,ELISA,IgG,Miller 2011
+Africa,Southern Africa,ZAF,NA,NA,2008,2011,Outbreak associated,warthog,9,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.1_1,Eastern Cape,2008,NA,Outbreak associated,pigs,128,3,0.0234375,0.0234375,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,2008,NA,Outbreak associated,pigs,92,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.3_1,Gauteng,2008,NA,Outbreak associated,pigs,100,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,2008,NA,Outbreak associated,pigs,102,1,0.009803922,0.009803922,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.5_1,Limpopo,2008,NA,Outbreak associated,pigs,145,1,0.006896552,0.006896552,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.6_1,Mpumalanga,2008,NA,Outbreak associated,pigs,152,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.7_1,North West,2008,NA,Outbreak associated,pigs,68,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.8_1,Northern Cape,2008,NA,Outbreak associated,pigs,100,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.5_1,Limpopo,2008,NA,Outbreak associated,cattle,233,32,0.137339056,0.137339056,ELISA,IgG,Mapaco 2012
+Africa,Southern Africa,ZAF,ZAF.5_1,Limpopo,2008,NA,Outbreak associated,sheep,73,1,0.01369863,0.01369863,ELISA,IgG,Mapaco 2012
+Africa,Southern Africa,ZAF,ZAF.1_1,Eastern Cape,2009,NA,Outbreak associated,pigs,303,3,0.00990099,0.00990099,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,2009,NA,Outbreak associated,pigs,184,3,0.016304348,0.016304348,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.3_1,Gauteng,2009,NA,Outbreak associated,pigs,300,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,2009,NA,Outbreak associated,pigs,302,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.5_1,Limpopo,2009,NA,Outbreak associated,pigs,380,9,0.023684211,0.023684211,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.6_1,Mpumalanga,2009,NA,Outbreak associated,pigs,283,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.7_1,North West,2009,NA,Outbreak associated,pigs,284,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.8_1,Northern Cape,2009,NA,Outbreak associated,pigs,230,2,0.008695652,0.008695652,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.9_1,Western Cape,2009,NA,Outbreak associated,pigs,92,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.1_1,Eastern Cape,2012,2015,Outbreak associated,pigs,104,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.2_1,Free State,2012,2015,Outbreak associated,pigs,99,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.3_1,Gauteng,2012,2015,Outbreak associated,pigs,92,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,2012,2015,Outbreak associated,pigs,54,1,0.018518519,0.018518519,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.5_1,Limpopo,2012,2015,Outbreak associated,pigs,50,1,0.02,0.02,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.6_1,Mpumalanga,2012,2015,Outbreak associated,pigs,48,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.7_1,North West,2012,2015,Outbreak associated,pigs,51,1,0.019607843,0.019607843,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.8_1,Northern Cape,2012,2015,Outbreak associated,pigs,93,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.9_1,Western Cape,2012,2015,Outbreak associated,pigs,46,1,0.02173913,0.02173913,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.6_1,Mpumalanga,2013,NA,No,cattle,184,1,0.005434783,0.005434783,ELISA,IgG,Adesiyun 2020
+Africa,Southern Africa,ZAF,ZAF.5_1,Limpopo,2013,NA,No,cattle,248,15,0.060483871,0.060483871,ELISA,IgG,Fagbo 2014
+Africa,Southern Africa,ZAF,NA,NA,2013,2016,No,warthog,75,2,0.026666667,0.026666667,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,2013,2016,No,warthog,19,0,0,0,VNT,IgM_IgG,Lubisi 2020
+Africa,Southern Africa,ZAF,"ZAF.2_1,ZAF.8_1","Free State, Northern Cape",2015,2016,No,goats,523,56,0.10707457,0.10707457,ELISA,IgG,Ngoshe 2020
+Africa,Southern Africa,ZAF,ZAF.8_1,Northern Cape,2015,2016,No,cattle,977,311,0.318321392,0.318321392,ELISA,IgG,Ngoshe 2020
+Africa,Southern Africa,ZAF,ZAF.8_1,Northern Cape,2015,2016,No,sheep,1549,255,0.164622337,0.164622337,ELISA,IgG,Ngoshe 2020
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,2016,NA,No,cattle,423,144,0.340425532,0.340425532,ELISA,IgG,Van den Bergh 2019
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,2016,NA,No,goats,104,33,0.317307692,0.317307692,ELISA,IgG,Van den Bergh 2019
+Africa,Southern Africa,ZAF,ZAF.4_1,KwaZulu-Natal,2016,2018,Outbreak associated,"nyala, impala",326,114,0.349693252,0.349693252,VNT,IgM_IgG,Van den Bergh 2020
+Africa,Eastern Africa,ZMB,ZMB.9_1,Southern,1982,NA,No,cattle,59,2,0.033898305,0.033898305,"IFA, VNT",IgM_IgG,Davies 1992
+Africa,Eastern Africa,ZMB,ZMB.9_1,Southern,1983,NA,No,cattle,143,2,0.013986014,0.013986014,"IFA, VNT",IgM_IgG,Davies 1992
+Africa,Eastern Africa,ZMB,ZMB.9_1,Southern,1984,NA,No,cattle,208,3,0.014423077,0.014423077,"IFA, VNT",IgM_IgG,Davies 1992
+Africa,Eastern Africa,ZMB,ZMB.9_1,Southern,1985,NA,Outbreak associated,cattle,80,3,0.0375,0.0375,"IFA, VNT",IgM_IgG,Davies 1992
+Africa,Eastern Africa,ZMB,ZMB.9_1,Southern,1986,NA,Outbreak associated,cattle,149,32,0.214765101,0.214765101,"IFA, VNT",IgM_IgG,Davies 1992
+Africa,Eastern Africa,ZMB,ZMB.9_1,Southern,1991,NA,No,cattle,217,30,0.138248848,0.138248848,ELISA,IgG,Ghirotti 1991
+Africa,Eastern Africa,ZWE,ZWE.6_1,Mashonaland West,1955,1956,Outbreak associated,cattle,21,7,0.333333333,0.333333333,VNT,IgM_IgG,Shone 1958
+Africa,Eastern Africa,ZWE,ZWE.7_1,Masvingo,1955,1956,Outbreak associated,cattle,237,15,0.063291139,0.063291139,VNT,IgM_IgG,Shone 1958
+Africa,Eastern Africa,ZWE,NA,NA,1989,1995,Outbreak associated,buffalo,541,34,0.06284658,0.06284658,ELISA,IgG,Anderson 1998
+Africa,Eastern Africa,ZWE,NA,NA,1989,1995,Outbreak associated,ruminants,2423,33,0.01361948,0.01361948,ELISA,IgG,Anderson 1998
+Africa,Eastern Africa,ZWE,ZWE.5_1,Mashonaland East,2008,NA,No,cattle,52,4,0.076923077,0.076923077,ELISA,IgG,Caron 2013
+Africa,Eastern Africa,ZWE,ZWE.7_1,Masvingo,2008,NA,No,buffalo,38,2,0.052631579,0.052631579,ELISA,IgG,Caron 2013
+Africa,Eastern Africa,ZWE,ZWE.7_1,Masvingo,2008,NA,No,cattle,130,18,0.138461538,0.138461538,ELISA,IgG,Caron 2013
+Africa,Eastern Africa,ZWE,ZWE.7_1,Masvingo,2014,2016,No,buffalo,111,13,0.117117117,0.117117117,ELISA,IgM_IgG,Ndengu 2020
+Africa,Eastern Africa,ZWE,ZWE.7_1,Masvingo,2014,2016,No,cattle,1011,17,0.016815035,0.016815035,ELISA,IgM_IgG,Ndengu 2020
+Africa,Eastern Africa,ZWE,ZWE.7_1,Masvingo,2014,2016,No,impala,32,0,0,0,ELISA,IgM_IgG,Ndengu 2020
+Africa,Eastern Africa,ZWE,ZWE.7_1,Masvingo,2014,2016,No,kudu,18,0,0,0,ELISA,IgM_IgG,Ndengu 2020
