@@ -11,6 +11,8 @@
 
 - `data/` data (empirical and/or saved simulated)
 - `R/` functions used in this analysis
+- `R_source/` scripts of R code *not entirely composed of functions*
+  that is clustered and sourced
 - `models/` any model definitions if they get saved separately (e.g., a
   stan model)
 - `reports/` code for R Markdown reports

@@ -25,3 +25,13 @@ library(rmarkdown)
 
 library(geosphere)
 library(gridExtra)
+library(quantreg)
+library(tidymodels)
+library(gbm)
+library(ranger)
+library(lightgbm)
+library(finetune)
+library(bonsai)
+library(xgboost)
+library(rlang)
+
