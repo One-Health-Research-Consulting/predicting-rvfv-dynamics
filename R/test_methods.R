@@ -94,6 +94,9 @@ test_methods <- function(sim_data, target_quantile, holdout_proportion, num_best
   #### Create a "recipe" (the model) ----------------------------------------------
   quant_recipe <- recipe(y ~ ., data = train_data)
   
+  #### Set up resampling ------------------------------------------------------------
+  cv_folds <- vfold_cv(train_data, v = rf_tune_pars$n_cv_folds)
+  
   #### Set up to fit different quantiles ------------------------------------------
   for (qq in seq_along(target_quantile)) {
     
@@ -116,8 +119,7 @@ test_methods <- function(sim_data, target_quantile, holdout_proportion, num_best
   , loss_reduction = tune()
   , mtry           = tune()
   ) %>%
-    set_engine("lightgbm", objective = "quantile"
-              , alpha = this_quantile, feature_fraction = 0.4) %>% 
+    set_engine("lightgbm", objective = "quantile", alpha = this_quantile) %>% 
     set_mode("regression")
   
   ## random forest
@@ -135,9 +137,6 @@ test_methods <- function(sim_data, target_quantile, holdout_proportion, num_best
       , importance = "permutation") %>% 
     set_mode("regression")
 
-  #### Set up resampling ------------------------------------------------------------
-  cv_folds <- vfold_cv(train_data, v = rf_tune_pars$n_cv_folds)
-  
   #### Build a "workflow" -----------------------------------------------------------
   gbm_wf <- workflow() %>%
     add_recipe(quant_recipe) %>%
@@ -166,7 +165,6 @@ test_methods <- function(sim_data, target_quantile, holdout_proportion, num_best
   ## min_n -- Min number of obs per leaf -- Higher = more smoothing
   ## loss_reduction -- Min gain required to make split -- Controls tree growth
   ## mtry -- features to sample at each split -- Higher = more flexible
-  
   gbm_grid <- with(gbm_tune_pars,
     grid_space_filling(
       trees(range = c(tree_min, tree_max))
@@ -212,7 +210,6 @@ test_methods <- function(sim_data, target_quantile, holdout_proportion, num_best
   if (num_best == 1) {
     
     ## RF
-    
     ## select best identifies the set of hyperparameters that leads to the minimal loss
     best_rf          <- select_best(tuned_rf, metric = "pinball")
     ## Update the workflow object with the best set of hyperparameters
@@ -333,7 +330,7 @@ test_methods <- function(sim_data, target_quantile, holdout_proportion, num_best
     })
     
     gbm_pred <- do.call("rbind", gbm_pred.l[1, ])
-    gbm_rf   <- do.call("rbind", gbm_pred.l[2, ])
+    vi_gbm   <- do.call("rbind", gbm_pred.l[2, ])
 
     top_gbm %<>% 
       left_join(
@@ -399,7 +396,12 @@ test_methods <- function(sim_data, target_quantile, holdout_proportion, num_best
     model_fit_container$upr_vi[3] <- vi_gbm %>% list()
 
   }
- }
+  }
+  
+  prediction_matrix <- pred_compare_test.f %>% 
+    filter(model_id == 1) %>% 
+    dplyr::select(-c(model_id, weights, y, true_U)) %>%
+    pivot_wider(names_from = Quantile, values_from = Prediction)
   
   rfpgg <- pred_compare_test.f %>% filter(Method == "rf") %>% {
     ggplot(., aes(x1, Prediction)) +
@@ -421,7 +423,7 @@ test_methods <- function(sim_data, target_quantile, holdout_proportion, num_best
       scale_colour_brewer(palette = "Dark2") +
       geom_line(data = rbind(
         predvals.m %>% mutate(Quantile = qname[1])
-        , predvals.u %>% mutate(Quantile = qname[2])
+      , predvals.u %>% mutate(Quantile = qname[2])
       ), aes(x1, predvals, colour = Quantile)) +
       geom_line(
         data = train_data %>% mutate(x1r = plyr::round_any(x1, 0.4)) %>% 
@@ -494,6 +496,111 @@ test_methods <- function(sim_data, target_quantile, holdout_proportion, num_best
     output = "Raw Predictions"
   , data   = pred_compare_test.f %>% list()
   , plot   = NA
+  ))
+  
+  ## Some diagnostic plots
+  hist1 <- pred_compare_test.f %>% 
+    filter(model_id == 1, Quantile == qname[1]) %>% {
+      ggplot(., aes(x = Prediction)) + 
+        geom_histogram(bins = 30, fill = "dodgerblue3") +
+        facet_wrap(~Method) +
+        geom_vline(xintercept = quantile(test_data$y %>% plogis(), target_quantile[1])
+                   , colour = "firebrick3") +
+        geom_vline(data = pred_compare_test.f %>% 
+                     filter(model_id == 1, Quantile == qname[1]) %>% 
+                     group_by(Method) %>% 
+                     summarize(m = quantile(Prediction, target_quantile[1]))
+                   , aes(xintercept = m)
+                   , colour = "dodgerblue3") +
+        geom_histogram(
+          data = test_data
+          , aes(x = plogis(y))
+          , alpha = 0.3, fill = "firebrick3"
+        ) +
+        theme(
+          axis.text.x = element_text(size = 12)
+          , axis.text.y = element_text(size = 12)
+        )
+    }
+  
+  hist2 <- pred_compare_test.f %>% 
+    filter(model_id == 1, Quantile == qname[2]) %>% {
+      ggplot(., aes(x = Prediction)) + 
+        geom_histogram(bins = 30, fill = "dodgerblue3") +
+        facet_wrap(~Method) +
+        geom_vline(xintercept = quantile(test_data$y %>% plogis(), target_quantile[2])
+                   , colour = "firebrick3") +
+        geom_vline(data = pred_compare_test.f %>% 
+                     filter(model_id == 1, Quantile == qname[2]) %>% 
+                     group_by(Method) %>% 
+                     summarize(m = quantile(Prediction, target_quantile[2]))
+                   , aes(xintercept = m)
+                   , colour = "dodgerblue3") +
+        geom_histogram(
+          data = test_data
+          , aes(x = plogis(y))
+          , alpha = 0.3, fill = "firebrick3"
+        ) +
+        theme(
+          axis.text.x = element_text(size = 12)
+          , axis.text.y = element_text(size = 12)
+        )
+    }
+  
+  hist.gg <- gridExtra::grid.arrange(hist1, hist2, ncol = 1)
+  
+  scatter1 <- pred_compare_test.f %>% 
+    filter(model_id == 1, Quantile == qname[1]) %>% {
+      ggplot(., aes(x = Seroprevalence, y = Prediction)) + 
+        geom_point() +
+        facet_wrap(~Method) +
+        geom_vline(xintercept = quantile(test_data$y %>% plogis(), target_quantile[1]), colour = "firebrick3") +
+        geom_hline(data = pred_compare_test.f %>% 
+                     filter(model_id == 1, Quantile == qname[1]) %>% 
+                     group_by(Method) %>% 
+                     summarize(m = quantile(Prediction, target_quantile[1]))
+                   , aes(yintercept = m)
+                   , colour = "dodgerblue3") +
+        geom_abline(intercept = 0, slope = 1) +
+        theme(
+          axis.text.x = element_text(size = 12)
+        , axis.text.y = element_text(size = 12)
+        )
+    }
+  
+  scatter2 <- pred_compare_test.f %>% 
+    filter(model_id == 1, Quantile == qname[2]) %>% {
+      ggplot(., aes(x = Seroprevalence, y = Prediction)) + 
+        geom_point() +
+        facet_wrap(~Method) +
+        geom_vline(xintercept = quantile(test_data$y %>% plogis(), target_quantile[2]), colour = "firebrick3") +
+        geom_hline(data = pred_compare_test.f %>% 
+                     filter(model_id == 1, Quantile == qname[2]) %>% 
+                     group_by(Method) %>% 
+                     summarize(m = quantile(Prediction, target_quantile[2]))
+                   , aes(yintercept = m)
+                   , colour = "dodgerblue3") +
+        geom_abline(intercept = 0, slope = 1) +
+        theme(
+          axis.text.x = element_text(size = 12)
+        , axis.text.y = element_text(size = 12)
+        )
+    }
+  
+  scatter.gg <- gridExtra::grid.arrange(scatter1, scatter2, ncol = 1)
+  
+  output_container <- rbind(
+    output_container
+  , tibble(
+    output = "Histogram of Predictions"
+  , data   = NA
+  , plot   = hist.gg %>% list()
+  )) %>% rbind(
+    . 
+  , tibble(
+    output = "Scatter of Predictions"
+  , data   = NA
+  , plot   = scatter.gg %>% list()
   ))
   
   return(

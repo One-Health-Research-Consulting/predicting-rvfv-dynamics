@@ -7,24 +7,24 @@
   seroprevalence in order to estimate/classify transmission regimes of
   Rift Valley Fever, and the integration of these modeling streams
 
-#### Most recent progress (as of EoD June 26)
+#### Most recent progress (as of EoD June 27)
 
-- After quite a bit of exploration of tuning and fixing some bugs with
-  the pinball loss function, RF and GBM are producing similar*ish*
-  results for clean data
+- Happy with conceptual understanding and tuning of GBM. Near working
+  example of full pipeline **currently outside of targets**. Expect to
+  need a day or two to finish up full pipeline function then can break
+  into small targets
 
-#### Next steps (as of EoD June 26)
+#### Next steps (as of EoD June 27)
 
-- Continue to play with tuning for the GBM
-- Figure out how to get building the pinball loss dynamic with the
-  quantile argument. Currently I have only made it work by hard coding
-  and re-sourcing a script that builds new functions. However, this
-  isn’t working with tar_make()
-- Get to the bottom of the exact difference between the methods of
-  quantile prediction between RF and GBM
-- Work with much messier data
-- Try more predictors
-- Move progress notes and ToDos to github issues
+- 1)  Finish full single function based pipeline. Make figure of example
+      fit on simulated data
+- 2)  Move full pipeline to targets
+- 3)  Explore model performance using full pipeline in targets on
+      various simulated datasets. Compare the impact of a few different
+      tuning decisions across datasets.
+- (**Bonus**) Get to the bottom of the exact difference between the
+  methods of quantile prediction between RF and GBM; Move progress notes
+  and ToDos to github issues
 
 #### Repository Structure and Reproducibility
 
