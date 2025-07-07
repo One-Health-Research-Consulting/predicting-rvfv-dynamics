@@ -1,0 +1,35 @@
+#' Split data into training and test data
+#'
+#'
+#' @title split_data
+
+#' @param dat Either simulated or empirical data. Tibble of three columns (see output from simulate_example_data)
+#' @param holdout_proportion proportion of data to hold out 
+#' @return Tibble containing training and test data
+#' @author Morgan Kain
+#' @export
+
+split_data <- function(dat, holdout_proportion) {
+ 
+  #### Prep data for tree based options -------------------------------------------
+  sim_data.f <- dat$simulated_data[[1]] 
+  sim_data   <- sim_data.f %>% 
+    dplyr::select(-y_prop) %>% 
+    dplyr::select(-c(linpred, epi_p, epi, active_epi, has_rift)) %>% 
+    mutate(weights = frequency_weights(n)) %>%
+    dplyr::select(-n)
+  
+  #### Split data into training and test sets -------------------------------------
+  data_split <- initial_split(sim_data, prop = 1 - holdout_proportion)
+  train_data <- training(data_split)
+  test_data  <- testing(data_split)
+  
+  return(
+    tibble(
+      train_data = train_data %>% list()
+    , test_data  = test_data %>% list()
+    )
+  )
+   
+}
+

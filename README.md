@@ -7,26 +7,16 @@
   seroprevalence in order to estimate/classify transmission regimes of
   Rift Valley Fever, and the integration of these modeling streams
 
-#### Most recent progress (as of EoD July 3)
+#### Most recent progress (as of EoD July 7)
 
-- Finally overcame lots of issues with the combo of targets dynamic
-  branching with yardstick and tune given the custom loss function. Full
-  pipeline now in targets up through getting the prediction matrix on
-  the holdout data.
-- Lots of technical debt built up and currently have a very messy
-  targets file, so not pushed yet. Will start with cleaning that up then
-  push work to repo on Monday or Tuesday
+- Solid progress on pipeline downstream of fitting and collating the
+  predictions from all fits on all quantiles
 
-#### Next steps (as of EoD July 3)
+#### Next steps (as of EoD July 7)
 
-- 0)  Clean up and push current progress on the targets workflow to
-      github
-- 1)  Write and incorporate the following functions into targets to
-      finish out the pipeline: CDF building, CRPS calculation, summary
-      of CDFs for disentangling transmission regimes, plotting
-- 2)  Test the full pipeline with a variety of simulated data – more
+- 1)  Test the full pipeline with a variety of simulated data – more
       messy more covariates etc.
-- 3)  Move to pulling together all of the covariates for model fitting
+- 2)  Move to pulling together all of the covariates for model fitting
       for the real data. Figure out spatially blocking Africa, etc. etc.
 - (**Bonus**) Get to the bottom of the exact difference between the
   methods of quantile prediction between RF and GBM; Move progress notes

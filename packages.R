@@ -34,4 +34,6 @@ library(finetune)
 library(bonsai)
 library(xgboost)
 library(rlang)
+library(future)
+library(mgcv)
 

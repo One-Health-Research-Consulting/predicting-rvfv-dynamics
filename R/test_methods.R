@@ -95,7 +95,7 @@ test_methods <- function(sim_data, target_quantile, holdout_proportion, num_best
   quant_recipe <- recipe(y ~ ., data = train_data)
   
   #### Set up resampling ------------------------------------------------------------
-  cv_folds <- vfold_cv(train_data, v = rf_tune_pars$n_cv_folds)
+  cv_folds <- vfold_cv(train_data, v = n_folds)
   
   #### Set up to fit different quantiles ------------------------------------------
   for (qq in seq_along(target_quantile)) {
@@ -403,7 +403,8 @@ test_methods <- function(sim_data, target_quantile, holdout_proportion, num_best
     dplyr::select(-c(model_id, weights, y, true_U)) %>%
     pivot_wider(names_from = Quantile, values_from = Prediction)
   
-  rfpgg <- pred_compare_test.f %>% filter(Method == "rf") %>% {
+  rfpgg <- pred_compare_test.f %>% 
+    filter(Method == "rf") %>% {
     ggplot(., aes(x1, Prediction)) +
       geom_point(
         data = train_data %>% mutate(Seroprevalence = plogis(y))
@@ -429,7 +430,7 @@ test_methods <- function(sim_data, target_quantile, holdout_proportion, num_best
         data = train_data %>% mutate(x1r = plyr::round_any(x1, 0.4)) %>% 
           group_by(x1r) %>% summarize(uQ = quantile(plogis(y), 0.80))
         , aes(x1r, uQ)
-      ) + facet_wrap(~model_id)
+      )
   }
   
   gbmpgg <- pred_compare_test.f %>% filter(Method == "gbm") %>% {
@@ -458,7 +459,7 @@ test_methods <- function(sim_data, target_quantile, holdout_proportion, num_best
       data = train_data %>% mutate(x1r = plyr::round_any(x1, 0.4)) %>% 
         group_by(x1r) %>% summarize(uQ = quantile(plogis(y), 0.80))
       , aes(x1r, uQ)
-    ) + facet_wrap(~model_id)
+    )
 }
   
   model_fit_container$prediction_plot[2] <- rfpgg %>% list()

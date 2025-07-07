@@ -38,8 +38,8 @@ simulate_example_data <- function(
   , x3 = rnorm(n_total, 1)
   ) %>% 
     mutate(
-      has_rift   = rbinom(n(), 1, rift_prev)
-    , linpred    = x1 * eff_size[1] + x2 * eff_size[2] + x3 * eff_size[3]
+      linpred    = x1 * eff_size[1] + x3 * eff_size[3]
+    , has_rift   = rbinom(n(), 1, (x2 * eff_size[2]) %>% plogis()) # rift_prev
     , epi_p      = plogis(linpred)
     , epi        = rbinom(n(), 1, has_rift * epi_p)
     , active_epi = rbinom(n(), 1, has_rift * epi * prop_in_epi)
