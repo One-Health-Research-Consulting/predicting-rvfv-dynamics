@@ -9,25 +9,23 @@
 
 #### Most recent progress (as of EoD July 7)
 
-- Solid progress on pipeline downstream of fitting and collating the
-  predictions from all fits on all quantiles
+- Solid progress on pipeline phases downstream of fitting and collating
+  the predictions from all fits on all quantiles
+- Checked code, commented on git issues, planned next ToDo steps
 
 #### Next steps (as of EoD July 7)
 
 - 1)  Test the full pipeline with a variety of simulated data – more
       messy more covariates etc.
-- 2)  Move to pulling together all of the covariates for model fitting
+- 2)  Work on pulling together all of the covariates for model fitting
       for the real data. Figure out spatially blocking Africa, etc. etc.
-- (**Bonus**) Get to the bottom of the exact difference between the
-  methods of quantile prediction between RF and GBM; Move progress notes
-  and ToDos to github issues
+- 3)  Build code for area of applicability analysis and run for some
+      initial figures for the kickoff meeting
 
 #### Repository Structure and Reproducibility
 
 - `data/` data (empirical and/or saved simulated)
 - `R/` functions used in this analysis
-- `R_source/` scripts of R code *not entirely composed of functions*
-  that is clustered and sourced
 - `models/` any model definitions if they get saved separately (e.g., a
   stan model)
 - `reports/` code for R Markdown reports
