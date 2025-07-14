@@ -20,6 +20,9 @@ nworker <- 5
 nthread <- 5
 future::plan(future.callr::callr, workers = nworker)
 
+## use either "simulated" or "empirical" data
+data_type <- "simulated"
+
 set.seed(10001)
 
 # Groups of targets ------------------------------------------------------------
@@ -40,10 +43,13 @@ data_input_targets <- tar_plan(
   , "rvf_outbreaks_wahis"
   ))
  )
+, # tar_target(imported_covariates, import_covariates())
 )
 
 ## Data processing
 data_processing_targets <- tar_plan(
+  ## NOTE: To fully link the simulated and empirical pipelines, need to add into this function the
+   ## generation of the grid of Africa
   tar_target(cleaned_data        , clean_data(imported_data))
 , tar_target(data_need_priorities, determine_data_needs(cleaned_data))
 )
@@ -92,19 +98,39 @@ simulation_targets <- tar_plan(
     )
     , extra_effect_x1 = 0.5
     , target_quantile = target_quantiles
+    , cov_range       = c(-3, 3)
   ))
+  
+, tar_target(final_data, {
+   if (data_type == "simulated") {
+     example_data %>% rename(data_for_fitting = simulated_data)
+   } else if (data_type == "empirical") {
+     cleaned_data %>% filter(dataset == "sero_data") %>% dplyr::select(cleaned_data) %>%
+       rename(cleaned_data = data_for_fitting)
+   } else {
+     break("Data choice must be one of simulated or empirical")
+   }
+})
+  
 )
 
 ## Analysis
 analysis_targets <- tar_plan(
   tar_target(qr_fit, fit_parametric_qr(
-    dat             = example_data
+    dat             = final_data
   , target_quantile = target_quantiles[c(5, 8)]
 ))
+## CONSIDERATION: Some form of spatial blocking for choosing holdout data
 , tar_target(splitted_data, split_data(
-    dat                = example_data
+    dat                = final_data
   , holdout_proportion = 0.2
 ))
+, tar_target(final_data_updated, update_data(
+    dat           = final_data
+  , splitted_data = splitted_data
+))
+
+## CONSIDERATION: Some form of spatial blocking for choosing CV folds
 , tar_target(folded_data, fold_data(
     train_data = splitted_data$train_data[[1]]
   , n_folds    = 5    ## Number of cross validation folds     
@@ -156,54 +182,108 @@ analysis_targets <- tar_plan(
 , tar_target(selected_best_gbm, prepped_workflow_gbm %>% left_join(., select_best_gbm(tuned_model_gbm)))
 
 ## Fit with the best. Need the best parameter sets and the prepared workflows for each quantile
-, tar_target(fitted_model_rf, fit_model_rf(
+, tar_target(fitted_model_rf, {
+  fit <- fit_model_rf(
     best_set.t = selected_best_rf
   , train_data = splitted_data$train_data[[1]]
-  , test_data  = splitted_data$test_data[[1]]
-), pattern = map(selected_best_rf))
+  )
+  bind_cols(selected_best_rf, fit)
+  }, pattern = map(selected_best_rf))
 
-, tar_target(fitted_model_gbm, fit_model_gbm(
+, tar_target(fitted_model_gbm, {
+  fit <- fit_model_gbm(
     best_set.t = selected_best_gbm
   , train_data = splitted_data$train_data[[1]]
-  , test_data  = splitted_data$test_data[[1]]
-), pattern = map(selected_best_gbm))
+  )
+  bind_cols(selected_best_gbm, fit)
+  }, pattern = map(selected_best_gbm))
 
-, tar_target(fitted_model, {
-  if (all(c("rf", "gbm") %in% modeling_methods)) {
-    rbind(fitted_model_rf, fitted_model_gbm) %>%
-      group_by(Method, Quantile) %>% 
-      mutate(holdout_id = seq(n()))
-    } else if (modeling_methods == "rf") {
-      fitted_model_rf %>% group_by(Method, Quantile) %>% mutate(holdout_id = seq(n()))
-    } else {
-      fitted_model_gbm %>% group_by(Method, Quantile) %>% mutate(holdout_id = seq(n()))
-    }
-  })
+, tar_target(fitted_models, {bind_rows(fitted_model_rf, fitted_model_gbm)})
+
+## Make predictions for the full dataset, but make note if they are test or not
+, tar_target(model_preds_test, build_predictions_wrapper(
+    fitted_model = fitted_models
+  , predict_data = final_data_updated$data_for_prediction[[1]]
+), pattern = map(fitted_models))
+
+## Break up for dynamic branching
+, tar_target(prepared_predictions_test, prepare_predictions(preds = model_preds_test))
 
 )
 
 ## Use the predictions from the fits to assess fit and look for clustering for
  ## addressing the hypothesis about transmission regimes
 diagnosis_targets <- tar_plan(
-  tar_target(prediction_matrix, build_prediction_matrix(
-    fitted_model = fitted_model
-))
-, tar_target(built_cdf_pdf, build_cdf_pdf(
-   preds   = fitted_model
- , methods = modeling_methods
-))
+  
+  ## NOTE: Need to rebuild the target for the prediction correlation matrix
+   ## given the new structure for prepared_predictions_test
+ tar_target(built_cdf_pdf, build_cdf_pdf(
+   preds   = prepared_predictions_test
+), pattern = map(prepared_predictions_test))
+
+## NOTE: need to update so that this makes the appropriate comparisons given the change in
+ ## structure
 , tar_target(crps_outcomes, generate_crps_metric(
    dat   = splitted_data$test_data[[1]] %>% mutate(holdout_id = seq(n()))
  , preds = built_cdf_pdf
 ))
-, tar_target(distributional_summaries, calculate_distributional_summaries(
-   all_dat     = example_data$simulated_data[[1]]
- , holdout_dat = splitted_data$test_data[[1]] %>% mutate(holdout_id = seq(n()))
+
+## Estimates for just test data
+, tar_target(distributional_summaries_test, calculate_distributional_summaries(
+   dat         = final_data_updated$data_for_prediction[[1]] %>% filter(data_type == "test")
  , preds       = built_cdf_pdf
  , methods     = modeling_methods
  , known_cats  = TRUE
  , num_out     = 5
 ))
+
+## Estimates for all data for use in making predictions for out of sample map pixels
+, tar_target(distributional_summaries_all, calculate_distributional_summaries(
+   dat         = final_data_updated$data_for_prediction[[1]]
+ , preds       = built_cdf_pdf
+ , methods     = modeling_methods
+ , known_cats  = TRUE
+ , num_out     = 5
+))
+
+## For the function below, dynamic branching can be done only over a defined target
+ ## so pull out the chunked xy coords and define that as a target here
+, tar_target(xy_chunked, final_data_updated$xy_chunked[[1]])
+
+## Make predictions for entire map, but do so a chunk at a time and only save the 
+## summarized output for memory considerations
+, tar_target(prepared_predictions_map, out_of_data_est_wrapper(
+    preds        = fitted_models
+  , predict_data = xy_chunked
+  , wmat_stuff   = distributional_summaries_all %>% dplyr::select(Method, cdfmat, wmat, clusts, proto, seps)
+), pattern = map(xy_chunked))
+
+## Alternative strategy for making predictions for the entire map. 
+ ## NOTE: Can toggle between these by simply changing if predictions_map
+ ## below relies upon prepared_predictions_map or _alt
+, tar_target(prepared_predictions_map_alt, out_of_data_est_wrapper_alt(
+    preds        = fitted_models
+  , predict_data = xy_chunked
+  , wmat_stuff   = distributional_summaries_all %>% 
+      dplyr::select(Method, cdfmat, wmat, clusts, proto, seps)
+), pattern = map(xy_chunked))
+
+## adding coordinates for plotting
+, tar_target(predictions_map, {
+    prepared_predictions_map %>% 
+    left_join(., final_data_updated$xy_coords[[1]]) %>%
+    filter(type == "prototype") %>%
+    group_by(Method) %>%
+    mutate(sing_dist = sing_dist/max(sing_dist)) %>%
+    ## NOTE: clusters NUMBERS can differ by method, need to look at shape
+     ## For example, when fitting with example data gmb cluster 1 == rf cluster 3
+    mutate(
+      cluster = ifelse(Method == "gbm" & cluster == 1, 4, cluster)
+    , cluster = ifelse(Method == "gbm" & cluster == 3, 1, cluster)
+    , cluster = ifelse(Method == "gbm" & cluster == 4, 3, cluster)
+    )
+})
+
 )
 
 ## Plot Output
@@ -216,10 +296,12 @@ plotting_targets <- tar_plan(
  , target_quantile = target_quantiles[c(5, 8)]
 ))
 , tar_target(plotted_cor, plot_cor(
-   dat             = example_data$simulated_data[[1]]
- , preds           = prediction_matrix$pred_compare_test_cor[[1]]
+   preds           = model_preds_test
  , target_cov      = "x1"
  , target_quantile = target_quantiles[c(5, 8)]
+))
+, tar_target(plotted_map, plot_map(
+   preds           = predictions_map
 ))
 )
 
@@ -237,6 +319,42 @@ write_targets <- tar_plan(
     , height   = 9
     )
   })
+, tar_target(fitted_model_plots_to_save, {
+    tibble(
+      filename = c(
+       "cluster_plot", "confusion_plot", "cov_clust_plot"
+     , "quantile_cor_plot", "map_prediction"
+      )
+    , ggplot   = list(
+      gridExtra::grid.arrange(distributional_summaries_test$cluster_plot[[1]]
+                              , distributional_summaries_test$cluster_plot[[2]], ncol = 2)
+     , gridExtra::grid.arrange(distributional_summaries_test$confusion_plot[[1]]
+                              , distributional_summaries_test$confusion_plot[[2]], ncol = 2)
+     , gridExtra::grid.arrange(distributional_summaries_test$cov_clust_plot[[1]]
+                               , distributional_summaries_test$cov_clust_plot[[2]], ncol = 2)
+     , plotted_cor
+     , plotted_map
+    )
+    )
+})
+, tar_target(write_data_figures, {
+  ggsave(
+      filename = "outputs/data_plots.pdf" 
+    , plot     = marrangeGrob(, nrow = 1, ncol = 1) 
+    , width    = 15
+    , height   = 9
+  )
+})
+, tar_target(write_model_figures, {
+   for (i in 1:nrow(fitted_model_plots_to_save)) {
+     ggsave(
+         filename = paste("outputs/", fitted_model_plots_to_save[i, ]$filename, ".pdf", sep = "")
+       , plot     = marrangeGrob(fitted_model_plots_to_save[i, ]$ggplot, nrow = 1, ncol = 1) 
+       , width    = 15
+       , height   = 8
+     )
+   }
+})
 )
 
 # List targets -----------------------------------------------------------------
