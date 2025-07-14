@@ -4,8 +4,7 @@
 #'
 #' @title calculate_distributional_summaries
 
-#' @param all_dat Complete data
-#' @param holdout_dat The holdout data
+#' @param dat Complete data
 #' @param preds Predicted cdfs
 #' @param methods Which methods to calc for
 #' @param known_cats TRUE if using simulated data b/c we know truth
@@ -15,31 +14,28 @@
 #' @export
 
 calculate_distributional_summaries <- function(
-    all_dat, holdout_dat, preds, methods, known_cats, num_out
+    dat, preds, methods, known_cats, num_out
     ) {
+  
+  preds %<>% filter(point_id %in% dat$point_id)
   
   for (k in seq_along(methods)) {
   
-  cdat <- all_dat %>% 
-    left_join(., holdout_dat) %>%
-    filter(!is.na(holdout_id)) %>%
-    dplyr::select(holdout_id, epi, has_rift)
-  
   cdf_matrix <- preds %>% 
     filter(Method == methods[k]) %>% 
-    dplyr::select(holdout_id, Prediction, cdf) %>%
+    dplyr::select(point_id, Prediction, cdf) %>%
+    arrange(point_id) %>%
     pivot_wider(values_from = cdf, names_from = Prediction) %>%
-    dplyr::select(-holdout_id) %>% as.matrix()
+    dplyr::select(-point_id) %>% as.matrix()
   
   ## Assuming equidistant grid for all cdfs and all same values for cdfs
   n_samples <- nrow(cdf_matrix)
   dx        <- preds$Prediction[2] - preds$Prediction[1]
   
   if (known_cats) {
-    true_labels <- cdat %>% 
-      mutate(class = ifelse(has_rift == 0, "None", ifelse(epi == 1, "Epi", "End"))) 
+    true_labels <- dat %>% mutate(class = ifelse(has_rift == 0, "None", ifelse(epi == 1, "Epi", "End"))) 
   } else {
-    true_labels <- cdat %>% mutate(class = "Truth Unknown") 
+    true_labels <- dat %>% mutate(class = "Truth Unknown") 
   }
 
   ## Pairwise 1D Wasserstein distance between CDFs
@@ -57,30 +53,47 @@ calculate_distributional_summaries <- function(
   hc       <- hclust(as.dist(wasserstein_matrix), method = "ward.D2")
   clusters <- cutree(hc, k = 3)
   
+  #plot(hc, labels = FALSE, main = "Hierarchical Clustering (Wasserstein)")
+  #rect.hclust(hc, k = 3, border = 2:4)
+  
   ## Get most separating CDFs
-  sep_df <- get_extreme_separators(wasserstein_matrix, clusters, 5)
+  sep_df   <- get_extreme_separators(wasserstein_matrix, clusters, 1)
+  
+  ## And the most proto-typical CDFs within group
+  proto_df <- get_prototypes(wasserstein_matrix, clusters)
+  
+  clusters.sep <- data.frame(predicted_cluster = clusters) %>% 
+    mutate(id = seq(n())) %>%
+    mutate(point_id = dat$point_id, .before = 1) %>% 
+    left_join(., sep_df) %>% 
+    mutate(extreme_example = ifelse(is.na(cluster), 0, 1)) %>%
+    dplyr::select(-cluster, -type) %>% 
+    left_join(., proto_df) %>% 
+    mutate(proto_example = ifelse(is.na(cluster), 0, 1)) %>%
+    dplyr::select(-cluster, -type) %>% 
+    dplyr::select(-id) %>% 
+    left_join(., true_labels %>% dplyr::select(point_id, class))
   
   preds.pred <- preds %>% 
     filter(Method == methods[k]) %>%
     dplyr::select(-pdf) %>%
-    left_join(., true_labels %>% dplyr::select(holdout_id, class)) %>%
-    left_join(., data.frame(predicted_cluster = clusters) %>% 
-                mutate(holdout_id = seq(n()), .before = 1)
-    ) %>% 
-    mutate(predicted_cluster = as.factor(predicted_cluster)) %>%
-    mutate(extreme_example = ifelse(holdout_id %in% sep_df$id, 1, 0) %>% as.factor())
+    left_join(., clusters.sep) %>% 
+    mutate(
+      predicted_cluster = as.factor(predicted_cluster)
+    , extreme_example   = as.factor(extreme_example)
+    )
   
   estimated_cluster <- preds.pred %>% 
-    group_by(Method, holdout_id) %>% 
+    group_by(Method, point_id) %>% 
     dplyr::slice(1) %>%
-    left_join(., holdout_dat)
+    left_join(., dat)
   
   ## Create confusion matrix
   conf_mat <- table(Predicted = clusters, True = true_labels$class)
   conf_df  <- as.data.frame(conf_mat)
   
   ## cdf clusters gg 
-  gg.1 <- ggplot(preds.pred, aes(Prediction, cdf, group = holdout_id
+  gg.1 <- ggplot(preds.pred, aes(Prediction, cdf, group = point_id
                          , color = predicted_cluster
                          , linewidth = extreme_example)) +
     scale_linewidth_discrete(range = c(0.25, 3), name = "Confident Example") +
@@ -101,7 +114,7 @@ calculate_distributional_summaries <- function(
   
   gg.3 <- estimated_cluster %>% 
     ungroup() %>%
-    dplyr::select(Method, predicted_cluster, contains("x"), -extreme_example) %>%
+    dplyr::select(Method, predicted_cluster, contains("x"), -extreme_example, -x_coord) %>%
     pivot_longer(-c(Method, predicted_cluster)) %>% {
     ggplot(., aes(predicted_cluster, value)) + 
       geom_violin(aes(colour = name, fill = name), alpha = 0.3) +
@@ -119,6 +132,11 @@ calculate_distributional_summaries <- function(
     , cluster_plot   = gg.1 %>% list()
     , confusion_plot = gg.2 %>% list()
     , cov_clust_plot = gg.3 %>% list()
+    , cdfmat         = cdf_matrix %>% list()
+    , wmat           = wasserstein_matrix %>% list()
+    , clusts         = hc %>% list()
+    , proto          = proto_df %>% list()
+    , seps           = sep_df %>% list()
     )
   } else {
     out.frame <- rbind(
@@ -130,6 +148,11 @@ calculate_distributional_summaries <- function(
       , cluster_plot   = gg.1 %>% list()
       , confusion_plot = gg.2 %>% list()
       , cov_clust_plot = gg.3 %>% list()
+      , cdfmat         = cdf_matrix %>% list()
+      , wmat           = wasserstein_matrix %>% list()
+      , clusts         = hc %>% list()
+      , proto          = proto_df %>% list()
+      , seps           = sep_df %>% list()
     )
     )
   }
@@ -140,6 +163,35 @@ calculate_distributional_summaries <- function(
     
 }
 
+get_dist_mean          <- function(distance_matrix, cluster_labels, out_of_sample) {
+  
+  n <- length(cluster_labels)
+  unique_clusters <- sort(unique(cluster_labels))
+  result <- data.frame()
+  
+  for (cl in unique_clusters) {
+    in_cluster  <- which(cluster_labels == cl)
+    
+    ## Average distance from new data point to the members of the other clusters
+    dists <- mean(distance_matrix[in_cluster, out_of_sample])
+    
+    result <- data.frame(
+      cluster = cl
+    , dists   = dists
+    )
+    if (cl == 1) {
+      result.f <- result
+    } else {
+      result.f <- rbind(result.f, result)
+    }
+  }
+  
+  result.f %>% 
+    mutate(truth = cluster_labels[out_of_sample]) %>% 
+    filter(cluster != truth) %>%
+    group_by(truth) %>%
+    summarize(strength = mean(dists))
+}
 get_extreme_separators <- function(distance_matrix, cluster_labels, num_out) {
   n <- length(cluster_labels)
   unique_clusters <- sort(unique(cluster_labels))
@@ -166,5 +218,21 @@ get_extreme_separators <- function(distance_matrix, cluster_labels, num_out) {
     ))
   }
   return(result)
+}
+get_prototypes         <- function(distance_matrix, cluster_labels) {
+  cluster_ids    <- sort(unique(cluster_labels))
+  prototype_info <- data.frame()
+  
+  for (cl in cluster_ids) {
+    members <- which(cluster_labels == cl)
+    sub_dist <- distance_matrix[members, members]
+    
+    # Compute mean distance to all others in same cluster
+    mean_dists    <- rowMeans(sub_dist)
+    prototype_idx <- members[which.min(mean_dists)]
+    
+    prototype_info <- rbind(prototype_info, data.frame(id = prototype_idx, cluster = cl, type = "prototype"))
+  }
+  prototype_info
 }
 

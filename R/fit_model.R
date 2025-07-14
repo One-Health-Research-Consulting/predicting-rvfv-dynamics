@@ -6,17 +6,14 @@
 
 #' @param best_set.t Best hyperparameter set for each quantile for a given method with workflows
 #' @param train_data The entire training dataset
-#' @param test_data The entire test dataset
-#' @return Tibble of predictions for each holdout data point across all quantiles
+#' @return Tibble of fitted model and variable importance
 #' @author Morgan Kain
 #' @export
 
-fit_model_rf <- function(best_set.t, train_data, test_data) {
+fit_model_rf <- function(best_set.t, train_data) {
   
   workflow.t    <- best_set.t$workflow[[1]]
-  quantile.t    <- best_set.t$quantile
   best_pars.t   <- best_set.t$pars[[1]]
-  quantile_name <- paste("Q", paste(quantile.t*100, "%", sep = ""), sep = "")
 
   ## Update the workflow object with the best set of hyperparameters
   model <- workflow.t %>% 
@@ -34,34 +31,16 @@ fit_model_rf <- function(best_set.t, train_data, test_data) {
   ## Extract Variable Importance
   vi_rf  <- enframe(rf_extracted_fit$fit$variable.importance, name = "variable", value = "importance")
   
-  preds_rf_test <- predict(
-    rf_extracted_fit$fit
-    , data      = test_data
-    , type      = "quantiles"
-    , quantiles = quantile.t
+  return(
+    tibble(
+      fitted_model    = rf_extracted_fit %>% list()
+    , variable_import = vi_rf %>% list()
     )
-  
-  pred_tibble_rf        <- as_tibble(preds_rf_test$predictions)
-  names(pred_tibble_rf) <- quantile_name
-  
-  rf_pred <- pred_tibble_rf %>% 
-    mutate(Method = "rf") %>% 
-    cbind(., test_data %>% dplyr::select(y, weights)) %>%
-    left_join(., test_data) %>% 
-    mutate(
-      Seroprevalence = plogis(y)
-      , true_U       = ifelse(Seroprevalence > quantile(Seroprevalence, quantile.t), 1, 0) %>% as.factor()
-    ) %>% pivot_longer(
-      -c(Method, weights, x1, x2, x3, y, Seroprevalence, true_U) 
-      , names_to  = "Quantile"
-      , values_to = "Prediction"
-    ) %>% mutate(Prediction = plogis(Prediction))
-  
-  return(rf_pred)
+  )
   
 }
 
-fit_model_gbm <- function(best_set.t, train_data, test_data) {
+fit_model_gbm <- function(best_set.t, train_data) {
   
   workflow.t    <- best_set.t$workflow[[1]]
   quantile.t    <- best_set.t$quantile
@@ -79,29 +58,17 @@ fit_model_gbm <- function(best_set.t, train_data, test_data) {
   final_gbm_fit     <- workflow.t %>% fit(data = train_data)
   
   ## Extract model fit out of the parsnip ecosystem for making predictions
-  gbm_extracted_fit <- extract_fit_parsnip(final_gbm_fit)$fit
+  gbm_extracted_fit <- extract_fit_parsnip(final_gbm_fit)
   
   ## Extract variable importance
-  vi_gbm <- lgb.importance(gbm_extracted_fit)
+  vi_gbm <- lgb.importance(gbm_extracted_fit$fit)
   
-  gbm_pred <- predict(
-    final_gbm_fit
-  , new_data = test_data
-  ) %>% as_tibble() %>% 
-    rename(!!quantile_name := 1) %>%
-    mutate(Method = "gbm") %>% 
-    cbind(., test_data %>% dplyr::select(y, weights)) %>%
-    left_join(., test_data) %>% 
-    mutate(
-      Seroprevalence = plogis(y)
-      , true_U       = ifelse(Seroprevalence > quantile(Seroprevalence, quantile.t), 1, 0) %>% as.factor()
-    ) %>% pivot_longer(
-      -c(Method, weights, x1, x2, x3, y, Seroprevalence, true_U) 
-      , names_to  = "Quantile"
-      , values_to = "Prediction"
-    ) %>% mutate(Prediction = plogis(Prediction))
-  
-  return(gbm_pred)
+  return(
+    tibble(
+      fitted_model    = final_gbm_fit %>% list()
+    , variable_import = vi_gbm %>% list()
+    )
+  )
   
 }
 

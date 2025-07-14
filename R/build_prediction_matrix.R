@@ -3,28 +3,21 @@
 #'
 #' @title build_prediction_matrix
 
-#' @param fitted_model Tibble of fitted model output from function fit_model
+#' @param preds Tibble of fitted model output from function fit_model
 #' @return Tibble of two matrices
 #' @author Morgan Kain
 #' @export
 
-build_prediction_matrix <- function(fitted_model) {
+build_prediction_matrix <- function(preds) {
   
-  prediction_matrix <- fitted_model %>% 
-    dplyr::select(-c(weights, y, true_U)) %>%
+  prediction_matrix <- preds %>% 
+    filter(data_type == "test") %>%
+    dplyr::select(Method, holdout_id, contains("coord"), x1, x2, x3, weights, Quantile, Prediction) %>%
     pivot_wider(names_from = Quantile, values_from = Prediction)
-  
-  pred_compare_test_cor <- fitted_model %>%
-    pivot_wider(
-      c(Method, weights, x1, x2, x3, y, Seroprevalence, true_U) 
-      , names_from  = "Quantile"
-      , values_from = "Prediction"
-    ) 
   
   return(
     tibble(
-      prediction_matrix     = prediction_matrix %>% list()
-    , pred_compare_test_cor = pred_compare_test_cor %>% list()
+      prediction_matrix = prediction_matrix %>% list()
     )
   )
   

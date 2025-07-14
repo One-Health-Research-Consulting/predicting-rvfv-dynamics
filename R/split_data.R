@@ -12,10 +12,9 @@
 split_data <- function(dat, holdout_proportion) {
  
   #### Prep data for tree based options -------------------------------------------
-  sim_data.f <- dat$simulated_data[[1]] 
+  sim_data.f <- dat$data_for_fitting[[1]] 
   sim_data   <- sim_data.f %>% 
-    dplyr::select(-y_prop) %>% 
-    dplyr::select(-c(linpred, epi_p, epi, active_epi, has_rift)) %>% 
+    dplyr::select(c(x1, x2, x3, y, n)) %>% 
     mutate(weights = frequency_weights(n)) %>%
     dplyr::select(-n)
   

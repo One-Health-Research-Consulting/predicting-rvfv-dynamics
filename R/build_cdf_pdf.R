@@ -4,19 +4,20 @@
 #' @title build_cdf_pdf
 
 #' @param preds fitted model
-#' @param methods get cdf/pdf for which methods?
 #' @return Tibble of fine-grained predictions across full quantiles
 #' @author Morgan Kain
 #' @export
 
-build_cdf_pdf <- function(preds, methods) {
+build_cdf_pdf <- function(preds) {
   
   new_preds <- seq(0.001, 0.999, by = 0.001) %>% qlogis()
   p <- 1
+  this_chunk <- preds$chunk[[1]]
+  methods    <- unique(this_chunk$Method)
 
   for (j in seq_along(methods)) {  
     
-    preds.t <- preds %>% 
+    preds.t <- this_chunk %>% 
       filter(Method == methods[j]) %>%
       group_by(Method, Quantile) %>% 
       mutate(Quantile = sapply(Quantile, FUN = function(x){
@@ -25,10 +26,12 @@ build_cdf_pdf <- function(preds, methods) {
       ungroup(Quantile) %>%
       mutate(Prediction = qlogis(Prediction)) 
     
-  for (i in 1:n_distinct(preds.t$holdout_id)) {
-
+    uni_point_id <- unique(preds.t$point_id)
+    
+  for (i in 1:length(uni_point_id)) {
+    
   dat_to_fit <- preds.t %>% 
-    filter(holdout_id == i) %>%
+    filter(point_id == uni_point_id[i]) %>%
     ungroup() %>%
     dplyr::select(Method, Quantile, Prediction) %>%
     mutate(Quantile = Quantile / 100, Quantile = qlogis(Quantile)) %>%
@@ -43,7 +46,7 @@ build_cdf_pdf <- function(preds, methods) {
   
   newDF <- data.frame(
     Method      = unique(dat_to_fit$Method)
-  , holdout_id  = i
+  , point_id    = uni_point_id[i]
   , Prediction  = c(0, new_preds %>% plogis())
   , cdf         = c(0, fv.u %>% plogis())
   ) %>% 

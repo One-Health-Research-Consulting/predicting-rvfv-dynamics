@@ -14,13 +14,13 @@ fit_parametric_qr <- function(dat, target_quantile) {
   #### Fit quantile regression (parametric) on transformed data -------------------
   model.m <- rq(
     y ~ x1 + x2 + x3
-    , data    = dat$simulated_data[[1]]
+    , data    = dat$data_for_fitting[[1]]
     , tau     = target_quantile[1]
     , weights = n)
   
   model.u <- rq(
     y ~ x1 + x2 + x3
-    , data    = dat$simulated_data[[1]]
+    , data    = dat$data_for_fitting[[1]]
     , tau     = target_quantile[2]
     , weights = n)
   

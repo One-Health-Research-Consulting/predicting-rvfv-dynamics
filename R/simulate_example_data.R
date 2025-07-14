@@ -13,33 +13,44 @@
 #' (generally no rift, epidemic, endemic). 2 beta distribution parameters for first, 4 for second, 2 for third 
 #' @param extra_effect_x1 Additional effect size x1 has on seroprevalence during an epidemic
 #' @param target_quantile What quantile to fit to
-#' @param 
+#' @param cov_range Range of covariates. For now all assumed to have same range
 #' @return Tibble of data and some summary plots of the data
 #' @author Morgan Kain
 #' @export
 
 simulate_example_data <- function(
     n_total, n_per, rift_prev, eff_size, prop_in_epi, beta_dist_coefs
-  , extra_effect_x1, target_quantile
+  , extra_effect_x1, target_quantile, cov_range
 ) {
   
   ## Tibble home for output
   sim_data_container <- tibble(
-    simulated_data = NA
-  , sero_summary   = NA
-  , summary_plot   = NA
+    simulated_data   = NA
+  , sero_summary     = NA
+  , summary_plot     = NA
+  , xy_coords        = NA
+  , xy_chunked       = NA
   )
   
+  #### First simulate (or load a previously simulated) x, y grid of three covariates ------
+  if (file.exists("data/simulated_xygrid.Rds")) {
+    cov_vals <- readRDS("data/simulated_xygrid.Rds") %>% 
+      mutate(point_id = seq(n()), .before = 1) 
+  } else {
+    cov_vals <- simulate_xy_grid()
+  }
+  
+  ## sample n data points from this grid
+  vals <- sample(cov_vals$point_id, n_total)
+  
+  
   #### Simulate Data ---------------------------------------------------------------
-  sim_data  <- tibble(
-    n  = n_per
-  , x1 = rnorm(n_total, 1)
-  , x2 = rnorm(n_total, 1)
-  , x3 = rnorm(n_total, 1)
-  ) %>% 
+  sim_data  <- cov_vals %>%
+    filter(point_id %in% vals) %>%
+    mutate(n = n_per, .before = 1) %>% 
     mutate(
       linpred    = x1 * eff_size[1] + x3 * eff_size[3]
-    , has_rift   = rbinom(n(), 1, (x2 * eff_size[2]) %>% plogis()) # rift_prev
+    , has_rift   = rbinom(n(), 1, (x2 * eff_size[2] + 2) %>% plogis()) # rift_prev
     , epi_p      = plogis(linpred)
     , epi        = rbinom(n(), 1, has_rift * epi_p)
     , active_epi = rbinom(n(), 1, has_rift * epi * prop_in_epi)
@@ -81,8 +92,6 @@ simulate_example_data <- function(
     , y_prop = plogis(y)
     )
   
-  sim_data_container$simulated_data <- sim_data %>% list()
-  
   sim_data_container$sero_summary <- sim_data %>% 
     group_by(epi) %>% 
     summarize(
@@ -106,8 +115,22 @@ simulate_example_data <- function(
         ylab("Seroprevalence")
     } %>% list()
   
+  cov_vals %<>% mutate(n = 100, y = NA)
+  
+  sim_data_container$simulated_data <- sim_data %>% list()
+  sim_data_container$xy_coords      <- cov_vals %>% list()
+  
+  ## For memory considerations given the expected large number of pixels for the real problem
+   ## chunk this up for smaller jobs for making predictions downstream
+  xy_coords.chunked <- cov_vals %>% 
+    mutate(index = seq(n())) %>%
+    mutate(chunk_up = floor(index / 50) + 1) %>% 
+    split_tibble(., "chunk_up") %>% tibble() %>% 
+    rename(chunk = 1)
+  
+  sim_data_container$xy_chunked <- xy_coords.chunked %>% list()
+  
  return(sim_data_container)
   
 }
-
 
