@@ -200,6 +200,17 @@ analysis_targets <- tar_plan(
 
 , tar_target(fitted_models, {bind_rows(fitted_model_rf, fitted_model_gbm)})
 
+, tar_target(aoa_envelope, {
+   apply(modeling_methods %>% matrix(), 1, FUN = function(x) {
+     compute_aoa(
+       model_fit           = (fitted_models %>% filter(Method == x, quantile == 0.5) %>% pull(fitted_model))[[1]] 
+     , training_data       = splitted_data$train_data[[1]]
+     , prediction_data.all = final_data_updated$xy_coords[[1]]
+     , method              = x
+     )
+   }) %>% do.call("rbind", .)
+})
+
 ## Make predictions for the full dataset, but make note if they are test or not
 , tar_target(model_preds_test, build_predictions_wrapper(
     fitted_model = fitted_models
@@ -301,7 +312,8 @@ plotting_targets <- tar_plan(
  , target_quantile = target_quantiles[c(5, 8)]
 ))
 , tar_target(plotted_map, plot_map(
-   preds           = predictions_map
+   preds = predictions_map
+ , aoa   = aoa_envelope
 ))
 )
 

@@ -65,7 +65,7 @@ fit_model_gbm <- function(best_set.t, train_data) {
   
   return(
     tibble(
-      fitted_model    = final_gbm_fit %>% list()
+      fitted_model    = gbm_extracted_fit %>% list()
     , variable_import = vi_gbm %>% list()
     )
   )
