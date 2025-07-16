@@ -43,7 +43,6 @@ data_input_targets <- tar_plan(
   , "rvf_outbreaks_wahis"
   ))
  )
-, # tar_target(imported_covariates, import_covariates())
 )
 
 ## Data processing
@@ -51,6 +50,16 @@ data_processing_targets <- tar_plan(
   ## NOTE: To fully link the simulated and empirical pipelines, need to add into this function the
    ## generation of the grid of Africa
   tar_target(cleaned_data        , clean_data(imported_data))
+, tar_target(prepared_covariates , prepare_covariates(
+   source_names = c(
+     "data/landcover.parquet"
+   , "data/bioclim.parquet"
+   , "data/elevation.parquet"
+   , "data/glw.parquet"
+   , "data/soil.parquet"
+   , "data/ndvi.parquet"
+   )
+))
 , tar_target(data_need_priorities, determine_data_needs(cleaned_data))
 )
 
@@ -85,7 +94,14 @@ setup_targets <- tar_plan(
 
 ## Data simulation
 simulation_targets <- tar_plan(
-  tar_target(example_data, simulate_example_data(
+  
+  ## Two alternative ways to simulate data. First a non-dynamic function for early
+   ## dev that uses three covariates and a simulated x-y grid. Below is a function
+    ## to simulate using covariates from openrvfcast and an arbitrary number of covariates
+  ## NOTE: change the target to "example_data" for the desired function and the other
+   ## to some other name
+    ## NOTE: Could probably do this more cleanly using .env, but this is fine for now
+  tar_target(example_data_old, simulate_example_data(
       n_total         = 1200
     , n_per           = 100
     , rift_prev       = 0.8
@@ -99,6 +115,25 @@ simulation_targets <- tar_plan(
     , extra_effect_x1 = 0.5
     , target_quantile = target_quantiles
     , cov_range       = c(-3, 3)
+      ## Can use a simulation or true covariates
+    , xy_coords_file  = "data/simulated_xygrid.Rds"
+  ))
+  
+, tar_target(example_data, simulate_example_data_alt(
+      n_total         = 1200
+    , n_per           = 100
+    , rift_prev       = 0.8
+    , eff_size_range  = c(-3, 3)
+    , prop_in_epi     = 0.3
+    , beta_dist_coefs = data.frame(
+      regime = c("little rvf", "EIP", "epidemic", "endemic")
+      , beta1  = c(0.1, 1.5, 12, 15)  
+      , beta2  = c(1  , 10 , 6 , 22.5) 
+    )
+    , extra_effect_epi = c(-1, 1)
+    , target_quantile  = target_quantiles
+    ## Can use a simulation or true covariates
+    , xy_coords_file   = "data/simulated_xygrid.Rds"
   ))
   
 , tar_target(final_data, {

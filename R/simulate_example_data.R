@@ -13,7 +13,8 @@
 #' (generally no rift, epidemic, endemic). 2 beta distribution parameters for first, 4 for second, 2 for third 
 #' @param extra_effect_x1 Additional effect size x1 has on seroprevalence during an epidemic
 #' @param target_quantile What quantile to fit to
-#' @param cov_range Range of covariates. For now all assumed to have same range
+#' @param cov_range Range of covariates if xy grid with covariates is simulated. For now all assumed to have same range
+#' @param xy_coords_file Path to saved grid of x y coordinates and covariate data
 #' @return Tibble of data and some summary plots of the data
 #' @author Morgan Kain
 #' @export
@@ -21,6 +22,7 @@
 simulate_example_data <- function(
     n_total, n_per, rift_prev, eff_size, prop_in_epi, beta_dist_coefs
   , extra_effect_x1, target_quantile, cov_range
+  , xy_coords_file
 ) {
   
   ## Tibble home for output
@@ -33,16 +35,14 @@ simulate_example_data <- function(
   )
   
   #### First simulate (or load a previously simulated) x, y grid of three covariates ------
-  if (file.exists("data/simulated_xygrid.Rds")) {
-    cov_vals <- readRDS("data/simulated_xygrid.Rds") %>% 
-      mutate(point_id = seq(n()), .before = 1) 
+  if (file.exists(xy_coords_file)) {
+    cov_vals <- readRDS(xy_coords_file) %>% mutate(point_id = seq(n()), .before = 1) 
   } else {
-    cov_vals <- simulate_xy_grid()
+    cov_vals <- simulate_xy_grid(cov_range)
   }
   
   ## sample n data points from this grid
   vals <- sample(cov_vals$point_id, n_total)
-  
   
   #### Simulate Data ---------------------------------------------------------------
   sim_data  <- cov_vals %>%
