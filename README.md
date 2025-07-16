@@ -7,16 +7,18 @@
   seroprevalence in order to estimate/classify transmission regimes of
   Rift Valley Fever, and the integration of these modeling streams
 
-#### Most recent progress (as of July 14)
+#### Most recent progress (as of July 16)
 
-- Pipeline updated to: unify all downstream steps regardless of
-  simulated or empirical data; make estimates for map cells outside of
-  the data set
+- Some decent progress on covaraites (many bugs remain). Some progress
+  on updating simulation using covariates from across Africa. Nothing
+  fully working yet, but wanted to push before being away for a few
+  days.
 
-#### Next steps (as of July 14)
+#### Next steps (as of July 16)
 
 - 1)  Pull covaraites from openrvfcast for model fitting for the real
-      data. Try large numbers of *spatial* covaraites in the simulation
+      data. Try large numbers of *spatial* covaraites in the simulation.
+      *In progress as of July 16*
 - 2)  Figure out the scale of spatial blocking of Africa for serology
       work (relative to the spatial scale used to build the covraties
       for openrvfcast)
