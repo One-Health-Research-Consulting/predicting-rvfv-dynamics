@@ -14,6 +14,7 @@
 #' (generally no rift, epidemic, endemic). 2 beta distribution parameters for first, 4 for second, 2 for third 
 #' @param extra_effect_epi Additional effect size covariates have on seroprevalence during an epidemic
 #' @param target_quantile What quantile to fit to
+#' @param has_rift_bump upwards adjustment to the linear predictor for has rift or not on the logit scale to adjust more places to having rift
 #' @param xy_coords_file Path to saved grid of x y coordinates and covariate data
 #' @return Tibble of data and some summary plots of the data
 #' @author Morgan Kain
@@ -23,7 +24,7 @@ simulate_example_data_alt <- function(
       n_total, n_per, rift_prev, eff_size_range
     , prop_in_epi, beta_dist_coefs
     , extra_effect_epi, target_quantile, cov_range
-    , xy_coords_file
+    , has_rift_bump, xy_coords_file
 ) {
   
   ## Tibble home for output
@@ -31,6 +32,7 @@ simulate_example_data_alt <- function(
       simulated_data   = NA
     , sero_summary     = NA
     , summary_plot     = NA
+    , eff_sizes        = NA
     , xy_coords        = NA
     , xy_chunked       = NA
   )
@@ -47,21 +49,32 @@ simulate_example_data_alt <- function(
   vals <- sample(cov_vals$point_id, n_total)
   
   #### Simulate Data ---------------------------------------------------------------
-  sim_data  <- simulate_sero_vals(cov_vals, eff_size_range, vals)
+  sim_data  <- simulate_sero_vals(
+    cov_vals         = cov_vals
+  , n_per            = n_per
+  , extra_effect_epi = extra_effect_epi
+  , prop_in_epi      = prop_in_epi
+  , eff_size_range   = eff_size_range
+  , has_rift_bump    = 2
+  , vals             = vals
+  , beta_dist_coefs  = beta_dist_coefs
+  )
   
-  sim_data_container$sero_summary <- sim_data %>% 
+  sim_data_container$sero_summary <- sim_data$sim_data[[1]] %>% 
     group_by(epi) %>% 
     summarize(
       tq  = quantile(y_prop, target_quantile)
-      , med = median(y_prop)
+    , med = median(y_prop)
     ) %>% list()
   
-  sim_data.s <- sim_data %>% 
-    mutate(x1_r = round(x1, 1)) %>%
+  random_var <- names(cov_vals[10])
+  
+  sim_data.s <- sim_data$sim_data[[1]] %>% 
+    mutate(x1_r = round(get(random_var), 1)) %>%
     group_by(x1_r) %>%
     summarize(mid = median(y_prop))
   
-  sim_data_container$summary_plot <- sim_data %>% 
+  sim_data_container$summary_plot <- sim_data$sim_data[[1]] %>% 
     mutate(upr_quant = ifelse(y_prop > quantile(y_prop, 0.8), 1, 0) %>% as.factor()) %>% {
       ggplot(., aes(x1, y_prop)) + 
         geom_point(aes(colour = upr_quant)) +
@@ -74,8 +87,9 @@ simulate_example_data_alt <- function(
   
   cov_vals %<>% mutate(n = 100, y = NA)
   
-  sim_data_container$simulated_data <- sim_data %>% list()
+  sim_data_container$simulated_data <- sim_data$sim_data 
   sim_data_container$xy_coords      <- cov_vals %>% list()
+  sim_data_container$eff_sizes      <- sim_data$eff_sizes
   
   ## For memory considerations given the expected large number of pixels for the real problem
   ## chunk this up for smaller jobs for making predictions downstream
@@ -93,7 +107,10 @@ simulate_example_data_alt <- function(
 
 ## Internal function that does the simulation of the seroprevalence values based on
 ## an arbitrary number of covariates
-simulate_sero_vals <- function(cov_vals, eff_size_range, vals) {
+simulate_sero_vals <- function(cov_vals, n_per, extra_effect_epi
+                               , prop_in_epi, eff_size_range
+                               , has_rift_bump, vals
+                               , beta_dist_coefs) {
   
   eff_sizes <- tibble(
     covariate = names(cov_vals)[-c(1:3)]
@@ -139,14 +156,16 @@ simulate_sero_vals <- function(cov_vals, eff_size_range, vals) {
   
   for (k in 1:nrow(eff_sizes.e)) {
     if (eff_sizes.e[k, ]$type == "numeric") {
-      epi_pred <- c(epi_pred, eff_sizes.e[k, ]$eff_sizes[[1]] * (onerow %>% pull(eff_sizes.p[k, ]$covariate)))
+      epi_pred <- c(epi_pred, eff_sizes.e[k, ]$eff_sizes[[1]] * (onerow %>% pull(eff_sizes.e[k, ]$covariate)))
   } else {
-      epi_pred <- c(epi_pred, eff_sizes.e[k, ]$eff_sizes[[1]][(onerow %>% pull(eff_sizes.p[k, ]$covariate)) %>% as.integer()])
+      epi_pred <- c(epi_pred, eff_sizes.e[k, ]$eff_sizes[[1]][(onerow %>% pull(eff_sizes.e[k, ]$covariate)) %>% as.integer()])
   }
+    extra_pred <- epi_pred * runif(length(epi_pred), extra_effect_epi[1], extra_effect_epi[2])
   }
   
-  sim_data[i, ]$pres_pred <- plogis(sum(pres_pred))
-  sim_data[i, ]$epi_pred  <- plogis(sum(epi_pred))
+  sim_data[i, ]$pres_pred  <- plogis(sum(pres_pred) + has_rift_bump)
+  sim_data[i, ]$epi_pred   <- plogis(sum(epi_pred))
+  sim_data[i, ]$extra_pred <- sum(extra_pred)
 }
   
   sim_data %<>% 
@@ -187,12 +206,16 @@ simulate_sero_vals <- function(cov_vals, eff_size_range, vals) {
     rename(y_prop = y) %>%
     mutate(y = qlogis(y_prop)) %>%
     mutate(
-      y      = qlogis(y_prop) + x1 * extra_effect_x1 * active_epi
+      y      = qlogis(y_prop) + extra_pred * active_epi
     , y_prop = plogis(y)
     )
   
+  return(
+    tibble(
+      sim_data  = sim_data %>% list()
+    , eff_sizes = eff_sizes %>% list()
+    )
+  )
   
 }
-
-
 

@@ -132,8 +132,9 @@ simulation_targets <- tar_plan(
     )
     , extra_effect_epi = c(-1, 1)
     , target_quantile  = target_quantiles
+    , has_rift_bump    = 2
     ## Can use a simulation or true covariates
-    , xy_coords_file   = "data/simulated_xygrid.Rds"
+    , xy_coords_file   = "data/africa_full_covariates.Rds"
   ))
   
 , tar_target(final_data, {
@@ -154,6 +155,7 @@ analysis_targets <- tar_plan(
   tar_target(qr_fit, fit_parametric_qr(
     dat             = final_data
   , target_quantile = target_quantiles[c(5, 8)]
+  , make_plot       = FALSE
 ))
 ## CONSIDERATION: Some form of spatial blocking for choosing holdout data
 , tar_target(splitted_data, split_data(
@@ -235,6 +237,7 @@ analysis_targets <- tar_plan(
 
 , tar_target(fitted_models, {bind_rows(fitted_model_rf, fitted_model_gbm)})
 
+## NOTE: need to clean up function to allow for factors. Issue at step_normalize()
 , tar_target(aoa_envelope, {
    apply(modeling_methods %>% matrix(), 1, FUN = function(x) {
      compute_aoa(
