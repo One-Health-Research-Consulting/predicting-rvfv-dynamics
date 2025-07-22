@@ -96,26 +96,26 @@ setup_targets <- tar_plan(
 simulation_targets <- tar_plan(
   
   ## Two alternative ways to simulate data. First a non-dynamic function for early
-   ## dev that uses three covariates and a simulated x-y grid. Below is a function
-    ## to simulate using covariates from openrvfcast and an arbitrary number of covariates
+  ## dev that uses three covariates and a simulated x-y grid. Below is a function
+  ## to simulate using covariates from openrvfcast and an arbitrary number of covariates
   ## NOTE: change the target to "example_data" for the desired function and the other
-   ## to some other name
-    ## NOTE: Could probably do this more cleanly using .env, but this is fine for now
+  ## to some other name
+  ## NOTE: Could probably do this more cleanly using .env, but this is fine for now
   tar_target(example_data_old, simulate_example_data(
-      n_total         = 1200
+    n_total         = 1200
     , n_per           = 100
     , rift_prev       = 0.8
     , eff_size        = c(3, 2, -1)
     , prop_in_epi     = 0.3
     , beta_dist_coefs = data.frame(
-        regime = c("little rvf", "EIP", "epidemic", "endemic")
+      regime = c("little rvf", "EIP", "epidemic", "endemic")
       , beta1  = c(0.1, 1.5, 12, 15)   # beta1  = c(0.1, 1 , 20, 60)
       , beta2  = c(1  , 10 , 6 , 22.5) # beta2  = c(1  , 10, 10, 90)
     )
     , extra_effect_x1 = 0.5
     , target_quantile = target_quantiles
     , cov_range       = c(-3, 3)
-      ## Can use a simulation or true covariates
+    ## Can use a simulation or true covariates
     , xy_coords_file  = "data/simulated_xygrid.Rds"
   ))
   

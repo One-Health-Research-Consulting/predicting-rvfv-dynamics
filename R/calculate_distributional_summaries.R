@@ -112,6 +112,8 @@ calculate_distributional_summaries <- function(
       y = "Cluster"
     ) 
   
+  if (any(grepl("x1", names(estimated_cluster)))) {
+  
   gg.3 <- estimated_cluster %>% 
     ungroup() %>%
     dplyr::select(Method, predicted_cluster, contains("x"), -extreme_example, -x_coord) %>%
@@ -122,6 +124,12 @@ calculate_distributional_summaries <- function(
         scale_fill_brewer(palette = "Dark2", name = "Covariate") +
         xlab("Predicted Cluster") +
         ylab("Covariate Value")
+    }
+  
+  } else {
+    
+    gg.3 <- NA
+    
   }
   
   if (k == 1) {

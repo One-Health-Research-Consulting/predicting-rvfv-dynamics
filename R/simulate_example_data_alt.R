@@ -40,7 +40,8 @@ simulate_example_data_alt <- function(
   #### First simulate (or load a previously simulated) x, y grid of three covariates ------
   if (file.exists(xy_coords_file)) {
     cov_vals <- readRDS(xy_coords_file) %>% mutate(point_id = seq(n()), .before = 1) %>% 
-      dplyr::select(-index)
+      dplyr::select(-index) %>% 
+      rename(x_coord = x, y_coord = y)
   } else {
     cov_vals <- simulate_xy_grid(cov_range)
   }
@@ -140,7 +141,7 @@ simulate_sero_vals <- function(cov_vals, n_per, extra_effect_epi
   ## RATHER ugly way to do this, but don't want to spend more time on this atm, this
    ## is what my brain could dump out quickly
   for (i in 1:nrow(sim_data)) {
-    onerow  <- sim_data[i, ] %>% dplyr::select(-c(x, y, n, point_id))
+    onerow  <- sim_data[i, ] %>% dplyr::select(-c(x_coord, y_coord, n, point_id))
     
     pres_pred <- c()
     
