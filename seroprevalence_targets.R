@@ -15,14 +15,10 @@ suppressPackageStartupMessages(source("packages.R"))
 for (f in list.files(here::here("R"), full.names = TRUE)) source (f)
 
 # Setup  -----------------------------------------------------------------------
-## Setup for future package for parallelization. This is the max allowable number of workers
-nworker <- 5
-nthread <- 5
-future::plan(future.callr::callr, workers = nworker)
 
 ## use either "simulated" or "empirical" data
 data_type <- "simulated"
-
+source("_targets_settings.R")
 set.seed(10001)
 
 # Groups of targets ------------------------------------------------------------
@@ -43,6 +39,7 @@ data_input_targets <- tar_plan(
   , "rvf_outbreaks_wahis"
   ))
  )
+ 
 )
 
 ## Data processing
@@ -52,7 +49,7 @@ data_processing_targets <- tar_plan(
   tar_target(cleaned_data        , clean_data(imported_data))
 , tar_target(prepared_covariates , prepare_covariates(
    source_names = c(
-     "data/landcover.parquet"
+     "data/landcover_adj.parquet"
    , "data/bioclim.parquet"
    , "data/elevation.parquet"
    , "data/glw.parquet"
@@ -102,7 +99,7 @@ simulation_targets <- tar_plan(
   ## to some other name
   ## NOTE: Could probably do this more cleanly using .env, but this is fine for now
   tar_target(example_data_old, simulate_example_data(
-    n_total         = 1200
+      n_total         = 1200
     , n_per           = 100
     , rift_prev       = 0.8
     , eff_size        = c(3, 2, -1)
@@ -127,14 +124,14 @@ simulation_targets <- tar_plan(
     , prop_in_epi     = 0.3
     , beta_dist_coefs = data.frame(
       regime = c("little rvf", "EIP", "epidemic", "endemic")
-      , beta1  = c(0.1, 1.5, 12, 15)  
-      , beta2  = c(1  , 10 , 6 , 22.5) 
+      , beta1  = c(0.01, 1.5, 12, 15)  
+      , beta2  = c(10  , 10 , 6 , 22.5) 
     )
     , extra_effect_epi = c(-1, 1)
     , target_quantile  = target_quantiles
     , has_rift_bump    = 2
     ## Can use a simulation or true covariates
-    , xy_coords_file   = "data/africa_full_covariates.Rds"
+    , xy_coords_file   = prepared_covariates
   ))
   
 , tar_target(final_data, {
@@ -194,9 +191,9 @@ analysis_targets <- tar_plan(
 
 , tar_target(tuned_model_rf, 
   custom_alt_tune_grid(
-    tuning.t    = prepped_workflow_rf
-  , grid.t      = prepped_grid_rf
-  , folds.t     = prepped_folds
+    tuning.t    = prepped_workflow_rf[1, ]
+  , grid.t      = prepped_grid_rf[1, ]
+  , folds.t     = prepped_folds[1, ]
   )
   , pattern = cross(prepped_workflow_rf, prepped_folds, prepped_grid_rf)
 )
@@ -297,14 +294,21 @@ diagnosis_targets <- tar_plan(
 
 ## For the function below, dynamic branching can be done only over a defined target
  ## so pull out the chunked xy coords and define that as a target here
-, tar_target(xy_chunked, final_data_updated$xy_chunked[[1]])
+, tar_target(xy_chunked
+             , final_data_updated$xy_coords[[1]] %>% 
+               mutate(index = seq(n())) %>%
+               mutate(chunk_up = floor(index / 200) + 1) %>% 
+               split_tibble(., "chunk_up") %>% tibble() %>% 
+               rename(chunk = 1)
+             )
 
 ## Make predictions for entire map, but do so a chunk at a time and only save the 
 ## summarized output for memory considerations
 , tar_target(prepared_predictions_map, out_of_data_est_wrapper(
     preds        = fitted_models
   , predict_data = xy_chunked
-  , wmat_stuff   = distributional_summaries_all %>% dplyr::select(Method, cdfmat, wmat, clusts, proto, seps)
+  , wmat_stuff   = distributional_summaries_all %>% 
+    dplyr::select(Method, cdfmat, wmat, clusts, proto, seps)
 ), pattern = map(xy_chunked))
 
 ## Alternative strategy for making predictions for the entire map. 
@@ -317,20 +321,16 @@ diagnosis_targets <- tar_plan(
       dplyr::select(Method, cdfmat, wmat, clusts, proto, seps)
 ), pattern = map(xy_chunked))
 
+## Quick aside to compare these two options
+#, tar_target( , )
+
 ## adding coordinates for plotting
 , tar_target(predictions_map, {
     prepared_predictions_map %>% 
     left_join(., final_data_updated$xy_coords[[1]]) %>%
     filter(type == "prototype") %>%
     group_by(Method) %>%
-    mutate(sing_dist = sing_dist/max(sing_dist)) %>%
-    ## NOTE: clusters NUMBERS can differ by method, need to look at shape
-     ## For example, when fitting with example data gmb cluster 1 == rf cluster 3
-    mutate(
-      cluster = ifelse(Method == "gbm" & cluster == 1, 4, cluster)
-    , cluster = ifelse(Method == "gbm" & cluster == 3, 1, cluster)
-    , cluster = ifelse(Method == "gbm" & cluster == 4, 3, cluster)
-    )
+    mutate(sing_dist = sing_dist/max(sing_dist))
 })
 
 )
@@ -350,7 +350,14 @@ plotting_targets <- tar_plan(
  , target_quantile = target_quantiles[c(5, 8)]
 ))
 , tar_target(plotted_map, plot_map(
-   preds = predictions_map
+   preds = predictions_map %>% 
+     ## NOTE: clusters NUMBERS can differ by method, need to look at shape
+       ## For example, when fitting with example data gmb cluster 1 == rf cluster 3
+     mutate(
+        cluster = ifelse(Method == "gbm" & cluster == 1, 4, cluster)
+      , cluster = ifelse(Method == "gbm" & cluster == 3, 1, cluster)
+      , cluster = ifelse(Method == "gbm" & cluster == 4, 3, cluster)
+       )
  , aoa   = aoa_envelope
 ))
 )

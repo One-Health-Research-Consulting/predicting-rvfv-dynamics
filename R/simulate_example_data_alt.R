@@ -34,16 +34,21 @@ simulate_example_data_alt <- function(
     , summary_plot     = NA
     , eff_sizes        = NA
     , xy_coords        = NA
-    , xy_chunked       = NA
   )
   
   #### First simulate (or load a previously simulated) x, y grid of three covariates ------
+  if (class(xy_coords_file)[1] == "character") {
   if (file.exists(xy_coords_file)) {
     cov_vals <- readRDS(xy_coords_file) %>% mutate(point_id = seq(n()), .before = 1) %>% 
       dplyr::select(-index) %>% 
       rename(x_coord = x, y_coord = y)
   } else {
     cov_vals <- simulate_xy_grid(cov_range)
+  }
+  } else {
+    cov_vals <- xy_coords_file %>% mutate(point_id = seq(n()), .before = 1) %>% 
+      dplyr::select(-index) %>% 
+      rename(x_coord = x, y_coord = y)
   }
   
   ## sample n data points from this grid
@@ -91,16 +96,6 @@ simulate_example_data_alt <- function(
   sim_data_container$simulated_data <- sim_data$sim_data 
   sim_data_container$xy_coords      <- cov_vals %>% list()
   sim_data_container$eff_sizes      <- sim_data$eff_sizes
-  
-  ## For memory considerations given the expected large number of pixels for the real problem
-  ## chunk this up for smaller jobs for making predictions downstream
-  xy_coords.chunked <- cov_vals %>% 
-    mutate(index = seq(n())) %>%
-    mutate(chunk_up = floor(index / 50) + 1) %>% 
-    split_tibble(., "chunk_up") %>% tibble() %>% 
-    rename(chunk = 1)
-  
-  sim_data_container$xy_chunked <- xy_coords.chunked %>% list()
   
   return(sim_data_container)
   
@@ -182,8 +177,9 @@ simulate_sero_vals <- function(cov_vals, n_per, extra_effect_epi
         !has_rift ## 1
         , rbeta(1
                 , beta_dist_coefs %>% filter(regime == "little rvf") %>% pull(beta1)
-                , beta_dist_coefs %>% filter(regime == "little rvf") %>% pull(beta2)
-        ) ## 1 yes (no rift)
+                , beta_dist_coefs %>% filter(regime == "little rvf") %>% pull(beta2)) 
+        #, 0
+        ## 1 yes (no rift)
         , ifelse( ## 1 no (has rift)
           epi == 1 ## 2
           , ifelse(  ## 2 yes (has epidemics)
@@ -219,4 +215,3 @@ simulate_sero_vals <- function(cov_vals, n_per, extra_effect_epi
   )
   
 }
-

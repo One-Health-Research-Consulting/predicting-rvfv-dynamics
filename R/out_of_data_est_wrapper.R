@@ -178,5 +178,3 @@ out_of_data_est_wrapper_alt <- function(preds, predict_data, wmat_stuff) {
 wasserstein_l2 <- function(f1, f2, dx) {
   sqrt(sum((f1 - f2)^2) * dx)
 }
-
-
