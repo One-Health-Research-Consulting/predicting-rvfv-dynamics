@@ -64,6 +64,7 @@ simulate_example_data_alt <- function(
   , has_rift_bump    = 2
   , vals             = vals
   , beta_dist_coefs  = beta_dist_coefs
+  , custom_eff_sizes = TRUE
   )
   
   sim_data_container$sero_summary <- sim_data$sim_data[[1]] %>% 
@@ -106,7 +107,8 @@ simulate_example_data_alt <- function(
 simulate_sero_vals <- function(cov_vals, n_per, extra_effect_epi
                                , prop_in_epi, eff_size_range
                                , has_rift_bump, vals
-                               , beta_dist_coefs) {
+                               , beta_dist_coefs
+                               , custom_eff_sizes) {
   
   eff_sizes <- tibble(
     covariate = names(cov_vals)[-c(1:3)]
@@ -120,6 +122,20 @@ simulate_sero_vals <- function(cov_vals, n_per, extra_effect_epi
      ## being in an epidemic or endemic regime
     mutate(impact = sample(c("pres", "epi"), 1)) %>%
     ungroup()
+  
+  ## Do some manual adjusting for an example for slides for TAZ
+  if (custom_eff_sizes) {
+    eff_sizes$impact           <- c(c("pres"), rep("epi", 19), rep("pres", 14))
+    eff_sizes$eff_sizes[1]     <- c(-2, 1, 1, 2, 1, -1, 1, -1, 2) %>% list()
+    eff_sizes$eff_sizes[2:20]  <- runif(19, -1, 1) %>% as.list()
+    eff_sizes$eff_sizes[13]    <- 2 %>% list()
+    eff_sizes$eff_sizes[7]     <- -2 %>% list()
+    eff_sizes$eff_sizes[21:24] <- c(-2, 2, 2, 2) %>% as.list()
+    eff_sizes$eff_sizes[25]    <- runif(5) %>% list()
+    eff_sizes$eff_sizes[26]    <- runif(8) %>% list()
+    eff_sizes$eff_sizes[27:34] <- runif(8, -1, 1) %>% as.list()
+    eff_sizes$eff_sizes[33]    <- 2 %>% list()
+  }
   
   eff_sizes.p <- eff_sizes %>% filter(impact == "pres")
   eff_sizes.e <- eff_sizes %>% filter(impact == "epi")

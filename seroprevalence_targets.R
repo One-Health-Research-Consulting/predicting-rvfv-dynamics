@@ -359,6 +359,7 @@ plotting_targets <- tar_plan(
       , cluster = ifelse(Method == "gbm" & cluster == 4, 3, cluster)
        )
  , aoa   = aoa_envelope
+ , dat   = final_data_updated$data_for_prediction[[1]] %>% filter(data_type == "training")
 ))
 )
 

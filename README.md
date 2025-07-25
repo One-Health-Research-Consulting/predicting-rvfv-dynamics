@@ -7,19 +7,23 @@
   seroprevalence in order to estimate/classify transmission regimes of
   Rift Valley Fever, and the integration of these modeling streams
 
-#### Most recent progress (as of July 24)
+#### Most recent progress (as of July 25)
 
 - Pipeline working through to making predictions for the whole of Africa
-  (still using simulated data). Got some issues with crew and targets
-  that causes some dynamic branching failures that I am yet to resolve.
+  (still using simulated data). Targets seems to be working with long
+  seconds_XXXX parameters in crew::crew_controller_local but slower
+- A reasonable example pulled together for proof-of-concept for TAZ
+  visit
+- Time to step away from REMIT for now – though there are always more
+  improvements to make to the pipeline, most of this can wait until the
+  empirical data is gathered.
 
-#### Next steps (as of July 24)
+#### Next steps (as of July 25)
 
-- 1)  Resolve crew and targets issues with dynamic branching for large
-      target
-- 2)  Fix problems with covariates
-- 3)  Simulate with some “realistic” effect sizes and make some slides
-      for TAZ trip
+- 1)  Possibly continue to work on crew and targets issues with dynamic
+      branching for large target, but ok for now
+- 2)  Fix problems with covariates (in openrvfcast)
+- 3)  Choose covariates for model
 
 #### Repository Structure and Reproducibility
 
