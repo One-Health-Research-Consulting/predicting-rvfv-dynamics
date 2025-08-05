@@ -47,16 +47,12 @@ data_processing_targets <- tar_plan(
   ## NOTE: To fully link the simulated and empirical pipelines, need to add into this function the
    ## generation of the grid of Africa
   tar_target(cleaned_data        , clean_data(imported_data))
+  ## NOTE: prepare_covariates function from last commit deprecated due to cleanup in openrvfcast
+   ## that resolved many of the issues that function resolved here. See previous commit for more info
+  ## NOTE: For a readme on the potential covariates see "data/REMIT_data_readme.csv"
 , tar_target(prepared_covariates , prepare_covariates(
-   source_names = c(
-     "data/landcover_adj.parquet"
-   , "data/bioclim.parquet"
-   , "data/elevation.parquet"
-   , "data/glw.parquet"
-   , "data/soil.parquet"
-   , "data/ndvi.parquet"
-   )
-))
+    source_names = c("data/REMIT_data.parquet")
+  ))
 , tar_target(data_need_priorities, determine_data_needs(cleaned_data))
 )
 
