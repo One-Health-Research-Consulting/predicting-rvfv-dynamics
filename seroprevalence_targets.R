@@ -52,6 +52,7 @@ data_processing_targets <- tar_plan(
   ## NOTE: For a readme on the potential covariates see "data/REMIT_data_readme.csv"
 , tar_target(prepared_covariates , prepare_covariates(
     source_names = c("data/REMIT_data.parquet")
+  , africa_rast  = "data/Africa_raster_template.Rds"
   ))
 , tar_target(data_need_priorities, determine_data_needs(cleaned_data))
 )

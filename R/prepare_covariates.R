@@ -4,16 +4,30 @@
 #' @title prepar_covariates
 
 #' @param source_names names of data files (all .parquet)
+#' @param africa_rast raster of the african continent to mask values outside of the continent
 #'
 #' @return Tibble of all covariates
 #' @author Morgan Kain
 #' @export
 
-prepare_covariates <- function(source_names) {
+prepare_covariates <- function(source_names, africa_rast) {
 
-  sfunc <- function(x){scale(x)[, 1]}
-  
+  ## First, mask to Africa
+  AF  <- readRDS("data/Africa_raster_template.Rds") %>% terra::unwrap()
   tf  <- read_parquet(source_names) 
+  
+  ## Convert data to a SpatVector
+  tf.p <- terra::vect(tf, geom = c("x", "y"), crs = terra::crs(AF))
+  
+  ## Extract values from the raster at the point locations (NAs outside of bounds to mask)
+  raster_values <- terra::extract(AF, tf.p)
+  
+  ## Filter data to only include points within Africa
+  tf <- tf[!is.na(raster_values$layer), ]  
+  
+  
+  ## Then clean up the factors and continuous covariates
+  sfunc <- function(x){scale(x)[, 1]}
   
   land_cols <- c("trees", "grassland", "shrubs", "cropland", "built",
                  "bare", "snow", "water", "wetland", "mangroves", "moss")
