@@ -8,34 +8,16 @@
 #' @author Morgan Kain
 #' @export
 
-select_best_rf  <- function(loss_measures) {
+select_best <- function(loss_measures) {
   
   loss_measures %>% 
-    group_by(trees, mtry, min_n, quantile) %>% 
-    summarize(loss = mean(loss)) %>% 
-    arrange(loss) %>% group_by(quantile) %>% 
+    group_by(across(c(-loss, -fold))) %>% 
+    summarize(loss = mean(loss, na.rm = T)) %>% 
+    arrange(loss) %>% 
+    group_by(quantile) %>% 
     dplyr::slice(1) %>% 
     dplyr::select(-loss) %>%
     relocate(quantile, .before = 1) %>% 
-    mutate(
-      pars = tibble(trees = trees, mtry = mtry, min_n = min_n) %>% list() 
-    ) %>% dplyr::select(-c(trees, mtry, min_n))
-  
-}
+    nest(params = -quantile)
 
-select_best_gbm <- function(loss_measures) {
-  
-  loss_measures %>% 
-    group_by(trees, tree_depth, learn_rate, min_n, loss_reduction, mtry, quantile) %>% 
-    summarize(loss = mean(loss)) %>% 
-    arrange(loss) %>% group_by(quantile) %>% 
-    dplyr::slice(1) %>% 
-    dplyr::select(-loss) %>%
-    relocate(quantile, .before = 1) %>% 
-    mutate(
-      pars = tibble(trees = trees, tree_depth = tree_depth
-                  , learn_rate = learn_rate, min_n = min_n
-                  , loss_reduction = loss_reduction, mtry = mtry) %>% list() 
-    ) %>% dplyr::select(-c(trees, tree_depth, learn_rate, min_n, loss_reduction, mtry))
-  
 }

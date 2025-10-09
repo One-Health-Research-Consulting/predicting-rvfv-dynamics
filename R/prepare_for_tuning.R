@@ -4,14 +4,14 @@
 #' @title prepare_for_tuning
 
 #' @param this_quantile Quantile for this fit
-#' @param folded_data recipe and cv folds from fold_data
 #' @param rf_tune_pars tuning parameters for random forest
 #' @param gbm_tune_pars tuning parameters for gbm
+#' @param model_def model definition as a recipe
 #' @return Tibble of search grid and other needs for model tuning
 #' @author Morgan Kain
 #' @export
 
-prepare_for_tuning <- function(this_quantile, folded_data, rf_tune_pars, gbm_tune_pars) {
+prepare_for_tuning <- function(this_quantile, rf_tune_pars, gbm_tune_pars, model_def) {
   
   #### Define alternative models --------------------------------------------------
   ## gbm
@@ -23,7 +23,7 @@ prepare_for_tuning <- function(this_quantile, folded_data, rf_tune_pars, gbm_tun
   , loss_reduction = tune()
   , mtry           = tune()
   ) %>%
-    set_engine("lightgbm", objective = "quantile", alpha = this_quantile) %>% 
+    set_engine("lightgbm", objective = "quantile", alpha = this_quantile, bagging_freq = 1) %>% 
     set_mode("regression")
   
   ## random forest
@@ -37,45 +37,55 @@ prepare_for_tuning <- function(this_quantile, folded_data, rf_tune_pars, gbm_tun
     set_engine(
     "ranger"
   , quantreg   = TRUE
-  , keep.inbag = TRUE
-  , importance = "permutation") %>% 
+  ## Setting this as TRUE forces out-of-bag checking throwing lots of errors with 
+   ## number of trees with quantile regression
+  , keep.inbag = FALSE
+  ## Not needed since we are doing a moderate number of CV folds 
+  , oob.error  = FALSE
+  ## Allow for re-sampling with replacement for trees
+  , replace    = TRUE
+  ## Some of the categorical covariates may be sensibly ordinal, but most maybe not
+  , respect.unordered.factors = "partition"
+  ## Model will throw a warning if importance != "none" for hyperparameter tuning, but
+   ## still shouldn't be an issue. *could* update to set to "partition" after picking
+   ## hyperparameters, but seems fine to keep for now
+  , importance = "impurity_corrected"
+  ) %>% 
     set_mode("regression")
   
   #### Build a "workflow" -----------------------------------------------------------
   gbm_wf <- workflow() %>%
-    add_recipe(folded_data$quant_recipe[[1]]) %>%
+    add_recipe(model_def) %>%
     add_model(gbm_spec) %>% 
     add_case_weights(weights)
   
   rf_wf  <- workflow() %>%
-    add_recipe(folded_data$quant_recipe[[1]]) %>%
+    add_recipe(model_def) %>%
     add_model(rf_spec) %>% 
     add_case_weights(weights)
   
   #### Hyperparameter search and tuning grid ----------------------------------------
-  rf_grid <- with(rf_tune_pars, grid_regular(
+  rf_grid <- with(rf_tune_pars, grid_max_entropy(
     trees(range = c(tree_min, tree_max))
   , mtry(range = c(mtry_min, mtry_max))
   , min_n(range = c(minn_min, minn_max))
-  , levels = n_fr_grid_levels))
+  , sample_prop(range = c(samp_min, samp_max))
+  , size = size))
   
-  ## Not entirely sure how many of these tuning parameters are necessary and over
-  ## what parameter space
-  ## trees	-- Total boosting rounds -- More trees = better fit, longer runtime
-  ## tree_depth -- Max depth of individual trees -- Deeper = more complex interactions
-  ## learn_rate -- Step size for boosting updates -- Small = slow learning, stable
-  ## min_n -- Min number of obs per leaf -- Higher = more smoothing
-  ## loss_reduction -- Min gain required to make split -- Controls tree growth
-  ## mtry -- features to sample at each split -- Higher = more flexible
+  rf_grid <- filter_grid(rf_grid, "rf")
+  
   gbm_grid <- with(gbm_tune_pars,
-                   grid_space_filling(
-                     trees(range = c(tree_min, tree_max))
+                   grid_max_entropy(
+                       trees(range = c(tree_min, tree_max))
                      , tree_depth(range = c(tree_dep_min, tree_dep_max))
                      , learn_rate(range = c(learn_rate_min, learn_rate_max), trans = NULL)
                      , min_n(range = c(minn_min, minn_max))
-                     , loss_reduction(range = c(loss_red_min, loss_red_max))
+                     , loss_reduction(range = c(loss_red_min, loss_red_max), trans = NULL)
                      , mtry(range = c(mtry_min, mtry_max))
-                     , size = 20))
+                     , sample_prop(range = c(samp_min, samp_max))
+                     , size = size))
+  
+  gbm_grid <- filter_grid(gbm_grid, "gbm")
   
   return(
     tibble(

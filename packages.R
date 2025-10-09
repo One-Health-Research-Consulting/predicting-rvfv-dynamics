@@ -23,6 +23,7 @@ library(rmarkdown)
 #
 ################################################################################
 
+library(sf)
 library(geosphere)
 library(gridExtra)
 library(quantreg)
@@ -44,4 +45,5 @@ library(recipes)
 library(MASS)
 library(arrow)
 library(FNN)
+library(countrycode)
 

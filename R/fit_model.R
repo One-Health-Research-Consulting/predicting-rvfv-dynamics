@@ -13,7 +13,7 @@
 fit_model_rf <- function(best_set.t, train_data) {
   
   workflow.t    <- best_set.t$workflow[[1]]
-  best_pars.t   <- best_set.t$pars[[1]]
+  best_pars.t   <- best_set.t$params[[1]]
 
   ## Update the workflow object with the best set of hyperparameters
   model <- workflow.t %>% 
@@ -44,7 +44,7 @@ fit_model_gbm <- function(best_set.t, train_data) {
   
   workflow.t    <- best_set.t$workflow[[1]]
   quantile.t    <- best_set.t$quantile
-  best_pars.t   <- best_set.t$pars[[1]]
+  best_pars.t   <- best_set.t$params[[1]]
   quantile_name <- paste("Q", paste(quantile.t*100, "%", sep = ""), sep = "")
   
   ## Update the workflow object with the best set of hyperparameters
