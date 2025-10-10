@@ -215,10 +215,11 @@ analysis_targets <- tar_plan(
 ## First stage of tuning: coarse grid RF
   tar_target(tuned_model_rf, 
     custom_alt_tune_grid(
-      tuning.t    = prepped_workflow_rf[1, ]
-    , folds.t     = prepped_folds[1, ]
+      tuning.t    = prepped_workflow_rf
+    , folds.t     = prepped_folds
     )
     , pattern = cross(prepped_workflow_rf, prepped_folds)
+    , error   = "null"
   )
 
 ## Second stage of tuning: fine grid for RF around the best set found in the coarse grid search
@@ -246,6 +247,7 @@ analysis_targets <- tar_plan(
              , folds.t     = prepped_folds
              )
              , pattern = cross(prepped_workflow_rf_fine, prepped_folds)
+             , error   = "null"
 )
 
 ## Now that we have tuned our model we can bring all of this back together and
@@ -272,6 +274,7 @@ analysis_targets <- tar_plan(
     , folds.t     = prepped_folds
     )
     , pattern = cross(prepped_workflow_gbm, prepped_folds)
+    , error   = "null"
   ) 
 
 , tar_target(second_grid_gbm, build_fine_grid(
@@ -296,6 +299,7 @@ analysis_targets <- tar_plan(
     , folds.t     = prepped_folds
     )
     , pattern = cross(prepped_workflow_gbm_fine, prepped_folds)
+    , error   = "null"
   )
 
 , tar_target(selected_best_gbm, prepped_workflow_gbm_fine %>% left_join(., select_best(tuned_model_gbm_fine)))
@@ -323,8 +327,8 @@ analysis_targets <- tar_plan(
    apply(modeling_methods %>% matrix(), 1, FUN = function(x) {
      compute_aoa(
        model_fit           = (fitted_models %>% filter(Method == x, quantile == 0.5) %>% pull(fitted_model))[[1]] 
-     , training_data       = splitted_data$train_data[[1]]
-     , prediction_data.all = model_data_updated$xy_coords[[1]]
+     , training_data       = splitted_data$outer_train
+     , prediction_data.all = model_data_updated
      , method              = x
      )
    }) %>% do.call("rbind", .)
@@ -333,7 +337,7 @@ analysis_targets <- tar_plan(
 ## Make predictions for the full dataset, but make note if they are test or not
 , tar_target(model_preds_test, build_predictions_wrapper(
     fitted_model = fitted_models
-  , predict_data = model_data_updated$data_for_prediction[[1]]
+  , predict_data = model_data_updated
 ), pattern = map(fitted_models))
 
 ## Break up for dynamic branching

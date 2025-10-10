@@ -19,9 +19,7 @@ predict_model_rf <- function(fitted_model_tib, predict_data) {
   
   preds_rf_test <- predict(
       modd
-    , data      = predict_data %>% 
-      mutate(weights = frequency_weights(n)) %>%
-      dplyr::select(-n)
+    , data      = predict_data
     , type      = "quantiles"
     , quantiles = quantile.t
   )
@@ -33,7 +31,7 @@ predict_model_rf <- function(fitted_model_tib, predict_data) {
     mutate(Method = "rf", .before = 1) %>%
     mutate(
       Seroprevalence = plogis(y)
-      , true_U         = ifelse(Seroprevalence > quantile(Seroprevalence, quantile.t, na.rm = T), 1, 0) %>% as.factor()
+      , true_U       = ifelse(Seroprevalence > quantile(Seroprevalence, quantile.t, na.rm = T), 1, 0) %>% as.factor()
     ) %>% pivot_longer(
         contains("%")
       , names_to  = "Quantile"
@@ -53,9 +51,7 @@ predict_model_gbm <- function(fitted_model_tib, predict_data) {
   
   gbm_pred <- predict(
       modd
-    , new_data = predict_data %>% 
-      mutate(weights = frequency_weights(n)) %>%
-      dplyr::select(-n)
+    , new_data = predict_data
   ) %>% as_tibble() %>% 
     rename(!!quantile_name := 1) %>%
     mutate(Method = "gbm") %>% 
