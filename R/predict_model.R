@@ -12,27 +12,39 @@
 
 predict_model_rf <- function(fitted_model_tib, predict_data) {
 
-  modd <- fitted_model_tib$fitted_model[[1]]$fit
+  modd <- fitted_model_tib$full_fitted_workflow[[1]]
+  
+  ## Add in irrelevant id cols
+  predict_data  %<>% mutate(block_id = NA, lon = NA, lat = NA)
   
   quantile.t    <- fitted_model_tib$quantile
   quantile_name <- paste("Q", paste(quantile.t*100, "%", sep = ""), sep = "")
   
-  preds_rf_test <- predict(
-      modd
-    , data      = predict_data
-    , type      = "quantiles"
-    , quantiles = quantile.t
+  ## Prepare to predict on the new data with the model recipe extracted from the 
+   ## full model fitted workflow
+  rec_prep <- extract_recipe(modd) 
+  x_new    <- bake(rec_prep, new_data = predict_data)
+  
+  ## Drop outcome / weights if present -- not used in prediction
+  x_new <- dplyr::select(x_new, -any_of(c("y")), -where(hardhat::is_case_weights))
+  
+  ## Get the ranger engine
+  eng <- extract_fit_engine(modd)
+  
+  ## Call ranger directly for quantiles
+  pred_q <- predict(
+    eng
+  , data = x_new
+  , type = "quantiles"
+  , quantiles = quantile.t
   )
   
-  pred_tibble_rf        <- as_tibble(preds_rf_test$predictions)
+  pred_tibble_rf        <- as_tibble(pred_q$predictions)
   names(pred_tibble_rf) <- quantile_name
   
   rf_pred <- cbind(predict_data, pred_tibble_rf) %>% 
-    mutate(Method = "rf", .before = 1) %>%
-    mutate(
-      Seroprevalence = plogis(y)
-      , true_U       = ifelse(Seroprevalence > quantile(Seroprevalence, quantile.t, na.rm = T), 1, 0) %>% as.factor()
-    ) %>% pivot_longer(
+    mutate(Method = "rf", .before = 1) %>% 
+    pivot_longer(
         contains("%")
       , names_to  = "Quantile"
       , values_to = "Prediction"
@@ -46,6 +58,9 @@ predict_model_gbm <- function(fitted_model_tib, predict_data) {
   
   modd <- fitted_model_tib$fitted_model[[1]]
   
+  ## Add in irrelevant id cols
+  predict_data  %<>% mutate(block_id = NA, lon = NA, lat = NA)
+  
   quantile.t    <- fitted_model_tib$quantile
   quantile_name <- paste("Q", paste(quantile.t*100, "%", sep = ""), sep = "")
   
@@ -55,11 +70,8 @@ predict_model_gbm <- function(fitted_model_tib, predict_data) {
   ) %>% as_tibble() %>% 
     rename(!!quantile_name := 1) %>%
     mutate(Method = "gbm") %>% 
-    cbind(., predict_data) %>%
-    mutate(
-      Seroprevalence = plogis(y)
-    , true_U       = ifelse(Seroprevalence > quantile(Seroprevalence, quantile.t, na.rm = T), 1, 0) %>% as.factor()
-    ) %>% pivot_longer(
+    cbind(., predict_data) %>% 
+    pivot_longer(
         contains("%")
       , names_to  = "Quantile"
       , values_to = "Prediction"

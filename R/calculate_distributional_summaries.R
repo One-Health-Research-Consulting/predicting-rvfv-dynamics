@@ -234,6 +234,7 @@ get_prototypes         <- function(distance_matrix, cluster_labels) {
   for (cl in cluster_ids) {
     members <- which(cluster_labels == cl)
     sub_dist <- distance_matrix[members, members]
+    if(class(sub_dist)[1] == "numeric"){sub_dist <- matrix(sub_dist)}
     
     # Compute mean distance to all others in same cluster
     mean_dists    <- rowMeans(sub_dist)

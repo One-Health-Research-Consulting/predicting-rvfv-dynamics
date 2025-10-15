@@ -107,6 +107,8 @@ finalize_data <- function(all_dat, spat_dat, spatial_distance, covs_to_keep) {
     mutate(
       Outbreak_Numeric = plyr::mapvalues(Outbreak_Numeric, from = c(1, 0), to = c("Near", "Between"))
     , Outbreak_Numeric = as.factor(Outbreak_Numeric)
+    , soil_texture  = plyr::mapvalues(soil_texture, from = "UNK", to = "UNK_texture")
+    , soil_drainage = plyr::mapvalues(soil_drainage, from = "UNK", to = "UNK_drainage")
       )
   
   all_dat[all_dat$dataset == "seroprevalence_data",]$cleaned_data[[1]] <- cov_dat

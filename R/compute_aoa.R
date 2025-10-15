@@ -141,14 +141,13 @@ compute_aoa <- function(model_fit, training_data, prediction_data.all, method, t
   Sigma <- cov(X_train_k)
   mdist <- mahalanobis(X_pred_k, center = mu, cov = Sigma)
   
-  ## mdist <- mahalanobis(as.matrix(X_pred_w), center, covmat)
-  
   ## Compute chi-squared threshold
   p         <- ncol(X_train_w)
   
   ## With Mahalanobis the threshold based on chi-squared quantiles, e.g., with p = 0.95
    ## this gives a 95% confidence region in the multivariate covariate space
   threshold <- qchisq(threshold_p, df = p)
+  ## Identify points inside of the AOA
   aoa_flag  <- mdist <= threshold
   
   ## Also flag areas for prediction with a level of a factor not seen in the training data

@@ -46,10 +46,10 @@ prepare_for_tuning <- function(this_quantile, rf_tune_pars, gbm_tune_pars, model
   , replace    = TRUE
   ## Some of the categorical covariates may be sensibly ordinal, but most maybe not
   , respect.unordered.factors = "partition"
-  ## Model will throw a warning if importance != "none" for hyperparameter tuning, but
-   ## still shouldn't be an issue. *could* update to set to "partition" after picking
-   ## hyperparameters, but seems fine to keep for now
-  , importance = "impurity_corrected"
+  ## Some corner case modeling issues for prediction have been popping up when estimating
+   ## variable importance, so setting this to none for the main workflow. Setting up a 
+   ## separate workflow for ranger random forest for esimating variable importance 
+  , importance = "none"
   ) %>% 
     set_mode("regression")
   
@@ -96,6 +96,51 @@ prepare_for_tuning <- function(this_quantile, rf_tune_pars, gbm_tune_pars, model
     , tune_grid  = list(rf_grid, gbm_grid)
     )
   )
+
+}
+
+#' Prepare RF workflow specifically for getting variable importance for the final model
+#'
+#'
+#' @title rf_workflow_for_vi
+
+#' @param model_def model definition as a recipe
+#' @param this_quantile Quantile for this fit
+#' @param best_set Best set of hyperparameters
+#' @return Tibble of workflows and quantiles for full model fit for variable importance
+#' @author Morgan Kain
+#' @export
+
+rf_workflow_for_vi <- function(model_def, this_quantile, best_set) {
+  
+  pset <- best_set %>% filter(quantile == this_quantile) %>%
+    dplyr::select(params) %>% unnest(cols = c(params))
+  
+  rf_spec_diagnostic <- rand_forest(
+    ## Use tuned values
+    trees       = pset$trees   
+  , mtry        = pset$mtry
+  , min_n       = pset$min_n
+  ) %>%
+    set_mode("regression") %>%
+    set_engine(
+      "ranger"
+    , quantreg = FALSE                       
+    , importance = "impurity_corrected"  
+    , sample.fraction = pset$sample_size
+    , respect.unordered.factors = "partition"
+    , oob.error = TRUE                     
+    , keep.inbag = FALSE
+    , replace = TRUE                          
+    )
+  
+  rf_wf_diagnostic <- workflow() %>%
+    add_recipe(model_def) %>%
+    add_model(rf_spec_diagnostic)
+  
+  best_set %>% 
+    filter(quantile == this_quantile) %>% 
+    mutate(adj_workflow = rf_wf_diagnostic %>% list())
 
 }
 

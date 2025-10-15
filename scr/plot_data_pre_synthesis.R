@@ -12,7 +12,7 @@
 
 plot_data <- function(cleaned_data) {
   
-sero_data     <- (cleaned_data %>% filter(dataset == "sero_data") %>% pull(cleaned_data))[[1]]
+sero_data     <- (cleaned_data %>% filter(dataset == "seroprevalence_data") %>% pull(cleaned_data))[[1]]
 rvf_outbreaks <- (cleaned_data %>% filter(dataset == "rvf_outbreaks") %>% pull(cleaned_data))[[1]]
   
 ggtemp <- sero_data %>% {
