@@ -136,6 +136,19 @@ data_processing_targets <- tar_plan(
     dplyr::rename(data_for_fitting = cleaned_data)
   )
 
+## Quick aside to plot seroprevalence data
+, tar_target(sero_data_plot, {
+  model_data$data_for_fitting[[1]] %>% {
+    ggplot(., aes(Longitude, Latitude)) + 
+      geom_tile(
+        data = prepared_covariates
+        , aes(x, y, fill = glw_cattle)) +
+      scale_fill_gradient(low = "grey80", high = "black") +
+      geom_point(aes(colour = y)) +
+      scale_colour_viridis_b()
+  }
+  })
+
 )
 
 #### Preparation for Analysis -----------------------------------------------------

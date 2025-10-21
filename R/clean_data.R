@@ -20,7 +20,7 @@ clean_data <- function(raw_data, squeeze_prior) {
   
   ## Combined, cleaned, and updated data
   sero_data <- raw_data[raw_data$dataset == "seroprevalence_data", ]$raw_data[[1]] %>% 
-    filter(Drop == 0, Species != "Human") %>% 
+    filter(Drop == 0, Species != "Human", Species != "Primate") %>% 
     dplyr::select(
       N, N_pos, Seroprevalence, Species
     , Country, Country_Location, Region_Location, SubRegion_Location, Precise_Location
@@ -31,10 +31,14 @@ clean_data <- function(raw_data, squeeze_prior) {
       Species = plyr::mapvalues(
         Species
       , from = c(
-          "Buffalo", "Impala", "Kudu", "Warthog", "Goat, Sheep", "Cattle, Goat, Sheep"
+          "Buffalo", "Impala", "Kudu", "Warthog", "Antelope"
+        , "Goat, Sheep", "Cattle, Goat, Sheep", "Livestock"
+        , "Horse", "Donkey", "Dog", "Rodent"
         )
       , to   = c(
-          "Wildlife", "Wildlife", "Wildlife", "Wildlife", "Ruminants", "Domestic Mix"
+          "Wildlife", "Wildlife", "Wildlife", "Wildlife", "Wildlife"
+        , "Ruminants", "Domestic Mix", "Domestic Mix"
+        , "Equine", "Equine", "Urban Misc", "Urban Misc"
         )
       ) %>% as.factor()
     )
