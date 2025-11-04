@@ -5,19 +5,18 @@
 
 #' @param raw_data nested tibble of raw data
 #' @param squeeze_prior adjustment to proportions for inverse logit
+#' @param africa_regions ADM regions for all African countries
 #'
 #' @return nested tibble of cleaned data
 #' @author Morgan Kain
 #' @export
 
-clean_data <- function(raw_data, squeeze_prior) {
+clean_data <- function(raw_data, squeeze_prior, africa_regions) {
   
   raw_data %<>% mutate(cleaned_data = NA, summarized_data = NA)
   
-  ####
-  ## Serology Data
-  ####
-  
+  #### Serology Data ----------------------------------------------------------------------
+
   ## Combined, cleaned, and updated data
   sero_data <- raw_data[raw_data$dataset == "seroprevalence_data", ]$raw_data[[1]] %>% 
     filter(Drop == 0, Species != "Human", Species != "Primate") %>% 
@@ -32,22 +31,53 @@ clean_data <- function(raw_data, squeeze_prior) {
         Species
       , from = c(
           "Buffalo", "Impala", "Kudu", "Warthog", "Antelope"
+        , "Gerenuk", "Giraffe", "Waterbuck", "Zebra"
+        , "Eland", "Wildebeest", "Topi"
         , "Goat, Sheep", "Cattle, Goat, Sheep", "Livestock"
+        , "Cattle, Donkey, Goat, Horse Sheep", "Cattle, Goat"
         , "Horse", "Donkey", "Dog", "Rodent"
+        ## Not sure about this one, but goat and sheep are combined so often
+        , "Goat", "Sheep"
         )
       , to   = c(
           "Wildlife", "Wildlife", "Wildlife", "Wildlife", "Wildlife"
-        , "Ruminants", "Domestic Mix", "Domestic Mix"
+        , "Wildlife", "Wildlife", "Wildlife", "Wildlife"
+        , "Wildlife", "Wildlife", "Wildlife"
+        , "Ruminants", "Livestock Mix", "Livestock Mix"
+        , "Livestock Mix", "Livestock Mix"
         , "Equine", "Equine", "Urban Misc", "Urban Misc"
+        ## Not sure about this one, but goat and sheep are combined so often
+        , "Ruminants", "Ruminants"
         )
       ) %>% as.factor()
     )
 
   raw_data[raw_data$dataset == "seroprevalence_data", ]$cleaned_data <- sero_data %>% list()
   
-  ####
-  ## Case Data
-  ####
+  #### Case Data ----------------------------------------------------------------------
+  
+  ## Prep map for region case data from Gerken et al. 2022
+  regions_sf       <- st_as_sf(africa_regions)
+  country_polygons <- regions_sf %>%
+    group_by(country) %>%
+    summarise(geometry = st_union(geometry), .groups = "drop")
+  
+  ## Human data from Gerken et al. 2022
+  tdat.cases   <- (raw_data %>% filter(dataset == "Gerken_human_cases") %>% pull(raw_data))[[1]] %>% 
+    filter(Country %notin% c("Saudi Arabia", "Yemen"))
+
+  tdat.cases.j <- st_join(
+    tdat.cases %>% st_as_sf(., coords = c("Longitude", "Latitude"), crs = 4326)
+  , regions_sf, join = st_within) %>% as.data.frame() %>%
+    bind_cols(., tdat.cases %>% dplyr::select(Latitude, Longitude))
+  
+  tdat.epi   <- (raw_data %>% filter(dataset == "Gerken_country_epid") %>% pull(raw_data))[[1]] %>%
+    rename(country = Country)
+  tdat.epi.j <- tdat.epi %>% left_join(., country_polygons)
+  
+  ## Add to data tibble
+  raw_data[raw_data$dataset == "Gerken_human_cases", ]$cleaned_data  <- tdat.cases.j %>% list()
+  raw_data[raw_data$dataset == "Gerken_country_epid", ]$cleaned_data <- tdat.epi.j %>% list()
   
   ## Data from Bron et al. 2021 which extends Clark et al. 2018
   rvf_outbreaks_bron <- raw_data[raw_data$dataset == "case_data_bron", ]$raw_data[[1]] %>%
@@ -130,7 +160,7 @@ clean_data <- function(raw_data, squeeze_prior) {
   rvf_outbreaks <- rbind(rvf_outbreaks_bron, rvf_outbreaks_wahis_recent)
   
   ## Add to data tibble
-  raw_data[raw_data$dataset == "case_data_bron", ]$cleaned_data <- rvf_outbreaks_bron %>% list()
+  raw_data[raw_data$dataset == "case_data_bron", ]$cleaned_data      <- rvf_outbreaks_bron %>% list()
   raw_data[raw_data$dataset == "rvf_outbreaks_wahis", ]$cleaned_data <- rvf_outbreaks_wahis_recent %>% list()
   
   raw_data %<>% 

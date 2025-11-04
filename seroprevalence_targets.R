@@ -34,6 +34,8 @@ data_input_targets <- tar_plan(
   , "seroprevalence_data"
   , "case_data_bron"
   , "rvf_outbreaks_wahis"
+  , "Gerken_human_cases"
+  , "Gerken_country_epid"
   ))
   
   ## Import the data
@@ -41,9 +43,14 @@ data_input_targets <- tar_plan(
 
   ## And the covariate data pulled from openrvfcast
 , tar_target(prepared_covariates, prepare_covariates(
-  source_names = c("data/REMIT_data.parquet")
+    source_names = c("data/REMIT_data.parquet")
   , africa_rast  = "data/Africa_raster_template.Rds"
   ))
+
+  ## Load the previously created / saved Africa map of sub-regions per Country from openRFVcast
+   ## used to: 1) determine regions with cases; 2) summarize sub-country region-level regime predictions;
+   ## 3) compare cases at the region level to region-level regime predictions
+, tar_target(africa_regions, readRDS("data/africa_regions.Rds"))
  
 )
 
@@ -116,8 +123,9 @@ data_processing_targets <- tar_plan(
   
   ## Intermediate step of joined / cleaned seroprevalence and case data
   tar_target(partially_cleaned_data, clean_data(
-    raw_data      = imported_data
-  , squeeze_prior = squeezing_prior
+    raw_data       = imported_data
+  , squeeze_prior  = squeezing_prior
+  , africa_regions = africa_regions
   ))
   
   ## Summarize covariate data spatially for the scale of all seroprevalence data
@@ -137,17 +145,11 @@ data_processing_targets <- tar_plan(
   )
 
 ## Quick aside to plot seroprevalence data
-, tar_target(sero_data_plot, {
-  model_data$data_for_fitting[[1]] %>% {
-    ggplot(., aes(Longitude, Latitude)) + 
-      geom_tile(
-        data = prepared_covariates
-        , aes(x, y, fill = glw_cattle)) +
-      scale_fill_gradient(low = "grey80", high = "black") +
-      geom_point(aes(colour = y)) +
-      scale_colour_viridis_b()
-  }
-  })
+, tar_target(sero_data_plot, plot_data(
+    model_data          = model_data
+  , prepared_covariates = prepared_covariates
+  , finalized_data      = finalized_data
+  ))
 
 )
 
