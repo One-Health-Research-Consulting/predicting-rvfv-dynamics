@@ -14,7 +14,7 @@ plot_cor <- function(preds, target_cov, target_quantile) {
   
   qname <- paste("Q", paste(target_quantile*100, "%", sep = ""), sep = "")
   
-  preds %>% 
+  corrplot <- preds %>% 
     filter(Quantile %in% qname) %>% 
     dplyr::select(Method, all_of(target_cov), Quantile, Prediction) %>% 
     pivot_longer(-c(Method, Quantile, Prediction), names_to = "Covariate") %>% {
@@ -29,5 +29,11 @@ plot_cor <- function(preds, target_cov, target_quantile) {
         facet_wrap(~Covariate, ncol = 1) +
         theme(strip.text.x = element_text(size = 10))
     }
+  
+  return(
+    tibble(
+      corrplot = corrplot %>% list()
+    )
+  )
   
 }

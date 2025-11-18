@@ -53,12 +53,16 @@ build_cdf_pdf <- function(preds, debugging) {
   start_k <- 5
   while(no_fit) {
     try_fit <- try({
-      gam(y ~ s(x, k = start_k), family = betar(link = "logit"), data = dat_to_fit)
+      gam(y ~ s(x, k = start_k), family = betar(link = "logit")
+          , data = dat_to_fit %>% mutate(x = ifelse(is.infinite(x), min(x[!is.infinite(x)]), x))
+          )
     }, silent = T)
     while (class(try_fit)[1] == "try-error") {
       start_k <- start_k - 1
       try_fit <- try({
-        gam(y ~ s(x, k = start_k), family = betar(link = "logit"), data = dat_to_fit)
+        gam(y ~ s(x, k = start_k), family = betar(link = "logit")
+            , data = dat_to_fit %>% mutate(x = ifelse(is.infinite(x), min(x[!is.infinite(x)]), x))
+            )
       }, silent = T)
     }
     no_fit <- FALSE

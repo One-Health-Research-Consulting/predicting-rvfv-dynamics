@@ -20,7 +20,7 @@ plot_map <- function(preds, aoa, dat, cov_levels) {
     , aoa %>% dplyr::select(point_id, Method, aoa_flag)
     )
   
-preds %>% ungroup() %>% mutate(
+predmap <- preds %>% ungroup() %>% mutate(
   cluster   = as.factor(cluster)
 , sing_dist = plogis((sing_dist - 0.5) * 5)
 ) %>% mutate(
@@ -42,6 +42,12 @@ Confidence") +
     theme_minimal() +
     facet_wrap(~Method)
 }
+
+return(
+  tibble(
+    predmap = predmap
+  )
+)
   
 }
 

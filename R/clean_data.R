@@ -30,26 +30,33 @@ clean_data <- function(raw_data, squeeze_prior, africa_regions) {
       Species = plyr::mapvalues(
         Species
       , from = c(
-          "Buffalo", "Impala", "Kudu", "Warthog", "Antelope"
-        , "Gerenuk", "Giraffe", "Waterbuck", "Zebra"
-        , "Eland", "Wildebeest", "Topi"
-        , "Goat, Sheep", "Cattle, Goat, Sheep", "Livestock"
-        , "Cattle, Donkey, Goat, Horse Sheep", "Cattle, Goat"
-        , "Horse", "Donkey", "Dog", "Rodent"
-        ## Not sure about this one, but goat and sheep are combined so often
-        , "Goat", "Sheep"
+          "Buffalo", "Impala", "Kudu", "Warthog", "Antelope"   ## 5
+        , "Gerenuk", "Giraffe", "Waterbuck", "Zebra" ## 4
+        , "Eland", "Wildebeest", "Topi", "Elephant", "Hartebeest"  ## 5
+        , "Kongoni", "Gazelle", "Lesser Kudu", "Baboon", "Rhino"  ## 5
+        , "Goat, Sheep", "Cattle, Goat, Sheep", "Livestock", "Cattle, Sheep"  ## 4
+        , "Camel, Goat, Sheep", "Camel, Cattle, Donkey, Goat, Sheep"  ## 2
+        , "Cattle, Donkey, Goat, Horse Sheep", "Cattle, Goat"  ## 2
+        , "Camel, Cattle, Goat, Sheep"  ## 1
+        , "Horse", "Donkey", "Dog", "Rodent"  ## 4
+        , "Bovine", "Ovine", "Caprine"  ## 3
         )
       , to   = c(
-          "Wildlife", "Wildlife", "Wildlife", "Wildlife", "Wildlife"
-        , "Wildlife", "Wildlife", "Wildlife", "Wildlife"
-        , "Wildlife", "Wildlife", "Wildlife"
-        , "Ruminants", "Livestock Mix", "Livestock Mix"
-        , "Livestock Mix", "Livestock Mix"
-        , "Equine", "Equine", "Urban Misc", "Urban Misc"
-        ## Not sure about this one, but goat and sheep are combined so often
-        , "Ruminants", "Ruminants"
+          "Wildlife", "Wildlife", "Wildlife", "Wildlife", "Wildlife"  ## 5
+        , "Wildlife", "Wildlife", "Wildlife", "Wildlife"  ## 4
+        , "Wildlife", "Wildlife", "Wildlife", "Wildlife", "Wildlife"  ## 5
+        , "Wildlife", "Wildlife", "Wildlife", "Wildlife", "Wildlife"  ## 5
+        , "Ruminants", "Livestock Mix", "Livestock Mix", "Livestock Mix"  ## 4
+        , "Livestock Mix", "Livestock Mix"  ## 2
+        , "Livestock Mix", "Livestock Mix"  ## 2
+        , "Livestock Mix"  ## 1
+        , "Equine", "Equine", "Urban Misc", "Urban Misc"  ## 4
+        , "Cattle", "Sheep", "Goat"  ## 3
         )
-      ) %>% as.factor()
+      )
+    , Species = plyr::mapvalues(
+        Species, from = c("Goat", "Sheep"), to = c("Ruminants", "Ruminants")
+    ) %>% as.factor()
     )
 
   raw_data[raw_data$dataset == "seroprevalence_data", ]$cleaned_data <- sero_data %>% list()

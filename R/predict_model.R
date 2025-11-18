@@ -82,9 +82,8 @@ predict_model_gbm <- function(fitted_model_tib, predict_data) {
 }
 
 ## Split up predictions into chunks for parallel processing
-prepare_predictions <- function(preds) {
+prepare_predictions <- function(preds, points_per_chunk) {
   
-  points_per_chunk <- 90
   uni_id           <- preds$point_id %>% unique()
   id_chunks        <- split(uni_id, ceiling(seq_along(uni_id)/points_per_chunk))
   id_names         <- names(id_chunks) %>% as.list()
