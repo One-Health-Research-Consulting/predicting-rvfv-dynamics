@@ -122,15 +122,72 @@ out_of_data_est_wrapper <- function(preds, predict_data, cdfmat, proto, seps, Me
   
 }
 
-test_wrapper <- function(preds, predict_data, wmat_stuff) {
+## Alternative to the above but using the distance from linear instead of the cdf dendogram clustering
+out_of_data_est_wrapper_lin_dist <- function(preds, predict_data, Method) {
   
-  return(
-    tibble(
-      preds = preds %>% list()
-    , dat   = predict_data %>% list()
-    , mats  = wmat_stuff %>% list()
+  ## First build the predictions
+  for (i in 1:nrow(preds)) {
+    
+    tp <- build_predictions_wrapper(
+      fitted_model = preds[i, ]
+      , predict_data = predict_data$chunk[[1]]
     )
-  )
+    
+    if (i == 1) {
+      prepared_predictions <- tp
+    } else {
+      prepared_predictions <- rbind(prepared_predictions, tp)
+    }
+    
+  }
+  
+  ## Will retain the per-species and per-study type estimates as well, but also compute the
+  ## average across these two covariates that are not available in the full-Africa data
+  prepared_predictions.s <- prepared_predictions %>% 
+    group_by(across(-c(Species, Outbreak_Numeric, point_id, Prediction))) %>%
+    summarize(Prediction = mean(Prediction)) %>%
+    ungroup() %>%
+    mutate(point_id = index)
+  
+  ## Then calculate the cdfs for all of these points
+  map_cdfs   <- build_cdf_pdf(preds = tibble(chunk = prepared_predictions %>% list())   , debugging = FALSE)
+  map_cdfs.s <- build_cdf_pdf(preds = tibble(chunk = prepared_predictions.s %>% list()) , debugging = FALSE)
+  
+  cdf_list <- list(separated = map_cdfs, summarized = map_cdfs.s)
+  
+  ## Cluster both species/study type cdfs and summary cdfs
+  both_pred <- purrr::pmap(list(cdf_list, names(cdf_list)), .f = function(these_cdfs, cdf_type) {
+    
+    uni_id     <- unique(these_cdfs$point_id)
+    p          <- 1
+    
+    for (i in seq_along(uni_id)) {
+      
+      tcdf              <- these_cdfs %>% filter(point_id == uni_id[i])
+      dist_from_lin_ord <- (tcdf$cdf - tcdf$Prediction) %>% max()
+      tcomp.f           <- tibble(
+          Method        = Method
+        , point_id      = unique(tcdf$point_id)
+        , dist_from_lin = dist_from_lin_ord
+      )
+      
+      if (p == 1) {
+        tpred.f <- tcomp.f
+      } else {
+        tpred.f <- rbind(tpred.f, tcomp.f)
+      }
+      
+      p <- p + 1
+      
+    }
+    
+    return(tpred.f)
+    
+  })
+  
+  both_pred.out <- both_pred %>% do.call("rbind", .)
+  
+  return(both_pred.out)
   
 }
 

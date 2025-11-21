@@ -16,6 +16,10 @@
  ## diverged from that simulated data structure.
   ## *Should have a simulation branch -- TO DO
 
+## 2) Examine the larger number of cdf clusters over space
+
+## 3) Compare prepared_predictions_map_lin_dist_rf to the other grouped option
+
 #### Setup  -----------------------------------------------------------------------
 
 suppressPackageStartupMessages(source("packages.R"))
@@ -248,6 +252,7 @@ analysis_prep_targets <- tar_plan(
                step_novel(all_nominal_predictors()) %>%
                ## ID columns not to be used in model fitting
                update_role(block_id, new_role = "id") %>%
+               update_role(raw_id, new_role = "id") %>% 
                update_role(lon, new_role = "id") %>%
                update_role(lat, new_role = "id")
   )
@@ -443,20 +448,22 @@ prediction_targets <- tar_plan(
 
   ## Estimates for just test data
 , tar_target(distributional_summaries_test, calculate_distributional_summaries(
-    dat         = model_data_updated %>% filter(data_type == "test")
-  , preds       = built_cdf_pdf
-  , methods     = modeling_methods
-  , known_cats  = FALSE
-  , num_out     = 5
+    dat          = model_data_updated %>% filter(data_type == "test")
+  , preds        = built_cdf_pdf
+  , methods      = modeling_methods
+  , known_cats   = FALSE
+  , num_out      = 5
+  , clust_number = "optimal"
   ))
 
   ## Estimates for all training and test data (all empirical data)
 , tar_target(distributional_summaries_all, calculate_distributional_summaries(
-    dat         = model_data_updated
-  , preds       = built_cdf_pdf
-  , methods     = modeling_methods
-  , known_cats  = FALSE
-  , num_out     = 5
+    dat          = model_data_updated
+  , preds        = built_cdf_pdf
+  , methods      = modeling_methods
+  , known_cats   = FALSE
+  , num_out      = 5
+  , clust_number = "optimal"
   ))
 
   ## For dynamic branching build small "chunks" of covariates that cover all of Africa
@@ -471,13 +478,23 @@ prediction_targets <- tar_plan(
  ## Having issues with jobs being sent with mirai when I send in the whole `distributional_summaries_all`
   ## to prepared_predictions_map so splitting this up, then using pieces
 , tar_target(distributional_summaries_rf, distributional_summaries_all %>% filter(Method == "rf"))
-, tar_target(cdfmat_rf, distributional_summaries_rf$cdfmat[[1]])
-, tar_target(proto_rf , distributional_summaries_rf$proto[[1]])
-, tar_target(seps_rf  , distributional_summaries_rf$seps[[1]])
+, tar_target(cdfmat_rf       , distributional_summaries_rf$cdfmat[[1]])
+, tar_target(proto_rf        , distributional_summaries_rf$proto[[1]])
+, tar_target(seps_rf         , distributional_summaries_rf$seps[[1]])
+, tar_target(clusters_rf     , distributional_summaries_rf$clusters[[1]])
+, tar_target(dist_from_lin_rf, distributional_summaries_rf$dist_from_lin[[1]])
 , tar_target(distributional_summaries_gbm, distributional_summaries_all %>% filter(Method == "gbm"))
-, tar_target(cdfmat_gbm, distributional_summaries_gbm$cdfmat[[1]])
-, tar_target(proto_gbm , distributional_summaries_gbm$proto[[1]])
-, tar_target(seps_gbm  , distributional_summaries_gbm$seps[[1]])
+, tar_target(cdfmat_gbm       , distributional_summaries_gbm$cdfmat[[1]])
+, tar_target(proto_gbm        , distributional_summaries_gbm$proto[[1]])
+, tar_target(seps_gbm         , distributional_summaries_gbm$seps[[1]])
+, tar_target(clusters_gbm     , distributional_summaries_gbm$clusters[[1]])
+, tar_target(dist_from_lin_gbm, distributional_summaries_gbm$dist_from_lin[[1]])
+
+## Estimated groupings for the empirical data, summarized in a few ways
+, tar_target(distribution_exploration, explore_estimated_distributions(
+    dist_sum = rbind(clusters_rf, clusters_gbm)
+  , raw_dat  = (partially_cleaned_data %>% filter(dataset == "seroprevalence_data") %>% pull(cleaned_data))[[1]]
+  ))
 
   ## Make predictions for entire map, but do so a chunk at a time and only save the 
    ## summarized output for memory considerations
@@ -491,6 +508,15 @@ prediction_targets <- tar_plan(
   )
   , pattern = map(xy_chunked)
   , error = "null"
+  )
+
+, tar_target(prepared_predictions_map_lin_dist_rf, out_of_data_est_wrapper_lin_dist(
+    preds        = fitted_models %>% filter(Method == "rf")
+  , predict_data = xy_chunked
+  , Method       = "rf"
+  )
+  , pattern = map(xy_chunked)
+  , error   = "null"
   )
 
 , tar_target(prepared_predictions_map_gbm, out_of_data_est_wrapper(
@@ -507,7 +533,8 @@ prediction_targets <- tar_plan(
 
   ## And then join together
 , tar_target(prepared_predictions_map,
-    rbind(prepared_predictions_map_rf, prepared_predictions_map_gbm)
+  # rbind(prepared_predictions_map_rf, prepared_predictions_map_gbm)
+    prepared_predictions_map_rf
   )
 
   ## adding coordinates for plotting

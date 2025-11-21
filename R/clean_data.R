@@ -57,7 +57,7 @@ clean_data <- function(raw_data, squeeze_prior, africa_regions) {
     , Species = plyr::mapvalues(
         Species, from = c("Goat", "Sheep"), to = c("Ruminants", "Ruminants")
     ) %>% as.factor()
-    )
+    ) %>% mutate(raw_id = seq(n()))
 
   raw_data[raw_data$dataset == "seroprevalence_data", ]$cleaned_data <- sero_data %>% list()
   

@@ -102,7 +102,7 @@ finalize_data <- function(all_dat, spat_dat, spatial_distance, covs_to_keep) {
     dplyr::select(-active_location, -contains("_Location")) %>%
     mutate(point_id = seq(n()), .before = 1) %>%
     dplyr::select(
-      N, y, Longitude, Latitude, Species, Outbreak_Numeric, all_of(covs_to_keep)
+      raw_id, N, y, Longitude, Latitude, Species, Outbreak_Numeric, all_of(covs_to_keep)
     ) %>% 
     mutate(
       Outbreak_Numeric = plyr::mapvalues(Outbreak_Numeric, from = c(1, 0), to = c("Near", "Between"))

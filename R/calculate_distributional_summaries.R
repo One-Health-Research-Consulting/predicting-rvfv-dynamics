@@ -9,12 +9,14 @@
 #' @param methods Which methods to calc for
 #' @param known_cats TRUE if using simulated data b/c we know truth
 #' @param num_out Number of each estimated category to highlight as exclusive members
+#' @param clust_number Either a number or "optimal" for dynamic clustering
 #' @return Tibble of predicted classes as well as confusion matrix if using simulated data
 #' @author Morgan Kain
 #' @export
 
 calculate_distributional_summaries <- function(
     dat, preds, methods, known_cats, num_out
+  , clust_number
     ) {
   
   preds %<>% filter(point_id %in% dat$point_id)
@@ -25,8 +27,11 @@ calculate_distributional_summaries <- function(
     filter(Method == methods[k]) %>% 
     dplyr::select(point_id, Prediction, cdf) %>%
     arrange(point_id) %>%
-    pivot_wider(values_from = cdf, names_from = Prediction) %>%
-    dplyr::select(-point_id) %>% as.matrix()
+    pivot_wider(values_from = cdf, names_from = Prediction)
+  
+  these_point_ids <- cdf_matrix$point_id
+  
+  cdf_matrix %<>% dplyr::select(-point_id) %>% as.matrix()
   
   ## Assuming equidistant grid for all cdfs and all same values for cdfs
   n_samples <- nrow(cdf_matrix)
@@ -49,12 +54,39 @@ calculate_distributional_summaries <- function(
     }
   }
   
-  ## Hierarchical clustering
-  hc       <- hclust(as.dist(wasserstein_matrix), method = "ward.D2")
-  clusters <- cutree(hc, k = 3)
+  ## Sorting of estimated cdfs 
+   ## First option is Hierarchical clustering by building a dendogram and then
+   ## splitting the tree into a specific number of groups or a dynamic number of groups
+  hc         <- hclust(as.dist(wasserstein_matrix), method = "ward.D2")
+  if (class(clust_number) == "numeric") {
+    clusters   <- cutree(hc, k = 3)
+  } else if (class(clust_number) == "character") {
+    if (clust_number == "optimal") {
+      clusters   <- cutreeDynamic(hc, distM = wasserstein_matrix)
+    } else {
+      stop("Provide either `optimal` or a number for parameter clust_number")
+    }
+  } else {
+    stop("Provide either `optimal` or a number for parameter clust_number")
+  }
   
   #plot(hc, labels = FALSE, main = "Hierarchical Clustering (Wasserstein)")
   #rect.hclust(hc, k = 3, border = 2:4)
+  
+  
+  ## Second option is to determine how far from linear each cdf is and then sort them
+   ## The theory here being that the closer to linear the more endemic, then a transition
+   ## through epidemic to unsuitable 
+  dist_from_lin_ord <- apply(cdf_matrix, 1, FUN = function(x) {
+    (x - seq(0.000, 0.999, by = 0.001)) %>% max()
+  }) 
+  dist_from_lin_ord <- tibble(
+    point_id      = these_point_ids
+  , dist_from_lin = dist_from_lin_ord
+  ) %>% arrange(dist_from_lin) %>%
+    mutate(cdf_order = seq(n()))
+
+  ## Some exploration of the grouped cdfs
   
   ## Get most separating CDFs
   sep_df   <- get_extreme_separators(wasserstein_matrix, clusters, 1)
@@ -135,6 +167,7 @@ calculate_distributional_summaries <- function(
   if (k == 1) {
     out.frame <- tibble(
       Method         = methods[k]
+    , dist_from_lin  = dist_from_lin_ord %>% list()
     , clusters       = estimated_cluster %>% list()
     , confusion      = conf_mat %>% list()
     , cluster_plot   = gg.1 %>% list()
@@ -151,6 +184,7 @@ calculate_distributional_summaries <- function(
       out.frame
     , tibble(
         Method         = methods[k]
+      , dist_from_lin  = dist_from_lin_ord %>% list()
       , clusters       = estimated_cluster %>% list()
       , confusion      = conf_mat %>% list()
       , cluster_plot   = gg.1 %>% list()
@@ -244,4 +278,44 @@ get_prototypes         <- function(distance_matrix, cluster_labels) {
   }
   prototype_info
 }
+
+explore_estimated_distributions <- function(dist_sum, africa_regions) {
+  
+  points_sf <- st_as_sf(dist_sum, coords = c("lon", "lat"), crs = 4326)
+  points_sf <- st_transform(points_sf, st_crs(africa_regions))
+  points_with_region <- st_join(points_sf, africa_regions[, c("country", "region")], join = st_within) %>%
+    mutate(
+      longitude = st_coordinates(.)[, 1]
+    , latitude  = st_coordinates(.)[, 2]
+    )
+  points_with_region <- points_with_region %>% st_drop_geometry() %>%
+    mutate(country = countrycode(country, origin = "iso3c", destination = "country.name"))
+
+  dist_by_country <- points_with_region %>% 
+    dplyr::select(Method, country, region, predicted_cluster, extreme_example, proto_example) %>%
+    group_by(Method, country) %>%
+    summarize(
+      p1 = length(which(predicted_cluster == "1")) / n()
+    , p2 = length(which(predicted_cluster == "2")) / n()
+    , p3 = length(which(predicted_cluster == "3")) / n()
+    ) %>% 
+    ungroup() %>% 
+    pivot_longer(-c(Method, country)) %>%
+    filter(!is.na(country))
+  
+  dist_by_country.rf  <- dist_by_country %>% filter(Method == "rf")
+  dist_by_country.gbm <- dist_by_country %>% filter(Method == "gbm")
+  
+  dist_by_country.rf %>% {
+      ggplot(., aes(value, country, fill = name)) +
+        geom_bar(stat = "identity", position = "stack") +
+      theme(axis.text.y = element_text(size = 10)) +
+      xlab("Proportion") + ylab("Country") +
+      scale_fill_brewer(palette = "Dark2", name = "Prediction")
+    }
+    
+  
+}
+
+
 
