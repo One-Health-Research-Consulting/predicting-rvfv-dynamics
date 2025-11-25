@@ -14,8 +14,16 @@ predict_model_rf <- function(fitted_model_tib, predict_data) {
 
   modd <- fitted_model_tib$full_fitted_workflow[[1]]
   
-  ## Add in irrelevant id cols
-  predict_data  %<>% mutate(block_id = NA, lon = NA, lat = NA)
+  ## Add in irrelevant id cols if missing
+  if ("block_id" %notin% names(predict_data)) {
+    predict_data  %<>% mutate(block_id = NA)
+  }
+  if ("lon" %notin% names(predict_data)) {
+    predict_data  %<>% mutate(lon = NA)
+  }
+  if ("lat" %notin% names(predict_data)) {
+    predict_data  %<>% mutate(lat = NA)
+  }
   
   quantile.t    <- fitted_model_tib$quantile
   quantile_name <- paste("Q", paste(quantile.t*100, "%", sep = ""), sep = "")
@@ -58,8 +66,16 @@ predict_model_gbm <- function(fitted_model_tib, predict_data) {
   
   modd <- fitted_model_tib$fitted_model[[1]]
   
-  ## Add in irrelevant id cols
-  predict_data  %<>% mutate(block_id = NA, lon = NA, lat = NA)
+  ## Add in irrelevant id cols if missing
+  if ("block_id" %notin% names(predict_data)) {
+    predict_data  %<>% mutate(block_id = NA)
+  }
+  if ("lon" %notin% names(predict_data)) {
+    predict_data  %<>% mutate(lon = NA)
+  }
+  if ("lat" %notin% names(predict_data)) {
+    predict_data  %<>% mutate(lat = NA)
+  }
   
   quantile.t    <- fitted_model_tib$quantile
   quantile_name <- paste("Q", paste(quantile.t*100, "%", sep = ""), sep = "")

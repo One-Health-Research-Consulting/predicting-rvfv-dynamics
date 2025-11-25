@@ -18,8 +18,6 @@
 
 ## 2) Examine the larger number of cdf clusters over space
 
-## 3) Compare prepared_predictions_map_lin_dist_rf to the other grouped option
-
 #### Setup  -----------------------------------------------------------------------
 
 suppressPackageStartupMessages(source("packages.R"))
@@ -75,7 +73,8 @@ parameter_targets <- tar_plan(
 , tar_target(squeezing_prior, c(0.25, 0.5))
   
   ## Model types and tuning parameters
-, tar_target(modeling_methods, c("rf", "gbm"))
+#, tar_target(modeling_methods, c("rf", "gbm"))
+, tar_target(modeling_methods, "rf")
 , tar_target(target_quantiles, seq(0.1, 0.9, by = 0.1))
 , tar_target(rf_tune_pars, data.frame(
     ## Number of trees for the Random Forest fit
@@ -418,9 +417,11 @@ analysis_targets <- tar_plan(
 ## Now that both are fit, join, calculate AOA, and make predictions for full fit
 ####
 
-  ## Join together the two fits
-, tar_target(fitted_models       , {bind_rows(fitted_model_rf, fitted_model_gbm)})
-, tar_target(fitted_models_for_VI, {bind_rows(fitted_model_rf_for_VI, fitted_model_gbm)})
+## Join together the two fits
+#, tar_target(fitted_models       , {bind_rows(fitted_model_rf, fitted_model_gbm)})
+#, tar_target(fitted_models_for_VI, {bind_rows(fitted_model_rf_for_VI, fitted_model_gbm)})
+ , tar_target(fitted_models       , fitted_model_rf)
+#, tar_target(fitted_models_for_VI, {bind_rows(fitted_model_rf_for_VI, fitted_model_gbm)})
 
 )
 
@@ -442,13 +443,13 @@ prediction_targets <- tar_plan(
   
   ## Generate cdfs and pdfs for all data points for all modeling methods
 , tar_target(built_cdf_pdf, build_cdf_pdf(
-    preds     = prepared_predictions_test
-  , debugging = FALSE
+    preds        = prepared_predictions_test
+  , debugging    = FALSE
   ), pattern = map(prepared_predictions_test))
 
   ## Estimates for just test data
 , tar_target(distributional_summaries_test, calculate_distributional_summaries(
-    dat          = model_data_updated %>% filter(data_type == "test")
+    dat          = model_data_updated %>% filter(data_type == "test", point_id %in% unique(built_cdf_pdf$point_id))
   , preds        = built_cdf_pdf
   , methods      = modeling_methods
   , known_cats   = FALSE
@@ -458,7 +459,7 @@ prediction_targets <- tar_plan(
 
   ## Estimates for all training and test data (all empirical data)
 , tar_target(distributional_summaries_all, calculate_distributional_summaries(
-    dat          = model_data_updated
+    dat          = model_data_updated %>% filter(point_id %in% unique(built_cdf_pdf$point_id))
   , preds        = built_cdf_pdf
   , methods      = modeling_methods
   , known_cats   = FALSE
@@ -469,8 +470,14 @@ prediction_targets <- tar_plan(
   ## For dynamic branching build small "chunks" of covariates that cover all of Africa
 , tar_target(xy_chunked
              , tibble(
-               chunk = Africa_covariate_set %>% 
-                mutate(chunk_up = floor(index / 50) + 1) %>% 
+               chunk = Africa_covariate_set %>%
+                 filter(Species == "Cattle") %>%
+                  mutate(
+                  chunk_up = floor(index / 250) + 1
+                  ## irrelevant because this is just an index column and it means nothing for
+                   ## out of sample predictions
+                , raw_id = 1
+                ) %>% 
                 split_tibble(., "chunk_up") %>% unname()
              )
   )
@@ -499,7 +506,7 @@ prediction_targets <- tar_plan(
   ## Make predictions for entire map, but do so a chunk at a time and only save the 
    ## summarized output for memory considerations
 , tar_target(prepared_predictions_map_rf, out_of_data_est_wrapper(
-    preds        = fitted_models %>% filter(Method == "rf")
+    preds        = fitted_model_rf
   , predict_data = xy_chunked
   , cdfmat       = cdfmat_rf
   , proto        = proto_rf
@@ -510,17 +517,8 @@ prediction_targets <- tar_plan(
   , error = "null"
   )
 
-, tar_target(prepared_predictions_map_lin_dist_rf, out_of_data_est_wrapper_lin_dist(
-    preds        = fitted_models %>% filter(Method == "rf")
-  , predict_data = xy_chunked
-  , Method       = "rf"
-  )
-  , pattern = map(xy_chunked)
-  , error   = "null"
-  )
-
 , tar_target(prepared_predictions_map_gbm, out_of_data_est_wrapper(
-    preds        = fitted_models %>% filter(Method == "gbm")
+    preds        = fitted_model_gbm
   , predict_data = xy_chunked
   , cdfmat       = cdfmat_gbm
   , proto        = proto_gbm

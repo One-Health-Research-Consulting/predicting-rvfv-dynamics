@@ -47,4 +47,5 @@ library(arrow)
 library(FNN)
 library(countrycode)
 library(dynamicTreeCut)
+library(scam)
 

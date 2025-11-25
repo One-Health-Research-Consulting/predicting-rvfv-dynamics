@@ -83,6 +83,10 @@ out_of_data_est_wrapper <- function(preds, predict_data, cdfmat, proto, seps, Me
           
           tcomp.f %<>% mutate(point_id = uni_id[i], Method = Method, .before = 1)
           
+          ## And also distance from linear
+          dist_from_lin_ord <- (tcdf$cdf - tcdf$Prediction) %>% max()
+          tcomp.f  %<>% mutate(dist_from_lin = dist_from_lin_ord)
+          
           if (p == 1) {
             tpred.f <- tcomp.f
           } else {
@@ -116,7 +120,7 @@ out_of_data_est_wrapper <- function(preds, predict_data, cdfmat, proto, seps, Me
       
   })
   
-  both_pred.out <- both_pred %>% do.call("rbind", .)
+  both_pred.out <- both_pred %>% do.call("rbind", .) %>% distinct()
   
   return(both_pred.out)
   
@@ -130,7 +134,7 @@ out_of_data_est_wrapper_lin_dist <- function(preds, predict_data, Method) {
     
     tp <- build_predictions_wrapper(
       fitted_model = preds[i, ]
-      , predict_data = predict_data$chunk[[1]]
+    , predict_data = predict_data$chunk[[1]]
     )
     
     if (i == 1) {
@@ -150,12 +154,15 @@ out_of_data_est_wrapper_lin_dist <- function(preds, predict_data, Method) {
     mutate(point_id = index)
   
   ## Then calculate the cdfs for all of these points
+  print("starting_cdfs 1")
   map_cdfs   <- build_cdf_pdf(preds = tibble(chunk = prepared_predictions %>% list())   , debugging = FALSE)
+  print("starting_cdfs 2")
   map_cdfs.s <- build_cdf_pdf(preds = tibble(chunk = prepared_predictions.s %>% list()) , debugging = FALSE)
   
   cdf_list <- list(separated = map_cdfs, summarized = map_cdfs.s)
   
   ## Cluster both species/study type cdfs and summary cdfs
+  print("starting comparison")
   both_pred <- purrr::pmap(list(cdf_list, names(cdf_list)), .f = function(these_cdfs, cdf_type) {
     
     uni_id     <- unique(these_cdfs$point_id)

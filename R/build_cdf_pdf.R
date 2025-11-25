@@ -42,10 +42,17 @@ build_cdf_pdf <- function(preds, debugging) {
     dplyr::select(Method, Quantile, Prediction) %>%
     mutate(Quantile = Quantile / 100, Quantile = qlogis(Quantile)) %>%
     rename(x = Prediction, y = Quantile) %>%
-    mutate(y = plogis(y))
+    mutate(y = plogis(y)) %>%
+    mutate(x = ifelse(is.infinite(x), min(x[!is.infinite(x)]), x))
   
   if (debugging) print(head(dat_to_fit))
 
+  ## First fit with gam, then check for monotonicity, then fall back to scam for the few
+   ## that are non-monotonic. scam is not ideal, because it doesn't plateau at 1 like a cdf
+   ## should, but is ok for the small number where monotonicity isn't achieved with gam.
+   ## Tried lots of things to get all the properties I want and cant figure it out, so going
+   ## with this
+  
   ## unconstrained fits: quantile (natural scale) ~ proportions (logit scale)
    ## k = 5 pretty reasonable for most patterns, but some where the same value is estimated across
    ## a few different quantiles k = 5 can be too much
@@ -53,25 +60,54 @@ build_cdf_pdf <- function(preds, debugging) {
   start_k <- 5
   while(no_fit) {
     try_fit <- try({
-      gam(y ~ s(x, k = start_k), family = betar(link = "logit")
-          , data = dat_to_fit %>% mutate(x = ifelse(is.infinite(x), min(x[!is.infinite(x)]), x))
-          )
+      gam(y ~ s(x, k = start_k), family = betar(link = "logit"), data = dat_to_fit)
     }, silent = T)
     while (class(try_fit)[1] == "try-error") {
       start_k <- start_k - 1
       try_fit <- try({
-        gam(y ~ s(x, k = start_k), family = betar(link = "logit")
-            , data = dat_to_fit %>% mutate(x = ifelse(is.infinite(x), min(x[!is.infinite(x)]), x))
-            )
+        gam(y ~ s(x, k = start_k), family = betar(link = "logit"), data = dat_to_fit)
       }, silent = T)
+      ## Fitting failure
+      if (start_k == 0) {no_fit <- FALSE; try_fit <- NA}
     }
     no_fit <- FALSE
   }
   
   unc <- try_fit
-
+  
   ## Make predictions for smooth quantiles across range of proportions on logit scale
+  if (!is.na(try_fit)[1]) {
   fv.u  <- predict(unc, data.frame(x = new_preds))
+  
+  if (any((fv.u - lag(fv.u, 1))[-1] < 0)) {need_scam <- TRUE} else {need_scam <- FALSE}
+  
+  ## fit with scam
+  if (need_scam) {
+    
+  dat_to_fit %<>% mutate(z = qlogis(pmin(pmax(y, 1e-6), 1-1e-6)))
+    
+  no_fit  <- TRUE
+  start_k <- 5
+  while(no_fit) {
+    try_fit <- try({
+      scam(z ~ s(x, k = start_k, bs = "mpi"), family = gaussian(), data = dat_to_fit)
+    }, silent = T)
+    while (class(try_fit)[1] == "try-error") {
+      start_k <- start_k - 1
+      try_fit <- try({
+        scam(z ~ s(x, k = start_k, bs = "mpi"), family = gaussian(), data = dat_to_fit)
+      }, silent = T)
+    if (start_k == 0) {no_fit <- FALSE; try_fit <- NA}
+    }
+    no_fit <- FALSE
+  }
+  
+  unc <- try_fit
+  
+  ## Make predictions for smooth quantiles across range of proportions on logit scale
+  fv.u  <- predict(unc, data.frame(x = new_preds)) %>% plogis() 
+    
+  }
   
   ## Get the cdf on natural, natural scale
   newDF <- data.frame(
@@ -86,6 +122,15 @@ build_cdf_pdf <- function(preds, debugging) {
   , pdf = cdf - lp
   , pdf = ifelse(is.na(pdf), cdf, pdf)
   ) %>% dplyr::select(-lp)
+  } else {
+  newDF <- data.frame(
+    Method      = unique(dat_to_fit$Method)
+  , point_id    = uni_point_id[i]
+  , Prediction  = NA
+  , cdf         = NA
+  , pdf         = NA
+  )[-1, ]  
+  }
   
   if (debugging) {
     print(q)
