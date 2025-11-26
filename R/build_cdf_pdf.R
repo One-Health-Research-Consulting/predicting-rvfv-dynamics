@@ -60,12 +60,12 @@ build_cdf_pdf <- function(preds, debugging) {
   start_k <- 5
   while(no_fit) {
     try_fit <- try({
-      gam(y ~ s(x, k = start_k), family = betar(link = "logit"), data = dat_to_fit)
+      scasm(y ~ s(x, bs = "sc", xt = "m+", k = start_k), family = betar(link = "logit"), data = dat_to_fit)
     }, silent = T)
     while (class(try_fit)[1] == "try-error") {
       start_k <- start_k - 1
       try_fit <- try({
-        gam(y ~ s(x, k = start_k), family = betar(link = "logit"), data = dat_to_fit)
+        scasm(y ~ s(x, bs = "sc", xt = "m+", k = start_k), family = betar(link = "logit"), data = dat_to_fit)
       }, silent = T)
       ## Fitting failure
       if (start_k == 0) {no_fit <- FALSE; try_fit <- NA}
@@ -77,37 +77,8 @@ build_cdf_pdf <- function(preds, debugging) {
   
   ## Make predictions for smooth quantiles across range of proportions on logit scale
   if (!is.na(try_fit)[1]) {
+    
   fv.u  <- predict(unc, data.frame(x = new_preds))
-  
-  if (any((fv.u - lag(fv.u, 1))[-1] < 0)) {need_scam <- TRUE} else {need_scam <- FALSE}
-  
-  ## fit with scam
-  if (need_scam) {
-    
-  dat_to_fit %<>% mutate(z = qlogis(pmin(pmax(y, 1e-6), 1-1e-6)))
-    
-  no_fit  <- TRUE
-  start_k <- 5
-  while(no_fit) {
-    try_fit <- try({
-      scam(z ~ s(x, k = start_k, bs = "mpi"), family = gaussian(), data = dat_to_fit)
-    }, silent = T)
-    while (class(try_fit)[1] == "try-error") {
-      start_k <- start_k - 1
-      try_fit <- try({
-        scam(z ~ s(x, k = start_k, bs = "mpi"), family = gaussian(), data = dat_to_fit)
-      }, silent = T)
-    if (start_k == 0) {no_fit <- FALSE; try_fit <- NA}
-    }
-    no_fit <- FALSE
-  }
-  
-  unc <- try_fit
-  
-  ## Make predictions for smooth quantiles across range of proportions on logit scale
-  fv.u  <- predict(unc, data.frame(x = new_preds)) %>% plogis() 
-    
-  }
   
   ## Get the cdf on natural, natural scale
   newDF <- data.frame(

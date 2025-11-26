@@ -14,7 +14,7 @@
 
 ## 1) For simulation data and model dev see commit prior to October 7, code has 
  ## diverged from that simulated data structure.
-  ## *Should have a simulation branch -- TO DO
+  ## *Should have a simulation branch*
 
 ## 2) Examine the larger number of cdf clusters over space
 
