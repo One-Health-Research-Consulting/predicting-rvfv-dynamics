@@ -24,4 +24,3 @@ build_predictions_wrapper <- function(fitted_model, predict_data) {
   }
    
 }
-

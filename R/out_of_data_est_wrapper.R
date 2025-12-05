@@ -13,7 +13,7 @@
 #' @author Morgan Kain
 #' @export
 
-out_of_data_est_wrapper <- function(preds, predict_data, cdfmat, proto, seps, Method) {
+out_of_data_est_wrapper <- function(preds, pred_clusts, predict_data, cdfmat, proto, seps, Method) {
   
   ## First build the predictions
   for (i in 1:nrow(preds)) {
@@ -43,18 +43,33 @@ out_of_data_est_wrapper <- function(preds, predict_data, cdfmat, proto, seps, Me
   map_cdfs   <- build_cdf_pdf(preds = tibble(chunk = prepared_predictions %>% list())   , debugging = FALSE)
   map_cdfs.s <- build_cdf_pdf(preds = tibble(chunk = prepared_predictions.s %>% list()) , debugging = FALSE)
   
-  cdf_list <- list(separated = map_cdfs, summarized = map_cdfs.s)
+  cdf_list <- bind_rows(map_cdfs, map_cdfs.s) %>% 
+    mutate(cdf_type = c("separated", "summarized"))
   
   ## Cluster both species/study type cdfs and summary cdfs
-  both_pred <- purrr::pmap(list(cdf_list, names(cdf_list)), .f = function(these_cdfs, cdf_type) {
+  both_pred <- purrr::pmap(cdf_list, .f = function(cdfs, uncertainty, cdf_type) {
     
-    uni_id     <- unique(these_cdfs$point_id)
+    uni_id     <- unique(cdfs$point_id)
     join_on    <- ifelse(cdf_type == "separated", "point_id", "index")
     p          <- 1
     
     for (i in seq_along(uni_id)) {
         
-        tcdf       <- these_cdfs %>% filter(point_id == uni_id[i])
+        tcdf       <- cdfs %>% filter(point_id == uni_id[i])
+        
+        ## Compare this cdf to all of the cdfs of the data
+        all_cumu_dist <- apply(cdfmat, 1, FUN = function(x) sum(x - tcdf$cdf))
+        all_cumu_dist <- tibble(
+          point_id  = uni_id[i]
+        , id        = pred_clusts$point_id
+        , dat_clust = pred_clusts$predicted_cluster
+        , dist      = all_cumu_dist 
+        ) %>% group_by(point_id, dat_clust) %>%
+          summarize(
+            lwrn = quantile(dist, 0.200)
+          , mid  = quantile(dist, 0.500)
+          , uprn = quantile(dist, 0.800)
+          )
 
         ## Then compare the distances between these cdfs and the established 
          ## clustered cdfs from the fitted data set
@@ -84,13 +99,19 @@ out_of_data_est_wrapper <- function(preds, predict_data, cdfmat, proto, seps, Me
           tcomp.f %<>% mutate(point_id = uni_id[i], Method = Method, .before = 1)
           
           ## And also distance from linear
-          dist_from_lin_ord <- (tcdf$cdf - tcdf$Prediction) %>% max()
-          tcomp.f  %<>% mutate(dist_from_lin = dist_from_lin_ord)
+          dist_from_lin_ord_mean <- (tcdf$cdf - tcdf$Prediction) %>% mean()
+          dist_from_lin_ord_max  <- (tcdf$cdf - tcdf$Prediction) %>% max()
+          tcomp.f  %<>% mutate(
+            dist_from_lin_mean = dist_from_lin_ord_mean
+          , dist_from_lin_max  = dist_from_lin_ord_max
+            )
           
           if (p == 1) {
-            tpred.f <- tcomp.f
+            tpred.f         <- tcomp.f
+            all_cumu_dist.f <- all_cumu_dist
           } else {
-            tpred.f <- rbind(tpred.f, tcomp.f)
+            tpred.f         <- rbind(tpred.f, tcomp.f)
+            all_cumu_dist.f <- rbind(all_cumu_dist.f, all_cumu_dist)
           }
         
           p <- p + 1
@@ -114,87 +135,21 @@ out_of_data_est_wrapper <- function(preds, predict_data, cdfmat, proto, seps, Me
         mutate(
           est_type = cdf_type
         , join_on  = join_on
-        , .before = 1)
+        , .before = 1) %>% 
+        left_join(., uncertainty)
       
-      return(dist_pred_summaries)
+      return(
+        tibble(
+          dist_pred_summaries = dist_pred_summaries %>% list()
+        , all_cdf_dists       = all_cumu_dist.f %>% list()
+          )
+      )
       
   })
   
   both_pred.out <- both_pred %>% do.call("rbind", .) %>% distinct()
   
-  return(both_pred.out)
-  
-}
-
-## Alternative to the above but using the distance from linear instead of the cdf dendogram clustering
-out_of_data_est_wrapper_lin_dist <- function(preds, predict_data, Method) {
-  
-  ## First build the predictions
-  for (i in 1:nrow(preds)) {
-    
-    tp <- build_predictions_wrapper(
-      fitted_model = preds[i, ]
-    , predict_data = predict_data$chunk[[1]]
-    )
-    
-    if (i == 1) {
-      prepared_predictions <- tp
-    } else {
-      prepared_predictions <- rbind(prepared_predictions, tp)
-    }
-    
-  }
-  
-  ## Will retain the per-species and per-study type estimates as well, but also compute the
-  ## average across these two covariates that are not available in the full-Africa data
-  prepared_predictions.s <- prepared_predictions %>% 
-    group_by(across(-c(Species, Outbreak_Numeric, point_id, Prediction))) %>%
-    summarize(Prediction = mean(Prediction)) %>%
-    ungroup() %>%
-    mutate(point_id = index)
-  
-  ## Then calculate the cdfs for all of these points
-  print("starting_cdfs 1")
-  map_cdfs   <- build_cdf_pdf(preds = tibble(chunk = prepared_predictions %>% list())   , debugging = FALSE)
-  print("starting_cdfs 2")
-  map_cdfs.s <- build_cdf_pdf(preds = tibble(chunk = prepared_predictions.s %>% list()) , debugging = FALSE)
-  
-  cdf_list <- list(separated = map_cdfs, summarized = map_cdfs.s)
-  
-  ## Cluster both species/study type cdfs and summary cdfs
-  print("starting comparison")
-  both_pred <- purrr::pmap(list(cdf_list, names(cdf_list)), .f = function(these_cdfs, cdf_type) {
-    
-    uni_id     <- unique(these_cdfs$point_id)
-    p          <- 1
-    
-    for (i in seq_along(uni_id)) {
-      
-      tcdf              <- these_cdfs %>% filter(point_id == uni_id[i])
-      dist_from_lin_ord <- (tcdf$cdf - tcdf$Prediction) %>% max()
-      tcomp.f           <- tibble(
-          Method        = Method
-        , point_id      = unique(tcdf$point_id)
-        , dist_from_lin = dist_from_lin_ord
-      )
-      
-      if (p == 1) {
-        tpred.f <- tcomp.f
-      } else {
-        tpred.f <- rbind(tpred.f, tcomp.f)
-      }
-      
-      p <- p + 1
-      
-    }
-    
-    return(tpred.f)
-    
-  })
-  
-  both_pred.out <- both_pred %>% do.call("rbind", .)
-  
-  return(both_pred.out)
+  return(both_pred.out %>% mutate(est_type = c("separated", "summarized"), .before = 1))
   
 }
 
@@ -215,7 +170,9 @@ wasserstein_l2 <- function(f1, f2, dx) {
 
 join_data_to_predictions_map <- function(pred_map, cov_set) {
   
-  pred_map %>% split_tibble(., "join_on") %>% 
+  summ.map <- pred_map$dist_pred_summaries %>% 
+    do.call("rbind", .) %>%
+    split_tibble(., "join_on") %>% 
     lapply(., FUN = function(x) {
       join_col <- unique(x$join_on)
       if (join_col == "index") {
@@ -229,9 +186,33 @@ join_data_to_predictions_map <- function(pred_map, cov_set) {
     }) %>% do.call("rbind", .) %>%
     group_by(Method) %>%
     ## scale the distance of each predicted cdf to the empirical data cdfs to get
-     ## a relative weighting of sorts for a type of "confidence" in the estimated cluster
-     ## assignments for each of the new data points
-    mutate(sing_dist = sing_dist/max(sing_dist))
+    ## a relative weighting of sorts for a type of "confidence" in the estimated cluster
+    ## assignments for each of the new data points
+    mutate(sing_dist = sing_dist/max(sing_dist)) %>%
+    ungroup()
+  
+  all.map <- pred_map %>% 
+    filter(est_type == "separated") %>%
+    pull(all_cdf_dists) %>%
+    do.call("rbind", .) %>%
+    dplyr::select(-c(lwrn, uprn)) %>%
+    mutate(
+      mid = abs(mid)
+      , mid = min(mid) / mid
+      , clust = dat_clust[which(mid == 1)]
+    ) %>% filter(dat_clust != clust) %>% 
+    mutate(rel_dist_to_second = 1 - mid[which(mid == max(mid))]) %>% 
+    dplyr::select(-dat_clust, -mid) %>%
+    distinct() %>%
+    ungroup() %>%
+    left_join(., cov_set)
+  
+  return(
+    list(
+      pred_map            = summ.map
+    , pred_map_clust_dist = all.map
+    )
+  )
   
 }
 

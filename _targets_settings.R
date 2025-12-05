@@ -14,6 +14,8 @@ tar_option_set(
 , memory = "transient"
   # Clean up memory before building next target
 , garbage_collection = TRUE 
+, storage = "worker"
+, retrieval = "worker"
 )
 
 # Set up a process controller if multiple cores are requested

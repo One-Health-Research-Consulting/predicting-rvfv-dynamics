@@ -19,11 +19,16 @@ calculate_distributional_summaries <- function(
   , clust_number
     ) {
   
-  preds %<>% filter(point_id %in% dat$point_id)
+  preds.cdf   <- preds %>% dplyr::select(cdfs) %>% unnest(cols = "cdfs")
+  preds.uncer <- preds %>% dplyr::select(uncertainty) %>% unnest(cols = "uncertainty")
+  
+  preds.cdf %<>% filter(point_id %in% dat$point_id)
+  
+  dat %<>% filter(point_id %in% unique(preds.cdf$point_id))
   
   for (k in seq_along(methods)) {
   
-  cdf_matrix <- preds %>% 
+  cdf_matrix <- preds.cdf %>% 
     filter(Method == methods[k]) %>% 
     dplyr::select(point_id, Prediction, cdf) %>%
     arrange(point_id) %>%
@@ -35,7 +40,7 @@ calculate_distributional_summaries <- function(
   
   ## Assuming equidistant grid for all cdfs and all same values for cdfs
   n_samples <- nrow(cdf_matrix)
-  dx        <- preds$Prediction[2] - preds$Prediction[1]
+  dx        <- preds.cdf$Prediction[2] - preds.cdf$Prediction[1]
   
   if (known_cats) {
     true_labels <- dat %>% mutate(class = ifelse(has_rift == 0, "None", ifelse(epi == 1, "Epi", "End"))) 
@@ -77,14 +82,17 @@ calculate_distributional_summaries <- function(
   ## Second option is to determine how far from linear each cdf is and then sort them
    ## The theory here being that the closer to linear the more endemic, then a transition
    ## through epidemic to unsuitable 
-  dist_from_lin_ord <- apply(cdf_matrix, 1, FUN = function(x) {
-    (x - seq(0.000, 0.999, by = 0.001)) %>% max()
+  dist_from_lin_ord_mean <- apply(cdf_matrix, 1, FUN = function(x) {
+    (x - seq(0.000, 0.999, by = 0.001)) %>% mean()
   }) 
+  dist_from_lin_ord_max <- apply(cdf_matrix, 1, FUN = function(x) {
+    (x - seq(0.000, 0.999, by = 0.001)) %>% max()
+  })
   dist_from_lin_ord <- tibble(
-    point_id      = these_point_ids
-  , dist_from_lin = dist_from_lin_ord
-  ) %>% arrange(dist_from_lin) %>%
-    mutate(cdf_order = seq(n()))
+    point_id           = these_point_ids
+  , dist_from_lin_mean = dist_from_lin_ord_mean
+  , dist_from_lin_max  = dist_from_lin_ord_max
+  )
 
   ## Some exploration of the grouped cdfs
   
@@ -106,7 +114,7 @@ calculate_distributional_summaries <- function(
     dplyr::select(-id) %>% 
     left_join(., true_labels %>% dplyr::select(point_id, class))
   
-  preds.pred <- preds %>% 
+  preds.pred <- preds.cdf %>% 
     filter(Method == methods[k]) %>%
     dplyr::select(-pdf) %>%
     left_join(., clusters.sep) %>% 
@@ -118,6 +126,7 @@ calculate_distributional_summaries <- function(
   estimated_cluster <- preds.pred %>% 
     group_by(Method, point_id) %>% 
     dplyr::slice(1) %>%
+    left_join(., preds.uncer) %>%
     left_join(., dat)
   
   ## Create confusion matrix

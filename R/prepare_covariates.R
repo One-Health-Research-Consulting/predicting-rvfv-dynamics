@@ -42,7 +42,7 @@ prepare_covariates <- function(source_names, africa_rast) {
   ## Second, scale continuous covariates
   fact_cols <- names(tf)[grep("factor|character", sapply(tf, class))]
   
-  tf %<>% mutate(across(!c(x, y, all_of(fact_cols)), sfunc))
+ # tf %<>% mutate(across(!c(x, y, all_of(fact_cols)), sfunc))
   
   ## Third, convert character columns to factors
   tf %<>% mutate(across(where(is.character), as.factor))

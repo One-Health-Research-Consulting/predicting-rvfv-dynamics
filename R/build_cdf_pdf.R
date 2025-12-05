@@ -78,7 +78,9 @@ build_cdf_pdf <- function(preds, debugging) {
   ## Make predictions for smooth quantiles across range of proportions on logit scale
   if (!is.na(try_fit)[1]) {
     
-  fv.u  <- predict(unc, data.frame(x = new_preds))
+  fv.all  <- predict(unc, data.frame(x = new_preds), se.fit = TRUE)
+  fv.u    <- fv.all$fit
+  fv.e    <- sqrt(mean(fv.all$se.fit^2))
   
   ## Get the cdf on natural, natural scale
   newDF <- data.frame(
@@ -93,6 +95,12 @@ build_cdf_pdf <- function(preds, debugging) {
   , pdf = cdf - lp
   , pdf = ifelse(is.na(pdf), cdf, pdf)
   ) %>% dplyr::select(-lp)
+  
+  uncer.t <- data.frame(
+    point_id    = uni_point_id[i]
+  , uncertainty = fv.e
+  )
+  
   } else {
   newDF <- data.frame(
     Method      = unique(dat_to_fit$Method)
@@ -100,7 +108,11 @@ build_cdf_pdf <- function(preds, debugging) {
   , Prediction  = NA
   , cdf         = NA
   , pdf         = NA
-  )[-1, ]  
+  )[-1, ] 
+  uncer.t <- data.frame(
+    point_id    = uni_point_id[i]
+  , uncertainty = NA
+  )
   }
   
   if (debugging) {
@@ -110,8 +122,10 @@ build_cdf_pdf <- function(preds, debugging) {
   
   if (q == 1) {
     newDF.f <- newDF
+    uncer.f <- uncer.t
   } else {
     newDF.f <- rbind(newDF.f, newDF)
+    uncer.f <- rbind(uncer.f, uncer.t)
   }
   
   q <- q + 1
@@ -119,6 +133,11 @@ build_cdf_pdf <- function(preds, debugging) {
     }
   }
   
-  return(newDF.f)
+  return(
+    tibble(
+      cdfs        = newDF.f %>% list()
+    , uncertainty = uncer.f %>% list()
+    )
+  )
   
 }
