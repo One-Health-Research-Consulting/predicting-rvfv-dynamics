@@ -38,7 +38,8 @@ clean_data <- function(raw_data, squeeze_prior, africa_regions) {
         , "Camel, Goat, Sheep", "Camel, Cattle, Donkey, Goat, Sheep"  ## 2
         , "Cattle, Donkey, Goat, Horse Sheep", "Cattle, Goat"  ## 2
         , "Camel, Cattle, Goat, Sheep"  ## 1
-        , "Horse", "Donkey", "Dog", "Rodent"  ## 4
+        , "Horse", "Donkey", "Dog", "Rodent", "Rat"  ## 5
+        , "Pig"  ## 1
         , "Bovine", "Ovine", "Caprine"  ## 3
         )
       , to   = c(
@@ -50,7 +51,8 @@ clean_data <- function(raw_data, squeeze_prior, africa_regions) {
         , "Livestock Mix", "Livestock Mix"  ## 2
         , "Livestock Mix", "Livestock Mix"  ## 2
         , "Livestock Mix"  ## 1
-        , "Equine", "Equine", "Urban Misc", "Urban Misc"  ## 4
+        , "Equine", "Equine", "Urban Misc", "Urban Misc", "Urban Misc"  ## 5
+        , "Urban Misc" ## 1
         , "Cattle", "Sheep", "Goat"  ## 3
         )
       )

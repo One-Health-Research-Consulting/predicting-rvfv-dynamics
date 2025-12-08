@@ -5,27 +5,14 @@
 
 #' @param this_quantile Quantile for this fit
 #' @param rf_tune_pars tuning parameters for random forest
-#' @param gbm_tune_pars tuning parameters for gbm
 #' @param model_def model definition as a recipe
 #' @return Tibble of search grid and other needs for model tuning
 #' @author Morgan Kain
 #' @export
 
-prepare_for_tuning <- function(this_quantile, rf_tune_pars, gbm_tune_pars, model_def) {
+prepare_for_tuning <- function(this_quantile, rf_tune_pars, model_def) {
   
-  #### Define alternative models --------------------------------------------------
-  ## gbm
-  gbm_spec <- boost_tree(
-    trees          = tune()
-  , tree_depth     = tune()
-  , learn_rate     = tune()
-  , min_n          = tune()
-  , loss_reduction = tune()
-  , mtry           = tune()
-  ) %>%
-    set_engine("lightgbm", objective = "quantile", alpha = this_quantile, bagging_freq = 1) %>% 
-    set_mode("regression")
-  
+  #### Set up model---- -----------------------------------------------------------
   ## random forest
   rf_spec <- rand_forest(
     trees = tune()
@@ -53,12 +40,7 @@ prepare_for_tuning <- function(this_quantile, rf_tune_pars, gbm_tune_pars, model
   ) %>% 
     set_mode("regression")
   
-  #### Build a "workflow" -----------------------------------------------------------
-  gbm_wf <- workflow() %>%
-    add_recipe(model_def) %>%
-    add_model(gbm_spec) %>% 
-    add_case_weights(weights)
-  
+  #### Build a "workflow" ---------------------------------------------------------
   rf_wf  <- workflow() %>%
     add_recipe(model_def) %>%
     add_model(rf_spec) %>% 
@@ -74,26 +56,13 @@ prepare_for_tuning <- function(this_quantile, rf_tune_pars, gbm_tune_pars, model
   
   rf_grid <- filter_grid(rf_grid, "rf")
   
-  gbm_grid <- with(gbm_tune_pars,
-                   grid_max_entropy(
-                       trees(range = c(tree_min, tree_max))
-                     , tree_depth(range = c(tree_dep_min, tree_dep_max))
-                     , learn_rate(range = c(learn_rate_min, learn_rate_max), trans = NULL)
-                     , min_n(range = c(minn_min, minn_max))
-                     , loss_reduction(range = c(loss_red_min, loss_red_max), trans = NULL)
-                     , mtry(range = c(mtry_min, mtry_max))
-                     , sample_prop(range = c(samp_min, samp_max))
-                     , size = size))
-  
-  gbm_grid <- filter_grid(gbm_grid, "gbm")
-  
   return(
     tibble(
-      Method     = c("rf", "gbm")
+      Method     = "rf"
     , quantile   = this_quantile
-    , model_spec = list(rf_spec, gbm_spec)
-    , workflow   = list(rf_wf, gbm_wf)
-    , tune_grid  = list(rf_grid, gbm_grid)
+    , model_spec = rf_spec %>% list()
+    , workflow   = rf_wf   %>% list()
+    , tune_grid  = rf_grid %>% list()
     )
   )
 

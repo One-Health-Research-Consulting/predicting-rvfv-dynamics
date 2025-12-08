@@ -10,13 +10,15 @@
  ## after more work it may make more sense to only continue with one strategy or the
  ## other.
 
-## To Do --------------------------------------------------------------------------
+## Notes / Previous Commits / Possible ToDos --------------------------------------
 
 ## 1) For simulation data and model dev see commit prior to October 7, code has 
  ## diverged from that simulated data structure.
-  ## *Should have a simulation branch*
+  ## *Should probably have a simulation branch*
 
-## 2) Examine the larger number of cdf clusters over space
+## 2) For multi-method fits see commit prior to Dec 8. Not hard to recover this code
+ ## if we want to go back to multiple methods.
+  ## *Should probably have a branch*
 
 #### Setup  -----------------------------------------------------------------------
 
@@ -75,7 +77,6 @@ parameter_targets <- tar_plan(
 , tar_target(squeezing_prior, c(0.25, 0.5))
   
   ## Model types and tuning parameters
-#, tar_target(modeling_methods, c("rf", "gbm"))
 , tar_target(modeling_methods, "rf")
 , tar_target(target_quantiles, seq(0.1, 0.9, by = 0.1))
 , tar_target(rf_tune_pars, data.frame(
@@ -83,44 +84,18 @@ parameter_targets <- tar_plan(
     ## More trees = [theoretically] better fit, longer runtime
     tree_min         = 1000  
   , tree_max         = 3000
-  ## Number of random variables to use to split the tree
-  ## features to sample at each split -- Higher = more flexible
+    ## Number of random variables to use to split the tree
+    ## features to sample at each split -- Higher = more flexible
   , mtry_min         = 4    
   , mtry_max         = 18
-  ## Min number of obs per leaf -- Higher = more smoothing
+    ## Min number of obs per leaf -- Higher = more smoothing
   , minn_min         = 10   ## Minimum number of points in a node for the node to split
   , minn_max         = 150
-  ## sample proportion (see ?sample_prop) maybe roughly between 0.5 and 0.9
+    ## sample proportion (see ?sample_prop) maybe roughly between 0.5 and 0.9
   , samp_min         = 0.5
   , samp_max         = 0.9
-  ## Actual number of hyperparameter sets
+    ## Actual number of hyperparameter sets
   , size             = 150))
-
-, tar_target(gbm_tune_pars, data.frame(
-    tree_min       = 1000
-  , tree_max       = 3500
-  ## Max depth of individual trees -- Deeper = more complex interactions
-  , tree_dep_min   = 3
-  , tree_dep_max   = 10
-  ## Step size for boosting updates -- Small = slow learning, stable
-  ## max learn rate maybe somewhere around 0.1
-  , learn_rate_min = 0.01
-  , learn_rate_max = 0.08
-  ## min_n maybe around 50
-  , minn_min       = 50
-  , minn_max       = 200
-  ## Min gain required to make split -- Controls tree growth
-  ## loss reduction maybe somewhere between 0.5 and 5
-  , loss_red_min   = 0.5
-  , loss_red_max   = 5
-  ## mtry roughly 1/3 of n_predictors to n_predictors
-  , mtry_min       = 6
-  , mtry_max       = 18
-  ## sample proportion (see ?sample_prop) maybe roughly between 0.5 and 0.9
-  , samp_min       = 0.5
-  , samp_max       = 0.9
-  ## Actual number of hyperparameter sets
-  , size           = 150))
 
   ## Establish which set of parameters to use
 , tar_target(path_to_cov_info, if(fitting_debug){"data/covs_to_keep_debug.csv"}else{"data/covs_to_keep_all.csv"})
@@ -193,7 +168,7 @@ analysis_prep_targets <- tar_plan(
   ## Build full Africa covaraite set for prediction
 , tar_target(Africa_covariate_set, build_full_prediction_set(
     dat          = prepared_covariates
-  , species      = c("Cattle", "Goat", "Sheep", "Domestic Mix", "Ruminants")
+  , species      = c("Cattle", "Livestock Mix", "Urban Misc", "Ruminants")
   , outbreak     = c("Near", "Between") 
   , covs_to_keep = path_to_cov_info
   , fitted_data  = splitted_data$outer_train))
@@ -249,7 +224,6 @@ analysis_prep_targets <- tar_plan(
 , tar_target(prepared_tuning, prepare_for_tuning(
     this_quantile = target_quantiles
   , rf_tune_pars  = rf_tune_pars
-  , gbm_tune_pars = gbm_tune_pars
   , model_def     = model_recipe
   ), pattern = map(target_quantiles))
 
@@ -261,7 +235,6 @@ analysis_prep_targets <- tar_plan(
    ## the appropriate pinball loss for all hyperparaters across all CV folds.
 , tar_target(prepped_folds       , folded_data$rset)
 , tar_target(prepped_workflow_rf , (prepared_tuning %>% filter(Method == "rf")))
-, tar_target(prepped_workflow_gbm, (prepared_tuning %>% filter(Method == "gbm")))
 
   ## For pipeline debugging
 , tar_target(prepped_workflow_rf_DEBUG, build_prepped_workflow_rf_DEBUG(pw = prepped_workflow_rf))
@@ -273,7 +246,7 @@ analysis_prep_targets <- tar_plan(
 analysis_targets <- tar_plan(
 
 ####
-## All steps in order for RF
+## All modeling steps in order
 ####
   
   ## First stage of tuning: coarse grid RF
@@ -338,61 +311,9 @@ analysis_targets <- tar_plan(
     bind_cols(rf_wf_for_vi, fit)
     }, pattern = map(rf_wf_for_vi))
 
-####
-## All steps in order for GBM
-####
-
-  ## Coarse grid
-, tar_target(tuned_model_gbm, 
-    custom_alt_tune_grid(
-      tuning.t    = prepped_workflow_gbm
-    , folds.t     = prepped_folds)
-    , pattern = cross(prepped_workflow_gbm, prepped_folds)
-    , error   = "null") 
-
-  ## Build fine grid
-, tar_target(second_grid_gbm, build_fine_grid(
-    coarse_tune = tuned_model_gbm
-  , grid_size   = 100
-  , model       = "gbm"))
-
-  ## Update workflow for the new grid
-, tar_target(prepped_workflow_gbm_fine, {
-    new_grid <- tibble(
-      quantile = unique(second_grid_gbm$quantile)
-    , tune_grid = (second_grid_gbm %>% split_tibble(., "quantile")))
-    prepared_tuning %>% filter(Method == "gbm") %>% 
-      dplyr::select(-tune_grid) %>%
-      left_join(., new_grid)})
-
-  ## Tuning for fine grid
-, tar_target(tuned_model_gbm_fine, 
-    custom_alt_tune_grid(
-      tuning.t    = prepped_workflow_gbm_fine
-    , folds.t     = prepped_folds)
-    , pattern = cross(prepped_workflow_gbm_fine, prepped_folds)
-    , error   = "null")
-
-  ## Identify the best set of hyperparameters
-, tar_target(selected_best_gbm, prepped_workflow_gbm_fine %>% left_join(., select_best(tuned_model_gbm_fine)))
-
-  ## Fit with the best set of hyper parameters
-, tar_target(fitted_model_gbm, {
-    fit <- fit_model_gbm(
-      best_set.t = selected_best_gbm
-    , train_data = splitted_data$outer_train)
-    bind_cols(selected_best_gbm, fit)
-    }, pattern = map(selected_best_gbm))
-
-####
-## Now that both are fit, join, calculate AOA, and make predictions for full fit
-####
-
-## Join together the two fits
-#, tar_target(fitted_models       , {bind_rows(fitted_model_rf, fitted_model_gbm)})
-#, tar_target(fitted_models_for_VI, {bind_rows(fitted_model_rf_for_VI, fitted_model_gbm)})
+## Join together fits if multiple method or rename if one method
  , tar_target(fitted_models       , fitted_model_rf)
-#, tar_target(fitted_models_for_VI, {bind_rows(fitted_model_rf_for_VI, fitted_model_gbm)})
+ , tar_target(fitted_models_for_VI, fitted_model_rf_for_VI)
 
 )
 
@@ -443,16 +364,10 @@ prediction_targets <- tar_plan(
 , tar_target(seps_rf          , distributional_summaries_rf$seps[[1]])
 , tar_target(clusters_rf      , distributional_summaries_rf$clusters[[1]])
 , tar_target(dist_from_lin_rf , distributional_summaries_rf$dist_from_lin[[1]])
-, tar_target(distributional_summaries_gbm, distributional_summaries_all %>% filter(Method == "gbm"))
-, tar_target(cdfmat_gbm       , distributional_summaries_gbm$cdfmat[[1]])
-, tar_target(proto_gbm        , distributional_summaries_gbm$proto[[1]])
-, tar_target(seps_gbm         , distributional_summaries_gbm$seps[[1]])
-, tar_target(clusters_gbm     , distributional_summaries_gbm$clusters[[1]])
-, tar_target(dist_from_lin_gbm, distributional_summaries_gbm$dist_from_lin[[1]])
 
   ## Estimated groupings for the empirical data, summarized in a few ways
 , tar_target(distribution_exploration, explore_estimated_distributions(
-    dist_sum = rbind(clusters_rf, clusters_gbm)
+    dist_sum = clusters_rf
   , raw_dat  = (partially_cleaned_data %>% filter(dataset == "seroprevalence_data") %>% pull(cleaned_data))[[1]]))
 
   ## Make predictions for entire map, but do so a chunk at a time and only save the 
@@ -468,20 +383,8 @@ prediction_targets <- tar_plan(
   , pattern = map(xy_chunked)
   , error = "null")
 
-, tar_target(prepared_predictions_map_gbm, out_of_data_est_wrapper(
-    preds        = fitted_model_gbm
-  , predict_data = xy_chunked
-  , cdfmat       = cdfmat_gbm
-  , proto        = proto_gbm
-  , seps         = seps_gbm
-  , Method       = "gbm")
-  , pattern = map(xy_chunked)
-  , error = "null")
-
-  ## And then join together
-, tar_target(prepared_predictions_map,
-  # rbind(prepared_predictions_map_rf, prepared_predictions_map_gbm)
-    prepared_predictions_map_rf)
+  ## Join together multiple methods if being used or rename
+, tar_target(prepared_predictions_map, prepared_predictions_map_rf)
 
   ## adding coordinates for plotting
 , tar_target(predictions_map, join_data_to_predictions_map(
@@ -496,6 +399,7 @@ diagnosis_targets <- tar_plan(
   
   ## Calculate area of applicability
   tar_target(aoa_envelope, {
+    ## If multiple methods check aoa for both / same code works for one method only
     apply(modeling_methods %>% matrix(), 1, FUN = function(x) {
       compute_aoa(
         model_fit           = (fitted_models_for_VI %>% filter(Method == x, quantile == 0.5) %>% pull(fitted_model))[[1]] 
