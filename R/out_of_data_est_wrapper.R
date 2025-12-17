@@ -43,8 +43,7 @@ out_of_data_est_wrapper <- function(preds, pred_clusts, predict_data, cdfmat, pr
   map_cdfs   <- build_cdf_pdf(preds = tibble(chunk = prepared_predictions %>% list())   , debugging = FALSE)
   map_cdfs.s <- build_cdf_pdf(preds = tibble(chunk = prepared_predictions.s %>% list()) , debugging = FALSE)
   
-  cdf_list <- bind_rows(map_cdfs, map_cdfs.s) %>% 
-    mutate(cdf_type = c("separated", "summarized"))
+  cdf_list <- bind_rows(map_cdfs, map_cdfs.s) %>% mutate(cdf_type = c("separated", "summarized"))
   
   ## Cluster both species/study type cdfs and summary cdfs
   both_pred <- purrr::pmap(cdf_list, .f = function(cdfs, uncertainty, cdf_type) {
@@ -101,10 +100,15 @@ out_of_data_est_wrapper <- function(preds, pred_clusts, predict_data, cdfmat, pr
           ## And also distance from linear
           dist_from_lin_ord_mean <- (tcdf$cdf - tcdf$Prediction) %>% mean()
           dist_from_lin_ord_max  <- (tcdf$cdf - tcdf$Prediction) %>% max()
+          cdf_median             <- seq(0.000, 0.999, by = 0.001)[which(tcdf$cdf >= 0.5)[1]]
+          cdf_lwr                <- tcdf$cdf[101]
+          cdf_moments            <- get_cdf_moments(seq(0.000, 0.999, by = 0.001), tcdf$cdf)
           tcomp.f  %<>% mutate(
             dist_from_lin_mean = dist_from_lin_ord_mean
           , dist_from_lin_max  = dist_from_lin_ord_max
-            )
+          , cdf_median         = cdf_median
+          , cdf_lwr            = cdf_lwr
+            ) %>% bind_cols(., cdf_moments)
           
           if (p == 1) {
             tpred.f         <- tcomp.f

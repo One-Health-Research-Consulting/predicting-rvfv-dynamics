@@ -15,8 +15,7 @@
 #' @export
 
 calculate_distributional_summaries <- function(
-    dat, preds, methods, known_cats, num_out
-  , clust_number
+    dat, preds, methods, known_cats, num_out, clust_number
     ) {
   
   preds.cdf   <- preds %>% dplyr::select(cdfs) %>% unnest(cols = "cdfs")
@@ -88,11 +87,22 @@ calculate_distributional_summaries <- function(
   dist_from_lin_ord_max <- apply(cdf_matrix, 1, FUN = function(x) {
     (x - seq(0.000, 0.999, by = 0.001)) %>% max()
   })
+  cdf_median  <- apply(cdf_matrix, 1, FUN = function(x) {
+    seq(0.000, 0.999, by = 0.001)[which(x >= 0.5)[1]]
+  })
+  cdf_lwr  <- apply(cdf_matrix, 1, FUN = function(x) {
+    x[101]
+  })
+  cdf_moments <- apply(cdf_matrix, 1, FUN = function(x) {
+    get_cdf_moments(seq(0.000, 0.999, by = 0.001), x)
+  }) %>% do.call("rbind", .)
   dist_from_lin_ord <- tibble(
     point_id           = these_point_ids
   , dist_from_lin_mean = dist_from_lin_ord_mean
   , dist_from_lin_max  = dist_from_lin_ord_max
-  )
+  , cdf_median         = cdf_median
+  , cdf_lwr            = cdf_lwr
+  ) %>% bind_cols(., cdf_moments)
 
   ## Some exploration of the grouped cdfs
   
@@ -287,7 +297,28 @@ get_prototypes         <- function(distance_matrix, cluster_labels) {
   }
   prototype_info
 }
-
+get_cdf_moments        <- function(q, Fq) {
+  stopifnot(length(q) == length(Fq))
+  o <- order(q)
+  q  <- q[o]
+  Fq <- Fq[o]
+  
+  # optional: enforce valid CDF (monotone, clipped)
+  Fq <- pmin(1, pmax(0, Fq))
+  Fq <- cummax(Fq)
+  
+  S <- 1 - Fq               # survival function
+  dq <- diff(q)
+  
+  # trapezoid integrals
+  trapz <- function(y, xdiff) sum((y[-1] + y[-length(y)]) * xdiff / 2)
+  
+  EX  <- trapz(S, dq)                 # E[Q] = ∫ S(q) dq
+  EX2 <- trapz(2 * q * S, dq)         # E[Q^2] = ∫ 2q S(q) dq
+  
+  varX <- EX2 - EX^2
+  data.frame(cdf_mean = EX, cdf_var = varX, cdf_second_moment = EX2)
+}
 explore_estimated_distributions <- function(dist_sum, africa_regions) {
   
   points_sf <- st_as_sf(dist_sum, coords = c("lon", "lat"), crs = 4326)

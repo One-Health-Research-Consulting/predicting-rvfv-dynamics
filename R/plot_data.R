@@ -25,14 +25,14 @@ plot_data <- function(model_data, prepared_covariates, finalized_data) {
 Average
 Precipitation") +
           geom_sf(
-            data = (finalized_data %>% filter(dataset == "Gerken_country_epid") %>%
+            data = (finalized_data %>% filter(dataset == "country_epidemics") %>%
                       pull(cleaned_data))[[1]] %>% filter(Outcome == "Epidemic") %>%
               dplyr::select(country, geometry) %>% distinct() %>% st_as_sf()
             , fill = NA, color = "dodgerblue2", linewidth = 0.5
           ) +
           coord_sf() +
           geom_sf(
-            data = (finalized_data %>% filter(dataset == "Gerken_country_epid") %>%
+            data = (finalized_data %>% filter(dataset == "country_epidemics") %>%
                       pull(cleaned_data))[[1]] %>% filter(Outcome == "Inter-Epidemic Cases") %>%
               dplyr::select(country, geometry) %>% distinct() %>% st_as_sf()
             , fill = NA, color = "goldenrod2", linetype = "dashed", linewidth = 0.5
@@ -40,7 +40,7 @@ Precipitation") +
           coord_sf() +
           geom_point(aes(x, y, colour = Seroprevalence, size = N, alpha = alpha_scaling)) +
           geom_point(
-            data = (finalized_data %>% filter(dataset == "Gerken_human_cases") %>%
+            data = (finalized_data %>% filter(dataset == "human_cases") %>%
                       pull(cleaned_data))[[1]] %>% rename(x = Longitude, y = Latitude)
             , aes(x, y, size = Scaled_Cases)
             , shape  = 4

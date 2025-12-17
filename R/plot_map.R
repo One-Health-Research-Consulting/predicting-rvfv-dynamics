@@ -77,7 +77,7 @@ predmapD <- preds2 %>%
     clust = plyr::mapvalues(clust, from = c(
       5, 2, 1, 3, 4, 6, 7
     ), to = c(
-      "Little", "Epi", "Epi", "Epi", "End-Weak", "End-Strong", "End"
+      "Little", "Epi", "Epi", "Epi", "End-Weak", "End-Strong", "End-Strong"
     ))
   ) %>% {
     ggplot(., aes(lon, lat, fill = clust)) + 
@@ -96,10 +96,10 @@ Confidence") +
 
 return(
   tibble(
-    map_clustersA  = predmapA
-  , map_clustersB  = predmapD
-  , map_lin_max    = predmapB
-  , map_lin_mean   = predmapC
+    map_clustersA  = predmapA %>% list()
+  , map_clustersB  = predmapD %>% list()
+  , map_lin_max    = predmapB %>% list()
+  , map_lin_mean   = predmapC %>% list()
   )
 )
   

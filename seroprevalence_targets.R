@@ -45,8 +45,8 @@ data_input_targets <- tar_plan(
   , "seroprevalence_data"
   , "case_data_bron"
   , "rvf_outbreaks_wahis"
-  , "Gerken_human_cases"
-  , "Gerken_country_epid"))
+  , "human_cases"
+  , "country_epidemics"))
   
   ## Import the data
 , tar_target(imported_data, import_data(data_sources))
@@ -431,6 +431,13 @@ diagnosis_targets <- tar_plan(
   ## Comparison of the shapes of the partial dependence plots between methods and among quantiles
 , tar_target(variable_importance_among, compare_vi(variable_importance = variable_importance))
 
+, ## Summarizing case data into H3 hex regions and adding cases for one form of validation
+  tar_target(prepped_preds, prep_preds_for_validation(
+    predictions   = predictions_map[[1]]
+  , cases         = (finalized_data %>% filter(dataset == "human_cases") %>% pull(cleaned_data))[[1]]
+  , path_to_hexes = "data/region_hexes.Rds"
+  ))
+
 )
 
 #### Plot outputs -----------------------------------------------------------------
@@ -454,6 +461,18 @@ plotting_targets <- tar_plan(
   , dat        = model_data_updated %>% filter(data_type == "training")
   , cov_levels = c(Species = "Cattle", Outbreak_Numeric = "Between")))
 
+ ## Series of validation plots
+, tar_target(validation_figures, plot_validation(
+    prepped_preds = prepped_preds
+  ))
+
+ ## And a crosstalk html widget for fun visualizations, somewhat for ease of data
+  ## exploration, but mostly for sharing results
+, tar_target(crosstalk_figure, create_crosstalk_figure(
+    prepped_preds = prepped_preds
+  , outpath       = "outputs/html_widget/rvf_crosstalk_explorer.html"
+  ))
+
 )
 
 #### Save Outputs -----------------------------------------------------------------
@@ -466,6 +485,7 @@ write_targets <- tar_plan(
   , corrplot    = plotted_cor
   , aoamap      = AOA_map
   , mapplot     = plotted_map
+  , valplot     = validation_figures
   , outpath     = "outputs/report.pdf"
   , overwrite   = TRUE)
   , format  = "file")

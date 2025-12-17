@@ -65,14 +65,14 @@ clean_data <- function(raw_data, squeeze_prior, africa_regions) {
   
   #### Case Data ----------------------------------------------------------------------
   
-  ## Prep map for region case data from Gerken et al. 2022
+  ## Prep map for region case data from Gerken et al. 2022 extended through to the present by us
   regions_sf       <- st_as_sf(africa_regions)
   country_polygons <- regions_sf %>%
     group_by(country) %>%
     summarise(geometry = st_union(geometry), .groups = "drop")
   
-  ## Human data from Gerken et al. 2022
-  tdat.cases   <- (raw_data %>% filter(dataset == "Gerken_human_cases") %>% pull(raw_data))[[1]] %>% 
+  ## Human data from Gerken et al. 2022 extended through to the present by us
+  tdat.cases   <- (raw_data %>% filter(dataset == "human_cases") %>% pull(raw_data))[[1]] %>% 
     filter(Country %notin% c("Saudi Arabia", "Yemen"))
 
   tdat.cases.j <- st_join(
@@ -80,13 +80,13 @@ clean_data <- function(raw_data, squeeze_prior, africa_regions) {
   , regions_sf, join = st_within) %>% as.data.frame() %>%
     bind_cols(., tdat.cases %>% dplyr::select(Latitude, Longitude))
   
-  tdat.epi   <- (raw_data %>% filter(dataset == "Gerken_country_epid") %>% pull(raw_data))[[1]] %>%
+  tdat.epi   <- (raw_data %>% filter(dataset == "country_epidemics") %>% pull(raw_data))[[1]] %>%
     rename(country = Country)
   tdat.epi.j <- tdat.epi %>% left_join(., country_polygons)
   
   ## Add to data tibble
-  raw_data[raw_data$dataset == "Gerken_human_cases", ]$cleaned_data  <- tdat.cases.j %>% list()
-  raw_data[raw_data$dataset == "Gerken_country_epid", ]$cleaned_data <- tdat.epi.j %>% list()
+  raw_data[raw_data$dataset == "human_cases", ]$cleaned_data       <- tdat.cases.j %>% list()
+  raw_data[raw_data$dataset == "country_epidemics", ]$cleaned_data <- tdat.epi.j %>% list()
   
   ## Data from Bron et al. 2021 which extends Clark et al. 2018
   rvf_outbreaks_bron <- raw_data[raw_data$dataset == "case_data_bron", ]$raw_data[[1]] %>%

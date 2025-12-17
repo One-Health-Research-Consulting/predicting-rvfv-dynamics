@@ -102,23 +102,9 @@ compare_vi <- function(variable_importance) {
         xlab("Importance Measure") 
     }
   
-  rf_imp.gg <-variable_importance$pdp_df %>% 
+  rf_imp.gg <- variable_importance$pdp_df %>% 
     do.call("rbind", .) %>% 
     filter(Method == "rf") %>% 
-    mutate(value = as.numeric(value)) %>% {
-      ggplot(., aes(value, yhat)) + 
-        geom_line(aes(colour = as.factor(quantile))) + 
-        theme(
-          axis.text.x = element_text(size = 10)
-          , axis.text.y = element_text(size = 10)
-          , strip.text.x = element_text(size = 7)
-        ) +
-        facet_wrap(~variable, scales = "free")
-    }
-  
-  gbm_imp.gg <- variable_importance$pdp_df %>% 
-    do.call("rbind", .) %>% 
-    filter(Method == "gbm") %>% 
     mutate(value = as.numeric(value)) %>% {
       ggplot(., aes(value, yhat)) + 
         geom_line(aes(colour = as.factor(quantile))) + 
@@ -134,7 +120,6 @@ compare_vi <- function(variable_importance) {
     tibble(
       vi_gg      = vi.gg      %>% list()
     , pdp_rf_gg  = rf_imp.gg  %>% list()
-    , pdp_gbm_gg = gbm_imp.gg %>% list()
     )
   )
   
