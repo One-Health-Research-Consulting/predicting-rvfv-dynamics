@@ -7,23 +7,20 @@
   seroprevalence in order to estimate/classify transmission regimes of
   Rift Valley Fever, and the integration of these modeling streams
 
-#### Most recent progress (as of Aug 5)
+#### Most recent progress (as of Wed December 17th)
 
-- Updated covariate stack built after continued work on openrvfcast.
-  Currently has too many covariates; will need to be reduced for
-  modeling; working on ReadMe about choices for discussion in
-  Glasgow/TAZ
-- Continued progress to be made once data is gathered (minor
-  improvements to pipeline and measures of model performance can be made
-  in the meantime, though efforts for now are on openrvfcast)
+- Model fit
+- First validation figures with cases
+- Crosstalk interactive plots
 
-#### Next steps (as of Aug 5)
+#### Next steps (as of Wed December 17th)
 
-- 1)  Choose covariates for model
-- 2)  Continued work on pipeline
-- 3)  Start to test model with real data
-- 4)  Possibly continue to work on crew and targets issues with dynamic
-      branching for large target, but ok for now
+- 1)  Figure out how to deal with and present uncertainty
+- 2)  Finish extracting human seroprevalence and FOI data
+- 3)  Figure out how to validate with human seroprevalence, FOI, and
+      age-stratified data
+- 4)  Determine best visualizations
+- 5)  Writing
 
 #### Repository Structure and Reproducibility
 
@@ -39,5 +36,5 @@
   - Note: For this repository which will have a few parallel work
     projects, multiple targets pipelines will each use a different
     targets file. You can move between them by selecting a different
-    “project” within the .env file. NOTE that as of June 19, there is
-    only one option.
+    “project” within the .env file. NOTE that remaining as of December
+    17, there is only one option.
