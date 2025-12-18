@@ -31,6 +31,17 @@ out_of_data_est_wrapper <- function(preds, pred_clusts, predict_data, cdfmat, pr
     
   }
   
+  ## Recording all quantiles
+  all_quants   <- prepared_predictions %>% dplyr::select(Method, point_id, index, Quantile, Prediction) 
+  all_quants.s <- all_quants %>% group_by(Method, index, Quantile) %>% 
+    summarize(Prediction = mean(Prediction)) %>% ungroup()
+  
+  quants_tibble <- tibble(
+    all_quantiles = c(
+      all_quants   %>% pivot_wider(values_from = Prediction, names_from = Quantile) %>% list()
+    , all_quants.s %>% pivot_wider(values_from = Prediction, names_from = Quantile) %>% list()
+    ))
+  
   ## Will retain the per-species and per-study type estimates as well, but also compute the
    ## average across these two covariates that are not available in the full-Africa data
   prepared_predictions.s <- prepared_predictions %>% 
@@ -153,7 +164,11 @@ out_of_data_est_wrapper <- function(preds, pred_clusts, predict_data, cdfmat, pr
   
   both_pred.out <- both_pred %>% do.call("rbind", .) %>% distinct()
   
-  return(both_pred.out %>% mutate(est_type = c("separated", "summarized"), .before = 1))
+  return(
+    both_pred.out %>% 
+      mutate(est_type = c("separated", "summarized"), .before = 1) %>%
+      bind_cols(., quants_tibble)
+  )
   
 }
 
@@ -167,12 +182,13 @@ wasserstein_l2 <- function(f1, f2, dx) {
 #' @title join_data_to_predictions_map
 
 #' @param pred_map prepared_predictions_map target
-#' @param cov_set
+#' @param pcas the estimated PCs; pcas target
+#' @param cov_set full dataset for prediction; Africa_covariate_set target
 #' @return Tibble of cluster predictions joined with Africa covariates
 #' @author Morgan Kain
 #' @export
 
-join_data_to_predictions_map <- function(pred_map, cov_set) {
+join_data_to_predictions_map <- function(pred_map, pcas, cov_set) {
   
   summ.map <- pred_map$dist_pred_summaries %>% 
     do.call("rbind", .) %>%
@@ -180,11 +196,17 @@ join_data_to_predictions_map <- function(pred_map, cov_set) {
     lapply(., FUN = function(x) {
       join_col <- unique(x$join_on)
       if (join_col == "index") {
-        TAset <- cov_set %>% group_by(get(join_col)) %>% dplyr::slice(1) %>% ungroup()
+        TAset  <- cov_set %>% group_by(get(join_col)) %>% dplyr::slice(1) %>% ungroup()
+        pcastj <- (pcas %>% filter(est_type == "summarized") %>% pull(scores))[[1]] %>%
+          dplyr::select(PC1, PC2, PC3, index)
       } else {
-        TAset <- cov_set
+        TAset  <- cov_set
+        pcastj <- (pcas %>% filter(est_type == "separated") %>% pull(scores))[[1]] %>%
+          dplyr::select(PC1, PC2, PC3, point_id)
       }
-      x %<>% rename(!!join_col := point_id) %>% left_join(., TAset, by = join_col)
+      x %<>% rename(!!join_col := point_id) %>% 
+        left_join(., TAset, by = join_col) %>%
+        left_join(., pcastj, by = join_col)
       if (join_col == "index") x %<>% mutate(Species = "Summary", Outbreak_Numeric = "Summary")
       x
     }) %>% do.call("rbind", .) %>%
@@ -193,7 +215,8 @@ join_data_to_predictions_map <- function(pred_map, cov_set) {
     ## a relative weighting of sorts for a type of "confidence" in the estimated cluster
     ## assignments for each of the new data points
     mutate(sing_dist = sing_dist/max(sing_dist)) %>%
-    ungroup()
+    ungroup() %>%
+    relocate(contains("PC"), .before = "dist_from_lin_mean")
   
   all.map <- pred_map %>% 
     filter(est_type == "separated") %>%
@@ -202,14 +225,15 @@ join_data_to_predictions_map <- function(pred_map, cov_set) {
     dplyr::select(-c(lwrn, uprn)) %>%
     mutate(
       mid = abs(mid)
-      , mid = min(mid) / mid
-      , clust = dat_clust[which(mid == 1)]
+    , mid = min(mid) / mid
+    , clust = dat_clust[which(mid == 1)]
     ) %>% filter(dat_clust != clust) %>% 
     mutate(rel_dist_to_second = 1 - mid[which(mid == max(mid))]) %>% 
     dplyr::select(-dat_clust, -mid) %>%
     distinct() %>%
     ungroup() %>%
-    left_join(., cov_set)
+    left_join(., cov_set) %>%
+    left_join(., (pcas %>% filter(est_type == "summarized") %>% pull(scores))[[1]])
   
   return(
     list(

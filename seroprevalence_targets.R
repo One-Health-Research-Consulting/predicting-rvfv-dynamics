@@ -386,9 +386,13 @@ prediction_targets <- tar_plan(
   ## Join together multiple methods if being used or rename
 , tar_target(prepared_predictions_map, prepared_predictions_map_rf)
 
+  ## As an alternative to the CDF method, fit the PCA to the raw fitted quantiles
+, tar_target(pcas, run_pca(quants = prepared_predictions_map_rf))
+
   ## adding coordinates for plotting
 , tar_target(predictions_map, join_data_to_predictions_map(
     pred_map = prepared_predictions_map
+  , pcas     = pcas
   , cov_set  = Africa_covariate_set))
 
 )
