@@ -4,14 +4,22 @@
 #' @title create_crosstalk_figure
 
 #' @param prepped_preds summarized predictions with cases (see target prep_preds_for_validation)
+#' @param axis_type whether to plot mean_var or PC1_PC2
+#' @param case_type whether to plot human or animal cases on the map
 #' @param outpath path for where to save the html widget
 #' @return path to exported html widget
 #' @author Morgan Kain
 #' @export 
 
-create_crosstalk_figure <- function(prepped_preds, outpath) {
+create_crosstalk_figure <- function(prepped_preds, axis_type, case_type, outpath) {
   
   df_hex <- prepped_preds$df_hex[[1]]
+  
+  ## Adjust names if plotting PC1 vs PC2
+  if (axis_type == "PC1_PC2") {
+    df_hex %<>% dplyr::select(-cdf_mean, -cdf_var, -var_mean_r) %>%
+      rename(cdf_mean = PC1, cdf_var = PC2, var_mean_r = PC3)
+  }
   
   ## Finding bins
   mean_breaks <- pretty(df_hex$cdf_mean, n = 20)
@@ -23,10 +31,17 @@ create_crosstalk_figure <- function(prepped_preds, outpath) {
       mean_bin = cut(cdf_mean, breaks = mean_breaks, include.lowest = TRUE)
     , var_bin  = cut(cdf_var,  breaks = var_breaks,  include.lowest = TRUE)
     , bin_id   = paste0(mean_bin, " × ", var_bin)
-    ) %>%
-    ## True false for filtering for plotting
-    mutate(had_case = ifelse(presence == 1, T, F))
+    )
   
+  ## True false for filtering for plotting
+  if (case_type == "human") {
+    df_hex %<>% mutate(had_case = ifelse(presence == 1, T, F))
+  } else if (case_type == "animal") {
+    df_hex %<>% mutate(had_case = ifelse(animal_presence == 1, T, F))
+  } else {
+    stop("Choose human or animal for case_type")
+  }
+    
   ## Setting up the linkage between the eventual figures
   sd_all   <- SharedData$new(df_hex,  key = ~shapeName, group = "rvf")
   sd_cases <- SharedData$new(df_hex %>% filter(had_case), key = ~shapeName, group = "rvf")
@@ -70,8 +85,9 @@ create_crosstalk_figure <- function(prepped_preds, outpath) {
       , showlegend = FALSE
     ) %>%
     plotly::layout(
-        xaxis      = list(title = "Mean predicted seroprevalence")
-      , yaxis      = list(title = "Variance of predicted seroprevalence")
+        xaxis      = list(title = "Axis One")
+      , yaxis      = list(title = "Axis Two")
+      , title      = list(title = axis_type)
       , height     = 650
       , hovermode  = FALSE              
       , dragmode   = "select"            
@@ -164,7 +180,9 @@ create_crosstalk_figure <- function(prepped_preds, outpath) {
     , fillOpacity = 1
     ) %>%
     fitBounds(bbox[["xmin"]], bbox[["ymin"]], bbox[["xmax"]], bbox[["ymax"]]) %>%
-    leaflet::addLegend("bottomright", pal = pal, values = ~var_mean_r, title = "var / mean") %>%
+    leaflet::addLegend("bottomright", pal = pal, values = ~var_mean_r
+                       , title = ifelse(axis_type == "PC1_PC2", "PC", "var / mean")
+                       ) %>%
     ## Rather extensive setup to get the Crosstalk selection behavior to work how I want:
      ## selected fillOpacity = 1, non-selected = 0.2
     onRender("

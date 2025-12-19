@@ -34,8 +34,10 @@ build_report <- function(distsummary, viacross, corrplot, aoamap, mapplot, valpl
     , mapplot$map_lin_mean[[1]]
     , mapplot$map_lin_max[[1]]
     , valplot$gg.meanvar[[1]]
+    , valplot$gg.PC[[1]]
     , valplot$gg.contour_with_cases[[1]]
     , valplot$gg.map_with_cases[[1]]
+    , valplot$gg.map_with_cases_a[[1]]
     )
   
   out_file <- outpath

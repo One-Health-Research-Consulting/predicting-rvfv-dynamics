@@ -387,7 +387,7 @@ prediction_targets <- tar_plan(
 , tar_target(prepared_predictions_map, prepared_predictions_map_rf)
 
   ## As an alternative to the CDF method, fit the PCA to the raw fitted quantiles
-, tar_target(pcas, run_pca(quants = prepared_predictions_map_rf))
+, tar_target(pcas, run_pca(quants = prepared_predictions_map))
 
   ## adding coordinates for plotting
 , tar_target(predictions_map, join_data_to_predictions_map(
@@ -439,8 +439,8 @@ diagnosis_targets <- tar_plan(
   tar_target(prepped_preds, prep_preds_for_validation(
     predictions   = predictions_map[[1]]
   , cases         = (finalized_data %>% filter(dataset == "human_cases") %>% pull(cleaned_data))[[1]]
-  , path_to_hexes = "data/region_hexes.Rds"
-  ))
+  , animal_cases  = (finalized_data %>% filter(dataset == "rvf_outbreaks_wahis") %>% pull(raw_data))[[1]]
+  , path_to_hexes = "data/region_hexes.Rds"))
 
 )
 
@@ -474,6 +474,8 @@ plotting_targets <- tar_plan(
   ## exploration, but mostly for sharing results
 , tar_target(crosstalk_figure, create_crosstalk_figure(
     prepped_preds = prepped_preds
+  , axis_type     = "PC1_PC2"
+  , case_type     = "human"
   , outpath       = "outputs/html_widget/rvf_crosstalk_explorer.html"
   ))
 
