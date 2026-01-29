@@ -10,7 +10,7 @@
 #' @author Morgan Kain
 #' @export
 
-predict_model_rf <- function(fitted_model_tib, predict_data) {
+predict_model       <- function(fitted_model_tib, predict_data) {
 
   modd <- fitted_model_tib$full_fitted_workflow[[1]]
   
@@ -42,8 +42,8 @@ predict_model_rf <- function(fitted_model_tib, predict_data) {
   ## Call ranger directly for quantiles
   pred_q <- predict(
     eng
-  , data = x_new
-  , type = "quantiles"
+  , data      = x_new
+  , type      = "quantiles"
   , quantiles = quantile.t
   )
   
@@ -56,44 +56,13 @@ predict_model_rf <- function(fitted_model_tib, predict_data) {
         contains("%")
       , names_to  = "Quantile"
       , values_to = "Prediction"
-    ) %>% mutate(Prediction = plogis(Prediction))
+    )
+  
+  if (fitted_model_tib$eval_scale == "prob") {
+    rf_pred %<>% mutate(Prediction = plogis(Prediction))
+  }
   
   return(rf_pred)
-  
-}
-
-predict_model_gbm <- function(fitted_model_tib, predict_data) {
-  
-  modd <- fitted_model_tib$fitted_model[[1]]
-  
-  ## Add in irrelevant id cols if missing
-  if ("block_id" %notin% names(predict_data)) {
-    predict_data  %<>% mutate(block_id = NA)
-  }
-  if ("lon" %notin% names(predict_data)) {
-    predict_data  %<>% mutate(lon = NA)
-  }
-  if ("lat" %notin% names(predict_data)) {
-    predict_data  %<>% mutate(lat = NA)
-  }
-  
-  quantile.t    <- fitted_model_tib$quantile
-  quantile_name <- paste("Q", paste(quantile.t*100, "%", sep = ""), sep = "")
-  
-  gbm_pred <- predict(
-      modd
-    , new_data = predict_data
-  ) %>% as_tibble() %>% 
-    rename(!!quantile_name := 1) %>%
-    mutate(Method = "gbm") %>% 
-    cbind(., predict_data) %>% 
-    pivot_longer(
-        contains("%")
-      , names_to  = "Quantile"
-      , values_to = "Prediction"
-    ) %>% mutate(Prediction = plogis(Prediction))
-  
-  return(gbm_pred)
   
 }
 

@@ -26,7 +26,8 @@ build_cdf_pdf <- function(preds, debugging) {
       filter(Method == methods[j]) %>%
       group_by(Method, Quantile) %>% 
       mutate(Quantile = sapply(Quantile, FUN = function(x){
-        strsplit(x, split = "")[[1]][c(2, 3)] %>% paste(., collapse = "") 
+        a <- strsplit(x, split = "")[[1]]
+        a[c(-1, -length(a))] %>% paste(., collapse = "") 
       }) %>% as.numeric()) %>% 
       ungroup(Quantile) %>%
       mutate(Prediction = qlogis(Prediction)) 

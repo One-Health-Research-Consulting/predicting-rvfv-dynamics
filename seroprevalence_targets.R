@@ -74,28 +74,31 @@ parameter_targets <- tar_plan(
   , Precise_Location   = 10))
   
   ## Squeeze prior (Jeffrey's being 0.5, 1 -- but we probably want something a bit lighter)
-, tar_target(squeezing_prior, c(0.25, 0.5))
+, tar_target(squeezing_prior, c(0.125, 0.25))
   
   ## Model types and tuning parameters
 , tar_target(modeling_methods, "rf")
-, tar_target(target_quantiles, seq(0.1, 0.9, by = 0.1))
+, tar_target(target_quantiles, c(0.02, 0.05, seq(0.1, 0.9, by = 0.1), 0.95, 0.98))
 , tar_target(rf_tune_pars, data.frame(
     ## Number of trees for the Random Forest fit
     ## More trees = [theoretically] better fit, longer runtime
     tree_min         = 1000  
-  , tree_max         = 3000
+  , tree_max         = 5000
     ## Number of random variables to use to split the tree
-    ## features to sample at each split -- Higher = more flexible
-  , mtry_min         = 4    
-  , mtry_max         = 18
+     ## features to sample at each split -- Higher = more flexible
+  , mtry_min         = 2
+  , mtry_max         = 40
     ## Min number of obs per leaf -- Higher = more smoothing
-  , minn_min         = 10   ## Minimum number of points in a node for the node to split
-  , minn_max         = 150
-    ## sample proportion (see ?sample_prop) maybe roughly between 0.5 and 0.9
-  , samp_min         = 0.5
+  , minn_min         = 1    ## Minimum number of points in a node for the node to split
+  , minn_max         = 40
+    ## sample proportion (see ?sample_prop) maybe roughly between 0.4 and 0.9
+  , samp_min         = 0.4
   , samp_max         = 0.9
+    ## how deep trees can grow -- too low can lead to underfitting
+  , depth_min        = 8
+  , depth_max        = 40
     ## Actual number of hyperparameter sets
-  , size             = 150))
+  , size             = 300))
 
   ## Establish which set of parameters to use
 , tar_target(path_to_cov_info, if(fitting_debug){"data/covs_to_keep_debug.csv"}else{"data/covs_to_keep_all.csv"})
@@ -182,12 +185,12 @@ analysis_prep_targets <- tar_plan(
                mutate(point_id = seq(n()), .before = 1))
 
   ## Fold training data
-, tar_target(folded_data, fold_data_spatially(
+, tar_target(folded_data, fold_data_spatially_ss(
     outer_train  = splitted_data$outer_train
-  , n_folds      = 20
+  , n_folds      = 12
   , min_block_n  = 20
   , buffer_km    = 50
-  , seed         = 10002
+  , seed         = 10003
   , cell_km_min  = 1000
   , cell_km_max  = 2000
   , max_iter     = 10))
@@ -222,10 +225,10 @@ analysis_prep_targets <- tar_plan(
 
   ## Prep work to build the structures needed for parameter tuning
 , tar_target(prepared_tuning, prepare_for_tuning(
-    this_quantile = target_quantiles
+    all_quantiles = target_quantiles
   , rf_tune_pars  = rf_tune_pars
   , model_def     = model_recipe
-  ), pattern = map(target_quantiles))
+  ))
 
   ## Prep for model tuning. Need to jump through some hoops here because all of the pipeline
    ## previously was written to simply call tune::tune_grid. However, this does not work for
@@ -236,9 +239,16 @@ analysis_prep_targets <- tar_plan(
 , tar_target(prepped_folds       , folded_data$rset)
 , tar_target(prepped_workflow_rf , (prepared_tuning %>% filter(Method == "rf")))
 
+  ## Split up for better parallel processing
+, tar_target(prepped_workflow_only, prepped_workflow_rf %>% dplyr::select(-tune_grid))
+, tar_target(hyper_grid, prepped_workflow_rf$tune_grid[[1]] %>% 
+               mutate(index = seq(n()), chunk_up = floor(index / 10) + 1) %>%
+               split_tibble(., "chunk_up")
+             )
+
   ## For pipeline debugging
-, tar_target(prepped_workflow_rf_DEBUG, build_prepped_workflow_rf_DEBUG(pw = prepped_workflow_rf))
 , tar_target(prepped_folds_DEBUG, build_prepped_folds_DEBUG(prepped_folds))
+, tar_target(hyper_grid_DEBUG, build_hyper_grid_DEBUG(hyper_grid))
 
 )
 
@@ -250,44 +260,72 @@ analysis_targets <- tar_plan(
 ####
   
   ## First stage of tuning: coarse grid RF
-  tar_target(tuned_model_rf, custom_alt_tune_grid(
+  tar_target(tuned_model_rf_files, custom_alt_tune_grid(
     tuning.t    = prepped_workflow_rf
-  , folds.t     = prepped_folds)
-  , pattern = cross(prepped_workflow_rf, prepped_folds)
-  , error   = "null")
+  , folds.t     = prepped_folds
+  , grid.t      = hyper_grid
+  , round       = "coarse"
+  , outpath     = "outputs/coarse_grid_tuning"
+  , overwrite   = FALSE)
+  , pattern = cross(prepped_folds, hyper_grid)
+  , error   = "null"
+  , format  = "file")
+  
+ , tar_target(tuned_model_rf, {
+     purrr::map(tuned_model_rf_files, .f = function(x){readRDS(x)}) %>% bind_rows()
+   })
 
-  ## Second stage of tuning: fine grid for RF around the best set found in the coarse grid search
-   ## Extract the single best for each quantile and redo the search over the same folds for all of
-   ## the quantiles for this finer grid
+  ## Second stage of tuning: fine grid for RF around the best set *for each quantile* found in the 
+   ## coarse grid search. In the coarse grid search we extract all quantiles for each fit over the
+   ## same hyperparameter grid. However, now at this point we hone into the unique hyperparameter
+   ## set *for each quantile* to optimize fitting for each individual quantile so that we can get the
+   ## best overall fitted cdf
 , tar_target(second_grid_rf, build_fine_grid(
     coarse_tune = tuned_model_rf
-  , grid_size   = 50
-  , model       = "rf"))
+  , grid_size   = 15
+  , model       = "rf") %>% 
+    rowwise() %>%
+    mutate(sample.fraction = min(sample.fraction, 0.98)))
   
   ## Update workflow for the new grid
 , tar_target(prepped_workflow_rf_fine, {
     new_grid <- tibble(
       quantile  = unique(second_grid_rf$quantile)
     , tune_grid = (second_grid_rf %>% split_tibble(., "quantile")))
-    prepared_tuning %>% filter(Method == "rf") %>% 
+    prepared_tuning %>% 
+      filter(Method == "rf") %>% 
       dplyr::select(-tune_grid) %>%
+      unnest("quantile") %>%
       left_join(., new_grid)})
 
+, ## debug sets
+, tar_target(prepped_workflow_rf_fine_DEBUG, prepped_workflow_rf_fine[1, ])
+
   ## Tuning for fine grid
-, tar_target(tuned_model_rf_fine, custom_alt_tune_grid(
-    tuning.t = prepped_workflow_rf_fine
-  , folds.t  = prepped_folds)
-  , pattern  = cross(prepped_workflow_rf_fine, prepped_folds)
-  , error    = "null")
+, tar_target(tuned_model_rf_fine_files, custom_alt_tune_grid(
+    tuning.t  = prepped_workflow_rf_fine_DEBUG
+  , folds.t   = prepped_folds_DEBUG
+  , grid.t    = NULL
+  , round     = "fine"
+  , outpath   = "outputs/fine_grid_tuning"
+  , overwrite = FALSE)
+  , pattern  = cross(prepped_workflow_rf_fine_DEBUG, prepped_folds_DEBUG)
+  , error    = "null"
+  , format   = "file")
+
+, tar_target(tuned_model_rf_fine, {
+    purrr::map(tuned_model_rf_fine_files, .f = function(x){readRDS(x)}) %>% bind_rows()
+  })
 
   ## Now that we have tuned our model we can bring all of this back together and
    ## identify the best set of hyperparameters for each method. Once done, we can
    ## then send this set of parameters in to the function following to update the 
    ## workflow with that set of hyperparamters to use to fit the entire training
    ## set with no withheld data
-, tar_target(selected_best_rf, prepped_workflow_rf_fine %>% left_join(. , select_best(tuned_model_rf_fine)))
+, tar_target(selected_best_rf, select_best(tuned_model_rf_fine))
 
   ## Create the alt workflow for RF for variable importance for fitting final model with variable importance
+   ## NOTE!! REMAKE for singular workflow, don't need one per quantile
 , tar_target(rf_wf_for_vi, rf_workflow_for_vi(
     model_def     = model_recipe
   , this_quantile = target_quantiles
@@ -295,13 +333,17 @@ analysis_targets <- tar_plan(
   , pattern = map(target_quantiles))
 
   ## Fit with the best. Need the best parameter sets and the prepared workflows for each quantile
-, tar_target(fitted_model_rf, {
-    fit <- fit_model_rf(
-      best_set.t = rf_wf_for_vi
+, tar_target(fitted_model_rf_files, 
+    fit_model_rf(
+      best_set.t = selected_best_rf
     , train_data = splitted_data$outer_train
-    , purpose    = "prediction")
-    bind_cols(rf_wf_for_vi, fit)
-    }, pattern = map(rf_wf_for_vi))
+    , workfl     = prepped_workflow_rf$workflow
+    , purpose    = "prediction"
+    , outpath    = "outputs/fitted_models"
+    , overwrite  = FALSE)
+    , pattern = map(selected_best_rf)
+    , error   = "null"
+    , format  = "file")
 
 , tar_target(fitted_model_rf_for_VI, {
     fit <- fit_model_rf(
@@ -312,7 +354,7 @@ analysis_targets <- tar_plan(
     }, pattern = map(rf_wf_for_vi))
 
 ## Join together fits if multiple method or rename if one method
- , tar_target(fitted_models       , fitted_model_rf)
+ , tar_target(fitted_models       , purrr::map(fitted_model_rf_files, .f = function(x){readRDS(x)}) %>% bind_rows())
  , tar_target(fitted_models_for_VI, fitted_model_rf_for_VI)
 
 )
@@ -322,9 +364,9 @@ analysis_targets <- tar_plan(
 prediction_targets <- tar_plan(
   
   ## Make predictions for the full dataset, but make note if they are test or not
-  tar_target(model_preds_test, build_predictions_wrapper(
-    fitted_model = fitted_models
-  , predict_data = model_data_updated
+  tar_target(model_preds_test, predict_model(
+    fitted_model_tib = fitted_models
+  , predict_data     = model_data_updated
   ), pattern = map(fitted_models))
   
   ## Break up for dynamic branching
@@ -474,7 +516,8 @@ plotting_targets <- tar_plan(
   ## exploration, but mostly for sharing results
 , tar_target(crosstalk_figure, create_crosstalk_figure(
     prepped_preds = prepped_preds
-  , axis_type     = "PC1_PC2"
+ # , axis_type     = "PC1_PC2"
+  , axis_type     = "cdf_mean_cdf_var"
   , case_type     = "human"
   , outpath       = "outputs/html_widget/rvf_crosstalk_explorer.html"
   ))

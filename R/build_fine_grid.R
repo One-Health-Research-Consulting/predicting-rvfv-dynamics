@@ -16,31 +16,31 @@ build_fine_grid <- function(coarse_tune, grid_size, model) {
     group_by(across(c(-loss, -fold))) %>% 
     summarize(loss = mean(loss, na.rm = T)) %>% 
     arrange(loss) %>% 
-    group_by(quantile) %>% 
+    group_by(quantile, eval_scale, lambda) %>% 
     dplyr::slice(1) %>% 
     dplyr::select(-loss) %>%
     relocate(quantile, .before = 1)
   
   fine_grid <- purrr::map(1:nrow(best_set), .f = function(i) {
     
-    qset <- best_set[i, ]
+    qset <- best_set[i, ] %>% dplyr::select(-index)
     
     rset <- qset %>%
-      group_by(quantile) %>%
+      group_by(quantile, eval_scale, lambda) %>%
       summarise(
         across(where(is.numeric), list(
-            lower = ~ mean(.x) * 0.95
-          , upper = ~ mean(.x) * 1.05
+            lower = ~ mean(.x) * 0.85
+          , upper = ~ mean(.x) * 1.15
         )
       , .names = "{.col}_{.fn}")
       ) %>% 
       pivot_longer(
-        cols = -quantile
-      , names_to = c("variable", ".value")
+        cols         = -c(quantile, eval_scale, lambda)
+      , names_to     = c("variable", ".value")
       , names_pattern = "^(.*)_(lower|upper)$"
-      )
+      ) %>% ungroup()
     
-    param_list <- pmap(rset %>% dplyr::select(-quantile), function(variable, lower, upper) {
+    param_list <- pmap(rset %>% dplyr::select(-c(quantile, eval_scale, lambda)), function(variable, lower, upper) {
       new_quant_param(
         type      = "double"
       , range     = c(lower, upper)
@@ -50,47 +50,43 @@ build_fine_grid <- function(coarse_tune, grid_size, model) {
     }) %>% set_names(rset$variable)
     
     new_grid <- parameters(param_list) %>% 
-      grid_max_entropy(., size = grid_size) %>%
-      filter_grid(., model)
+      grid_space_filling(., size = grid_size) %>%
+      mutate(across(contains(c("trees", "min_n", "mtry", "max.depth")), ~ round(.))) %>%
+      filter_grid(., 60)
     
-    new_grid %>% mutate(quantile = qset$quantile, .before = 1)
+    new_grid %>% mutate(
+      quantile   = qset$quantile
+    , eval_scale = qset$eval_scale
+    , lambda     = qset$lambda
+    , .before = 1)
     
   }) 
   
-  fine_grid %>% 
-    do.call("rbind", .) %>% 
-    mutate(across(contains(c("trees", "min_n", "mtry", "tree_depth")), ~ round(.)))
-  
+  fine_grid %>% do.call("rbind", .)
+    
 }
 
 ## drop off some particularly insensible parameter combinations
-filter_grid <- function(grid, model) {
+filter_grid <- function(grid, p) {
   
-  if (model == "gbm") {
-    
-    grid %>% 
-      dplyr::filter(
-      !(tree_depth >= 8 & learn_rate >= 0.05),
-      !(tree_depth >= 8 & min_n < 120),
-      !(sample_size <= 0.68 & trees < 1800)
-    )
-    
-  } else {
-    
+  mtry_small <- max(3L, floor(0.30 * p))
+  
     grid %>%
       dplyr::filter(
-        ## If very small mtry, demand more trees and more data per tree
-        !(mtry <= max(3L, floor(0.30 * 19)) & trees < 1500)
-        , !(mtry <= max(3L, floor(0.30 * 19)) & sample_size < 0.70)
-        ## Deep sampling shrinkage: if you sample few rows, use more trees
-        , !(sample_size <= 0.65 & trees < 1500)
-        ## Tiny leaves + tiny mtry is usually too spiky
-        , !(min_n < 20 & mtry <= max(3L, floor(0.30 * 19)))
-        ## Very small min_n needs enough trees to stabilize quantiles
-        , !(min_n < 20 & trees < 1500)
+        ## If mtry is small, need many trees
+        !(mtry <= mtry_small & trees < 2000)
+        
+        ## If sample fraction is small, need many trees
+      , !(sample.fraction <= 0.55 & trees < 2500)
+      , !(sample.fraction <= 0.45 & trees < 4000)
+        
+        ## If min_n is very small, need many trees for quantile stability
+      , !(min_n <= 5  & trees < 3000)
+      , !(min_n <= 10 & trees < 2000)
+        
+        ## Only forbid the truly "spiky" corner when multiple hyperparameters are extreme
+      , !(min_n <= 5 & mtry <= mtry_small & sample.fraction <= 0.45 & trees < 4000)
       )
     
-  }
-  
 }
 

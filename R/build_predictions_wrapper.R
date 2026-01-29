@@ -16,7 +16,7 @@ build_predictions_wrapper <- function(fitted_model, predict_data) {
   fitted_model.gbm <- fitted_model %>% filter(Method == "gbm")
   
   if (nrow(fitted_model.rf) > 0) {
-    model_preds <- predict_model_rf(fitted_model = fitted_model.rf, predict_data = predict_data)
+    model_preds <- predict_model(fitted_model_tib = fitted_model.rf, predict_data = predict_data)
   } else if (nrow(fitted_model.gbm) > 0) {
     model_preds <- predict_model_gbm(fitted_model = fitted_model.gbm, predict_data = predict_data)
   } else {

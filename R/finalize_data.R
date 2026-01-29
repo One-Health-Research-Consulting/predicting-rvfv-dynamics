@@ -109,7 +109,10 @@ finalize_data <- function(all_dat, spat_dat, spatial_distance, covs_to_keep) {
     , Outbreak_Numeric = as.factor(Outbreak_Numeric)
     , soil_texture  = plyr::mapvalues(soil_texture, from = "UNK", to = "UNK_texture")
     , soil_drainage = plyr::mapvalues(soil_drainage, from = "UNK", to = "UNK_drainage")
-      )
+      ) %>%
+    ## Also include log N as a predictor
+    filter(N > 0) %>%
+    mutate(N_as_pred = log(N))
   
   all_dat[all_dat$dataset == "seroprevalence_data",]$cleaned_data[[1]] <- cov_dat
   

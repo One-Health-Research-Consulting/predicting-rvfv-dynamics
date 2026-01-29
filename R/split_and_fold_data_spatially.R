@@ -288,6 +288,214 @@ fold_data_spatially <- function(outer_train, n_folds, min_block_n, buffer_km, se
   )
 }
 
+## Above function but with less consideration for equal space and more consideration for sample size
+fold_data_spatially_ss <- function(outer_train, n_folds, min_block_n, buffer_km, seed,
+                                cell_km_min, cell_km_max, max_iter) {
+  
+  set.seed(seed)
+  
+  ## Stable row key for rset indices
+  outer_train_keyed <- outer_train %>% dplyr::mutate(.row = dplyr::row_number())
+  
+  ## Project to LAEA
+  train_sf <- to_sf_laea(outer_train_keyed, x = "lon", y = "lat")
+  
+  ## ---- NEW: build count-balanced spatial blocks via recursive kd-splitting ----
+  make_kd_blocks <- function(train_sf, n_folds, min_block_n, seed) {
+    set.seed(seed)
+    
+    xy <- sf::st_coordinates(train_sf)
+    df <- train_sf %>%
+      sf::st_drop_geometry() %>%
+      dplyr::mutate(.x = xy[,1], .y = xy[,2], .idx = dplyr::row_number())
+    
+    # Each node keeps indices into df
+    nodes <- list(list(id = 1L, idx = df$.idx))
+    
+    can_split_node <- function(node_idx) {
+      n <- length(nodes[[node_idx]]$idx)
+      # require both children to have at least min_block_n
+      n >= (2L * min_block_n)
+    }
+    
+    # choose split dimension by larger spread (robust to outliers using IQR)
+    choose_dim <- function(idx) {
+      xs <- df$.x[idx]; ys <- df$.y[idx]
+      dx <- stats::IQR(xs, na.rm = TRUE)
+      dy <- stats::IQR(ys, na.rm = TRUE)
+      if (is.na(dx) || is.na(dy)) return("x")
+      if (dx >= dy) "x" else "y"
+    }
+    
+    # split by median to balance counts
+    do_split <- function(idx, dim) {
+      if (dim == "x") {
+        vals <- df$.x[idx]
+      } else {
+        vals <- df$.y[idx]
+      }
+      # median split (ties handled by <=)
+      cut <- stats::median(vals, na.rm = TRUE)
+      left  <- idx[vals <= cut]
+      right <- idx[vals >  cut]
+      
+      # If median produces an empty side due to ties, fall back to rank split
+      if (length(left) == 0L || length(right) == 0L) {
+        ord <- idx[order(vals, na.last = NA)]
+        k <- floor(length(ord) / 2)
+        left  <- ord[seq_len(k)]
+        right <- ord[(k + 1L):length(ord)]
+      }
+      
+      list(left = left, right = right)
+    }
+    
+    # split the “worst” node repeatedly until we hit n_folds or can’t split
+    while (length(nodes) < n_folds) {
+      
+      # candidate nodes that can split
+      splittable <- which(vapply(seq_along(nodes), function(j) can_split_node(j), logical(1)))
+      
+      if (length(splittable) == 0L) break
+      
+      # pick the largest node to split (most points)
+      sizes <- vapply(splittable, function(j) length(nodes[[j]]$idx), numeric(1))
+      j <- splittable[which.max(sizes)]
+      
+      idx <- nodes[[j]]$idx
+      dim <- choose_dim(idx)
+      sp <- do_split(idx, dim)
+      
+      # enforce min_block_n; if split fails, mark unsplittable by shrinking idx temporarily
+      if (length(sp$left) < min_block_n || length(sp$right) < min_block_n) {
+        # Try splitting on the other axis
+        dim2 <- if (dim == "x") "y" else "x"
+        sp2 <- do_split(idx, dim2)
+        if (length(sp2$left) < min_block_n || length(sp2$right) < min_block_n) {
+          # cannot split this node; remove it from future consideration by setting min_block_n too high effectively
+          # simplest: set its idx length below 2*min_block_n by tagging it
+          nodes[[j]]$idx <- idx[seq_len(min(length(idx), (2L * min_block_n - 1L)))]
+          next
+        } else {
+          sp <- sp2
+        }
+      }
+      
+      # Replace node j with left; append right
+      nodes[[j]]$idx <- sp$left
+      nodes[[length(nodes) + 1L]] <- list(id = length(nodes) + 1L, idx = sp$right)
+    }
+    
+    if (length(nodes) < n_folds) {
+      message(sprintf(
+        "Warning: could only create %d blocks with min_block_n=%d. Consider lowering min_block_n or n_folds.",
+        length(nodes), min_block_n
+      ))
+    }
+    
+    # Build sf rectangles for each node using bounding boxes of the points in that node
+    rects <- lapply(seq_along(nodes), function(k) {
+      idx <- nodes[[k]]$idx
+      xs <- df$.x[idx]; ys <- df$.y[idx]
+      bb <- c(xmin = min(xs), ymin = min(ys), xmax = max(xs), ymax = max(ys))
+      poly <- sf::st_as_sfc(sf::st_bbox(bb), crs = sf::st_crs(train_sf))
+      sf::st_sf(block_id = k, geometry = poly)
+    })
+    
+    blocks_sf <- do.call(rbind, rects)
+    
+    # Assign each point to the unique rectangle it lies in (should be unique by construction)
+    # Use coordinates comparisons for speed / determinism
+    bbs <- sf::st_bbox(blocks_sf) # global; we need per-block bbox
+    per_bb <- lapply(sf::st_geometry(blocks_sf), sf::st_bbox)
+    
+    block_id_for_point <- integer(nrow(df))
+    for (k in seq_along(per_bb)) {
+      bb <- per_bb[[k]]
+      inside <- df$.x >= bb["xmin"] & df$.x <= bb["xmax"] & df$.y >= bb["ymin"] & df$.y <= bb["ymax"]
+      block_id_for_point[inside] <- k
+    }
+    
+    assigned <- train_sf %>%
+      dplyr::mutate(block_id = block_id_for_point)
+    
+    list(blocks_sf = blocks_sf, assigned = assigned)
+  }
+  ## ---- END NEW ----
+  
+  kd <- make_kd_blocks(train_sf, n_folds = n_folds, min_block_n = min_block_n, seed = seed)
+  grid1      <- kd$blocks_sf
+  assigned1  <- kd$assigned
+  
+  ## block_group is now 1:K (K ~= n_folds)
+  block_group <- tibble::tibble(block_id = grid1$block_id, fold_block = grid1$block_id)
+  
+  assigned2 <- assigned1 %>%
+    sf::st_drop_geometry() %>%
+    dplyr::left_join(block_group, by = "block_id")
+  
+  fold_ids <- sort(unique(assigned2$fold_block))
+  buf_m    <- buffer_km * 1000
+  
+  folds_tbl_list      <- vector("list", length(fold_ids))
+  analysis_idx_list   <- vector("list", length(fold_ids))
+  assessment_idx_list <- vector("list", length(fold_ids))
+  
+  for (i in seq_along(fold_ids)) {
+    fid <- fold_ids[i]
+    
+    fold_blocks <- grid1 %>% dplyr::filter(block_id == fid)
+    
+    fold_union  <- sf::st_union(fold_blocks) %>% sf::st_buffer(dist = 0)
+    fold_buffer <- sf::st_buffer(fold_union, dist = buf_m)
+    
+    pts_sf <- train_sf %>% dplyr::mutate(.row_id__ = dplyr::row_number())
+    
+    # If union/buffer dropped CRS, re-attach it (no coordinate change)
+    if (is.na(sf::st_crs(fold_union)))  sf::st_crs(fold_union)  <- sf::st_crs(pts_sf)
+    if (is.na(sf::st_crs(fold_buffer))) sf::st_crs(fold_buffer) <- sf::st_crs(pts_sf)
+    
+    in_assess <- sf::st_intersects(pts_sf, fold_union,  sparse = FALSE)[, 1]
+    in_buffer <- sf::st_intersects(pts_sf, fold_buffer, sparse = FALSE)[, 1]
+    
+    assess_sf <- pts_sf %>% dplyr::filter(in_assess)
+    anal_sf   <- pts_sf %>% dplyr::filter(!in_assess & !in_buffer)
+    
+    assessment_idx_list[[i]] <- assess_sf$.row
+    analysis_idx_list[[i]]   <- anal_sf$.row
+    
+    assess <- assess_sf %>%
+      sf::st_transform(4326) %>%
+      dplyr::mutate(lon = sf::st_coordinates(.)[,1], lat = sf::st_coordinates(.)[,2]) %>%
+      sf::st_drop_geometry() %>%
+      dplyr::select(-.row, -.row_id__)
+    
+    analysis <- anal_sf %>%
+      sf::st_transform(4326) %>%
+      dplyr::mutate(lon = sf::st_coordinates(.)[,1], lat = sf::st_coordinates(.)[,2]) %>%
+      sf::st_drop_geometry() %>%
+      dplyr::select(-.row, -.row_id__)
+    
+    folds_tbl_list[[i]] <- tibble::tibble(
+      fold_id    = fid,
+      analysis   = list(analysis),
+      assessment = list(assessment)
+    )
+  }
+  
+  folds_tbl <- dplyr::bind_rows(folds_tbl_list)
+  
+  rset <- as_manual_rset(analysis_idx_list, assessment_idx_list, data = outer_train_keyed)
+  
+  list(
+    folds_tbl = folds_tbl,
+    rset      = rset,
+    blocks_sf = grid1,
+    buffer_km = buffer_km,
+    crs       = sf::st_crs(train_sf)
+  )
+}
+
 
 ### Helper functions for spatial splitting and folding -------------------------------
 
