@@ -5,12 +5,11 @@
 
 #' @param coarse_tune loss for first hyperparameter tuning step
 #' @param grid_size number of hyperparameter sets
-#' @param model which model type
 #' @return Tibble of loss 
 #' @author Morgan Kain
 #' @export
 
-build_fine_grid <- function(coarse_tune, grid_size, model) {
+build_fine_grid <- function(coarse_tune, grid_size) {
   
   best_set <- coarse_tune %>% 
     group_by(across(c(-loss, -fold))) %>% 

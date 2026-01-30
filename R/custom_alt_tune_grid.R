@@ -10,6 +10,7 @@
 #' @param round fine or coarse, hyperparameter selection proceeds a bit differently depending on the choice
 #' @param fitting_scale identifier to classify fit -- what scale was used in fitting
 #' @param use_lat_lon identifier to classify fit -- was lat and lon used as covariates
+#' @param lambdas
 #' @param hypergrid_id identifier for the hyper set that was used
 #' @param outpath where to save files
 #' @param overwrite boolean to decide if to write over a previously saved output
@@ -17,7 +18,7 @@
 #' @author Morgan Kain
 #' @export
 
-custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale, use_lat_lon, hypergrid_id, outpath, overwrite) {
+custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale, use_lat_lon, lambdas, hypergrid_id, outpath, overwrite) {
   
   workflow.t <- tuning.t$workflow[[1]]
   quantile.t <- tuning.t$quantile[[1]]
@@ -26,7 +27,7 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
     fitname    <- names(grid.t)
     grid.t     <- grid.t[[1]] %>% dplyr::select(-chunk_up) 
     ## Possible lambdas
-    lambda_vec <- c(0, 0.5, 1, 2)
+    lambda_vec <- lambdas 
   } else if (round == "fine") {
     grid.t     <- tuning.t$tune_grid[[1]] %>% dplyr::select(-quantile)
     fitname    <- tuning.t$quantile
@@ -62,6 +63,7 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
  this_quant_fits <- purrr::map(1:nrow(grid.t), .f = function(i) {
     
   grid.tt <- grid.t[i, ]
+  
   if (round == "fine") {
     lambda_vec <- grid.tt$lambda
     eval_scale <- grid.tt$eval_scale
@@ -101,104 +103,47 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
   ## Predictions
   q_hat <- rp$predictions
   
+  ## threshold for tail weighting for higher quantiles
+  qthresh <- ifelse(fitting_scale == "prob", 0.05, qlogis(0.05))
+  
   ## Compute metric
- if (round == "coarse") {
-   pred_loss <- apply(seq_along(quantile.t) %>% matrix(), 1, FUN = function(j) {
+  pred_loss <- apply(seq_along(quantile.t) %>% matrix(), 1, FUN = function(j) {
     
     tau <- quantile.t[j]
     
     ## Tail emphasis only for high quantiles (example)
     if (tau >= 0.8) {
+      
       a <- score_tau(
         truth        = pred_to$y
       , estimate     = q_hat[, j]
       , case_weights = as.numeric(pred_to$weights)
       , quantile     = tau
-      , threshold    = qlogis(0.05)  
+      , threshold    = qthresh 
       , lambda       = lambda_vec   
       )
       a <- data.frame(loss = a) %>% mutate(lambda = lambda_vec) %>%
-        mutate(eval_scale = "logit", .before = 1)
+        mutate(eval_scale = fitting_scale, .before = 1)
       rownames(a) <- NULL
-      
-      b <- score_tau(
-          truth        = pred_to$y %>% plogis()
-        , estimate     = q_hat[, j] %>% plogis()
-        , case_weights = as.numeric(pred_to$weights)
-        , quantile     = tau
-        , threshold    = 0.05  
-        , lambda       = lambda_vec   
-      )
-      b <- data.frame(loss = b) %>% mutate(lambda = lambda_vec) %>%
-        mutate(eval_scale = "prob", .before = 1)
-      rownames(b) <- NULL
+    
     } else {
+      
       a <- pinball_loss(
         truth        = pred_to$y
       , estimate     = q_hat[, j]
       , case_weights = as.numeric(pred_to$weights)
       , quantile     = tau
       )
-      a <- data.frame(loss = a) %>% mutate(lambda = 0) %>%
-        mutate(eval_scale = "logit", .before = 1)
+      a <- data.frame(loss = a) %>% mutate(lambda = 0) %>% mutate(eval_scale = fitting_scale, .before = 1)
       rownames(a) <- NULL
-      
-      b <- pinball_loss(
-        truth        = pred_to$y %>% plogis()
-      , estimate     = q_hat[, j] %>% plogis()
-      , case_weights = as.numeric(pred_to$weights)
-      , quantile     = tau
-      )
-      b <- data.frame(loss = b) %>% mutate(lambda = 0) %>%
-        mutate(eval_scale = "prob", .before = 1)
-      rownames(b) <- NULL
+ 
     }
-    rbind(a, b) %>% mutate(quantile = tau, .before = 1)
+    
+    a %>% mutate(quantile = tau, .before = 1)
+    
   }) %>% do.call("rbind", .)
- } else {
-   pred_loss <- apply(seq_along(quantile.t) %>% matrix(), 1, FUN = function(j) {
-     
-     tau <- quantile.t[j]
-     
-     ## Adjustments based on which coarse fit choices we are now using for this fine fit
-     if (eval_scale == "prob") {
-      pred_to <- pred_to %>% mutate(y = plogis(y))
-      q_hat   <- plogis(q_hat)
-      threshh <- 0.05
-     } else {
-      threshh <- qlogis(0.05)
-     }
-     
-     ## Tail emphasis only for high quantiles (example)
-     if (tau >= 0.8) {
-       a <- score_tau(
-           truth        = pred_to$y
-         , estimate     = q_hat[, j]
-         , case_weights = as.numeric(pred_to$weights)
-         , quantile     = tau
-         , threshold    = threshh
-         , lambda       = lambda_vec   
-       )
-       a <- data.frame(loss = a) %>% mutate(lambda = lambda_vec) %>%
-         mutate(eval_scale = eval_scale, .before = 1)
-       rownames(a) <- NULL
-     } else {
-       a <- pinball_loss(
-           truth        = pred_to$y
-         , estimate     = q_hat[, j]
-         , case_weights = as.numeric(pred_to$weights)
-         , quantile     = tau
-       )
-       a <- data.frame(loss = a) %>% mutate(lambda = 0) %>%
-         mutate(eval_scale = eval_scale, .before = 1)
-       rownames(a) <- NULL
-     }
-     a %>% mutate(quantile = tau, .before = 1)
-   }) %>% do.call("rbind", .) 
- }
-
-  cbind(pred_loss, grid.tt) %>% 
-    mutate(fold = folds.t$id, .before = 1)
+   
+  cbind(pred_loss, grid.tt) %>% mutate(fold = folds.t$id, .before = 1)
   
 })
  

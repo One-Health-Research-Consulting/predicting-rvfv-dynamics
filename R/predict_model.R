@@ -58,10 +58,6 @@ predict_model       <- function(fitted_model_tib, predict_data) {
       , values_to = "Prediction"
     )
   
-  if (fitted_model_tib$eval_scale == "prob") {
-    rf_pred %<>% mutate(Prediction = plogis(Prediction))
-  }
-  
   return(rf_pred)
   
 }

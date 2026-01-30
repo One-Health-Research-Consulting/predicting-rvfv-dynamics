@@ -36,6 +36,7 @@ fitting_debug <- FALSE
 data_input_targets <- tar_plan(
 
   ## Needed data sources
+   ## NOTE: lots of these data are not actually used in the pipeline, but leaving for now
   tar_target(data_sources, c(
     "africa_country_codes"
   , "correcting_ADM1_names_sero"
@@ -66,11 +67,19 @@ data_input_targets <- tar_plan(
 #### A bunch of parameters --------------------------------------------------------
 parameter_targets <- tar_plan(
   
-  ## Scale to fit on
+  ## Scale to fit on ('logit' or 'prob')
   tar_target(fitting_scale, "logit")
   
   ## Whether or not to include lat and lon as covariates
 , tar_target(use_lat_lon, FALSE)
+
+  ## All weightings for tail values for upper quantiles (see custom_alt_tune_grid for details)
+, tar_target(lambdas, c(0, 0.5, 1, 2))
+
+  ## desired weighting of the above lambda vector to select out for model fitting and everything
+   ## downstream from that
+  ## NOTE: lambdas used for hyperparameter tuning, need to pick one for selecting best hyper for model fitting
+, tar_target(lambda_selected, 0)
   
   ## radius from each level of precision of lat long seroprevalence data
 , tar_target(spatial_distance, data.frame(
@@ -80,6 +89,7 @@ parameter_targets <- tar_plan(
   , Precise_Location   = 10))
   
   ## Squeeze prior (Jeffrey's being 0.5, 1 -- but we probably want something a bit lighter)
+   ## NOTE: only used if fitting on the logit scale to avoid -Inf, 0s left 0 if fitting on prob scale
 , tar_target(squeezing_prior, c(0.125, 0.25))
   
   ## Model types and tuning parameters
@@ -284,6 +294,7 @@ analysis_targets <- tar_plan(
   , round         = "coarse"
   , fitting_scale = fitting_scale
   , use_lat_lon   = use_lat_lon
+  , lambdas       = lambdas
   , hypergrid_id  = hyperparam_grid$grid_id
   , outpath       = "outputs/coarse_grid_tuning"
   , overwrite     = FALSE)
@@ -291,9 +302,7 @@ analysis_targets <- tar_plan(
   , error   = "null"
   , format  = "file")
   
- , tar_target(tuned_model_rf, {
-     purrr::map(tuned_model_rf_files, .f = function(x){readRDS(x)}) %>% bind_rows()
-   })
+ , tar_target(tuned_model_rf, { purrr::map(tuned_model_rf_files, .f = function(x){readRDS(x)}) %>% bind_rows() })
 
   ## Second stage of tuning: fine grid for RF around the best set *for each quantile* found in the 
    ## coarse grid search. In the coarse grid search we extract all quantiles for each fit over the
@@ -302,8 +311,7 @@ analysis_targets <- tar_plan(
    ## best overall fitted cdf
 , tar_target(second_grid_rf, build_fine_grid(
     coarse_tune = tuned_model_rf
-  , grid_size   = 15
-  , model       = "rf") %>% 
+  , grid_size   = 10) %>% 
     rowwise() %>%
     mutate(sample.fraction = min(sample.fraction, 0.98)))
   
@@ -329,6 +337,7 @@ analysis_targets <- tar_plan(
   , round         = "fine"
   , fitting_scale = fitting_scale
   , use_lat_lon   = use_lat_lon
+  , lambdas       = NULL
   , hypergrid_id  = hyperparam_grid$grid_id
   , outpath       = "outputs/fine_grid_tuning"
   , overwrite     = FALSE)
@@ -336,9 +345,7 @@ analysis_targets <- tar_plan(
   , error         = "null"
   , format        = "file")
 
-, tar_target(tuned_model_rf_fine, {
-    purrr::map(tuned_model_rf_fine_files, .f = function(x){readRDS(x)}) %>% bind_rows()
-  })
+, tar_target(tuned_model_rf_fine, { purrr::map(tuned_model_rf_fine_files, .f = function(x){readRDS(x)}) %>% bind_rows() })
 
   ## Now that we have tuned our model we can bring all of this back together and
    ## identify the best set of hyperparameters for each method. Once done, we can
@@ -371,17 +378,24 @@ analysis_targets <- tar_plan(
     , error         = "null"
     , format        = "file")
 
-, tar_target(fitted_model_rf_for_VI, {
-    fit <- fit_model_rf(
-      best_set.t = rf_wf_for_vi
-    , train_data = splitted_data$outer_train
-    , purpose    = "VI")
-    bind_cols(rf_wf_for_vi, fit)
-    }, pattern = map(rf_wf_for_vi))
+, tar_target(fitted_model_rf_for_VI_files, 
+    fit_model_rf(
+      best_set.t    = rf_wf_for_vi
+    , train_data    = splitted_data$outer_train
+    , workfl        = prepped_workflow_rf$workflow
+    , purpose       = "VI"
+    , fitting_scale = fitting_scale
+    , use_lat_lon   = use_lat_lon
+    , hypergrid_id  = hyperparam_grid$grid_id
+    , outpath       = "outputs/fitted_models_for_VI"
+    , overwrite     = FALSE)
+    , pattern       = map(rf_wf_for_vi)
+    , error         = "null"
+    , format        = "file")
 
 ## Join together fits if multiple method or rename if one method
- , tar_target(fitted_models       , purrr::map(fitted_model_rf_files, .f = function(x){readRDS(x)}) %>% bind_rows())
- , tar_target(fitted_models_for_VI, fitted_model_rf_for_VI)
+ , tar_target(fitted_models       , filter_models(fitted_model_rf_files, lambda_selected, fitting_scale))
+ , tar_target(fitted_models_for_VI, filter_models(fitted_model_rf_for_VI_files, lambda_selected, fitting_scale))
 
 )
 
