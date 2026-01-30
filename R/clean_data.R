@@ -6,12 +6,13 @@
 #' @param raw_data nested tibble of raw data
 #' @param squeeze_prior adjustment to proportions for inverse logit
 #' @param africa_regions ADM regions for all African countries
+#' @param fitting_scale what scale to use to fit the model (probability or logit)
 #'
 #' @return nested tibble of cleaned data
 #' @author Morgan Kain
 #' @export
 
-clean_data <- function(raw_data, squeeze_prior, africa_regions) {
+clean_data <- function(raw_data, squeeze_prior, africa_regions, fitting_scale) {
   
   raw_data %<>% mutate(cleaned_data = NA, summarized_data = NA)
   
@@ -24,9 +25,17 @@ clean_data <- function(raw_data, squeeze_prior, africa_regions) {
       N, N_pos, Seroprevalence, Species
     , Country, Country_Location, Region_Location, SubRegion_Location, Precise_Location
     , Latitude, Longitude, Outbreak_Numeric
-    ) %>% mutate(
-      y = qlogis((N_pos + squeeze_prior[1])/(N + squeeze_prior[2])), .after = Seroprevalence
-    ) %>% mutate(
+    )
+  
+  if (fitting_scale == "probability") {
+    sero_data %<>% mutate(y = Seroprevalence, .after = Seroprevalence)
+  } else if (fitting_scale == "logit") {
+    sero_data %<>% mutate(y = qlogis((N_pos + squeeze_prior[1])/(N + squeeze_prior[2])), .after = Seroprevalence)
+  } else {
+    stop("Choose either seroprevalence or logit for fitting_scale")
+  }
+  
+  sero_data %<>% mutate(
       Species = plyr::mapvalues(
         Species
       , from = c(

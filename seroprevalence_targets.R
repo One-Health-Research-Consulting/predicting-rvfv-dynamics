@@ -66,8 +66,14 @@ data_input_targets <- tar_plan(
 #### A bunch of parameters --------------------------------------------------------
 parameter_targets <- tar_plan(
   
+  ## Scale to fit on
+  tar_target(fitting_scale, "logit")
+  
+  ## Whether or not to include lat and lon as covariates
+, tar_target(use_lat_lon, FALSE)
+  
   ## radius from each level of precision of lat long seroprevalence data
-  tar_target(spatial_distance, data.frame(
+, tar_target(spatial_distance, data.frame(
     Country_Location   = NA 
   , Region_Location    = 150
   , SubRegion_Location = 50
@@ -112,7 +118,8 @@ data_processing_targets <- tar_plan(
   tar_target(partially_cleaned_data, clean_data(
     raw_data       = imported_data
   , squeeze_prior  = squeezing_prior
-  , africa_regions = africa_regions))
+  , africa_regions = africa_regions
+  , fitting_scale  = fitting_scale))
   
   ## Summarize covariate data spatially for the scale of all seroprevalence data
 , tar_target(finalized_data, finalize_data(
@@ -205,8 +212,8 @@ analysis_prep_targets <- tar_plan(
                   ggplot(., aes(lon, lat)) + geom_point(aes(colour = fold_id)) }})
 
   ## Create model "recipe"
-, tar_target(model_recipe,
-              recipe(y ~ ., data = splitted_data$outer_train) %>%
+, tar_target(model_recipe, {
+              modrec <- recipe(y ~ ., data = splitted_data$outer_train) %>%
                ## Some extra safety for factors
                step_string2factor(all_nominal_predictors()) %>%
                step_other(all_nominal_predictors(), threshold = 0.005) %>%
@@ -219,16 +226,27 @@ analysis_prep_targets <- tar_plan(
                step_scale(all_numeric_predictors()) %>%
                ## ID columns not to be used in model fitting
                update_role(block_id, new_role = "id") %>%
-               update_role(raw_id, new_role = "id") %>% 
-               update_role(lon, new_role = "id") %>%
-               update_role(lat, new_role = "id"))
+               update_role(raw_id, new_role = "id") 
+             
+             if (!use_lat_lon) {
+               modrec %<>% update_role(lon, new_role = "id") %>%
+                 update_role(lat, new_role = "id")
+             }
+              modrec
+            })
+
+  ## Build the hyperparameter grid
+, tar_target(hyperparam_grid, build_hyperparameter_grid(
+    rf_tune_pars = rf_tune_pars
+  , grid_path    = "data/hypergrid"
+  , overwrite    = FALSE
+  , seed         = 236476234))
 
   ## Prep work to build the structures needed for parameter tuning
 , tar_target(prepared_tuning, prepare_for_tuning(
     all_quantiles = target_quantiles
-  , rf_tune_pars  = rf_tune_pars
   , model_def     = model_recipe
-  ))
+  , hypergrid     = hyperparam_grid$rf_grid[[1]]))
 
   ## Prep for model tuning. Need to jump through some hoops here because all of the pipeline
    ## previously was written to simply call tune::tune_grid. However, this does not work for
@@ -243,8 +261,7 @@ analysis_prep_targets <- tar_plan(
 , tar_target(prepped_workflow_only, prepped_workflow_rf %>% dplyr::select(-tune_grid))
 , tar_target(hyper_grid, prepped_workflow_rf$tune_grid[[1]] %>% 
                mutate(index = seq(n()), chunk_up = floor(index / 10) + 1) %>%
-               split_tibble(., "chunk_up")
-             )
+               split_tibble(., "chunk_up"))
 
   ## For pipeline debugging
 , tar_target(prepped_folds_DEBUG, build_prepped_folds_DEBUG(prepped_folds))
@@ -261,12 +278,15 @@ analysis_targets <- tar_plan(
   
   ## First stage of tuning: coarse grid RF
   tar_target(tuned_model_rf_files, custom_alt_tune_grid(
-    tuning.t    = prepped_workflow_rf
-  , folds.t     = prepped_folds
-  , grid.t      = hyper_grid
-  , round       = "coarse"
-  , outpath     = "outputs/coarse_grid_tuning"
-  , overwrite   = FALSE)
+    tuning.t      = prepped_workflow_rf
+  , folds.t       = prepped_folds
+  , grid.t        = hyper_grid
+  , round         = "coarse"
+  , fitting_scale = fitting_scale
+  , use_lat_lon   = use_lat_lon
+  , hypergrid_id  = hyperparam_grid$grid_id
+  , outpath       = "outputs/coarse_grid_tuning"
+  , overwrite     = FALSE)
   , pattern = cross(prepped_folds, hyper_grid)
   , error   = "null"
   , format  = "file")
@@ -303,15 +323,18 @@ analysis_targets <- tar_plan(
 
   ## Tuning for fine grid
 , tar_target(tuned_model_rf_fine_files, custom_alt_tune_grid(
-    tuning.t  = prepped_workflow_rf_fine_DEBUG
-  , folds.t   = prepped_folds_DEBUG
-  , grid.t    = NULL
-  , round     = "fine"
-  , outpath   = "outputs/fine_grid_tuning"
-  , overwrite = FALSE)
-  , pattern  = cross(prepped_workflow_rf_fine_DEBUG, prepped_folds_DEBUG)
-  , error    = "null"
-  , format   = "file")
+    tuning.t      = prepped_workflow_rf_fine
+  , folds.t       = prepped_folds
+  , grid.t        = NULL
+  , round         = "fine"
+  , fitting_scale = fitting_scale
+  , use_lat_lon   = use_lat_lon
+  , hypergrid_id  = hyperparam_grid$grid_id
+  , outpath       = "outputs/fine_grid_tuning"
+  , overwrite     = FALSE)
+  , pattern       = cross(prepped_workflow_rf_fine, prepped_folds)
+  , error         = "null"
+  , format        = "file")
 
 , tar_target(tuned_model_rf_fine, {
     purrr::map(tuned_model_rf_fine_files, .f = function(x){readRDS(x)}) %>% bind_rows()
@@ -335,15 +358,18 @@ analysis_targets <- tar_plan(
   ## Fit with the best. Need the best parameter sets and the prepared workflows for each quantile
 , tar_target(fitted_model_rf_files, 
     fit_model_rf(
-      best_set.t = selected_best_rf
-    , train_data = splitted_data$outer_train
-    , workfl     = prepped_workflow_rf$workflow
-    , purpose    = "prediction"
-    , outpath    = "outputs/fitted_models"
-    , overwrite  = FALSE)
-    , pattern = map(selected_best_rf)
-    , error   = "null"
-    , format  = "file")
+      best_set.t    = selected_best_rf
+    , train_data    = splitted_data$outer_train
+    , workfl        = prepped_workflow_rf$workflow
+    , purpose       = "prediction"
+    , fitting_scale = fitting_scale
+    , use_lat_lon   = use_lat_lon
+    , hypergrid_id  = hyperparam_grid$grid_id
+    , outpath       = "outputs/fitted_models"
+    , overwrite     = FALSE)
+    , pattern       = map(selected_best_rf)
+    , error         = "null"
+    , format        = "file")
 
 , tar_target(fitted_model_rf_for_VI, {
     fit <- fit_model_rf(

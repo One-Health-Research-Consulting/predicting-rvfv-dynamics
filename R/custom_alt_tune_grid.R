@@ -8,13 +8,16 @@
 #' @param folds.t CV fold
 #' @param grid.t hyperparameter set
 #' @param round fine or coarse, hyperparameter selection proceeds a bit differently depending on the choice
+#' @param fitting_scale identifier to classify fit -- what scale was used in fitting
+#' @param use_lat_lon identifier to classify fit -- was lat and lon used as covariates
+#' @param hypergrid_id identifier for the hyper set that was used
 #' @param outpath where to save files
 #' @param overwrite boolean to decide if to write over a previously saved output
 #' @return Tibble of loss | 
 #' @author Morgan Kain
 #' @export
 
-custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, outpath, overwrite) {
+custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale, use_lat_lon, hypergrid_id, outpath, overwrite) {
   
   workflow.t <- tuning.t$workflow[[1]]
   quantile.t <- tuning.t$quantile[[1]]
@@ -41,6 +44,12 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, outpath, over
     , folds.t$id
     , "_"
     , fitname
+    , "_"
+    , fitting_scale
+    , "_"
+    , use_lat_lon
+    , "_"
+    , hypergrid_id
     , ".Rds"
     , sep = "")
   

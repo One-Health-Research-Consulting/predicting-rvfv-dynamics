@@ -12,7 +12,8 @@
 #' @author Morgan Kain
 #' @export
 
-fit_model_rf   <- function(best_set.t, train_data, workfl, purpose, outpath, overwrite) {
+fit_model_rf   <- function(best_set.t, train_data, workfl, purpose
+                           , fitting_scale, use_lat_lon, hypergrid_id, outpath, overwrite) {
   
   ## Set filenames
   save_filename <- paste(
@@ -25,6 +26,12 @@ fit_model_rf   <- function(best_set.t, train_data, workfl, purpose, outpath, ove
     , best_set.t$eval_scale
     , "_"
     , best_set.t$lambda
+    , "_"
+    , fitting_scale
+    , "_"
+    , use_lat_lon
+    , "_"
+    , hypergrid_id
     , ".Rds"
     , sep = "")
   

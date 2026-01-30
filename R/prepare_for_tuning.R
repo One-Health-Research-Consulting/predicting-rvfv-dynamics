@@ -4,13 +4,13 @@
 #' @title prepare_for_tuning
 
 #' @param all_quantiles Set of quantiles
-#' @param rf_tune_pars tuning parameters for random forest
 #' @param model_def model definition as a recipe
+#' @param hypergrid hyperparameter grid generated in another target
 #' @return Tibble of search grid and other needs for model tuning
 #' @author Morgan Kain
 #' @export
 
-prepare_for_tuning <- function(all_quantiles, rf_tune_pars, model_def) {
+prepare_for_tuning <- function(all_quantiles, model_def, hypergrid) {
   
   #### Set up model---- -----------------------------------------------------------
   ## random forest
@@ -49,28 +49,13 @@ prepare_for_tuning <- function(all_quantiles, rf_tune_pars, model_def) {
     add_model(rf_spec) %>% 
     add_case_weights(weights)
   
-  #### Hyperparameter search and tuning grid ----------------------------------------
-  rf_grid <- with(rf_tune_pars, grid_space_filling(
-    trees(range = c(tree_min, tree_max))
-  , mtry(range = c(mtry_min, mtry_max))
-  , min_n(range = c(minn_min, minn_max))
-  , sample_prop(range = c(samp_min, samp_max))
-  , tree_depth(range = c(depth_min, depth_max))
-  , size = size))
-  
-  rf_grid <- rf_grid %>% 
-    rename(
-      max.depth       = tree_depth
-    , sample.fraction = sample_size
-    ) %>% filter_grid(., 60)
-
   return(
     tibble(
       Method     = "rf"
     , quantile   = all_quantiles %>% list()
     , model_spec = rf_spec %>% list()
     , workflow   = rf_wf   %>% list()
-    , tune_grid  = rf_grid %>% list()
+    , tune_grid  = hypergrid %>% list()
     )
   )
 
