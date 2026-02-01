@@ -27,12 +27,12 @@ clean_data <- function(raw_data, squeeze_prior, africa_regions, fitting_scale) {
     , Latitude, Longitude, Outbreak_Numeric
     )
   
-  if (fitting_scale == "probability") {
+  if (fitting_scale == "prob") {
     sero_data %<>% mutate(y = Seroprevalence, .after = Seroprevalence)
   } else if (fitting_scale == "logit") {
     sero_data %<>% mutate(y = qlogis((N_pos + squeeze_prior[1])/(N + squeeze_prior[2])), .after = Seroprevalence)
   } else {
-    stop("Choose either seroprevalence or logit for fitting_scale")
+    stop("Choose either prob or logit for fitting_scale")
   }
   
   sero_data %<>% mutate(

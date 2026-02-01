@@ -112,7 +112,7 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
     tau <- quantile.t[j]
     
     ## Tail emphasis only for high quantiles (example)
-    if (tau >= 0.8) {
+    if (tau >= 0.7) {
       
       a <- score_tau(
         truth        = pred_to$y

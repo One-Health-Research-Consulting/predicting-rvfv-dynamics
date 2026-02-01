@@ -4,12 +4,13 @@
 #' @title build_cdf_pdf
 
 #' @param preds fitted model
+#' @param fitting_scale identifier to classify fit -- what scale was used in fitting
 #' @param debugging TRUE/FALSE for printout to try and get to the bottom of some errors
 #' @return Tibble of fine-grained predictions across full quantiles
 #' @author Morgan Kain
 #' @export
 
-build_cdf_pdf <- function(preds, debugging) {
+build_cdf_pdf <- function(preds, fitting_scale, debugging) {
   
   ## Range on the logit scale over which to predict quantiles
   new_preds <- seq(0.001, 0.999, by = 0.001) %>% qlogis()
@@ -29,8 +30,7 @@ build_cdf_pdf <- function(preds, debugging) {
         a <- strsplit(x, split = "")[[1]]
         a[c(-1, -length(a))] %>% paste(., collapse = "") 
       }) %>% as.numeric()) %>% 
-      ungroup(Quantile) %>%
-      mutate(Prediction = qlogis(Prediction)) 
+      ungroup(Quantile)
     
     uni_point_id <- unique(preds.t$point_id)
     
@@ -41,10 +41,21 @@ build_cdf_pdf <- function(preds, debugging) {
     filter(point_id == uni_point_id[i]) %>%
     ungroup() %>%
     dplyr::select(Method, Quantile, Prediction) %>%
-    mutate(Quantile = Quantile / 100, Quantile = qlogis(Quantile)) %>%
+    mutate(Quantile = Quantile / 100) %>%
     rename(x = Prediction, y = Quantile) %>%
-    mutate(y = plogis(y)) %>%
     mutate(x = ifelse(is.infinite(x), min(x[!is.infinite(x)]), x))
+  
+  if (fitting_scale == "prob") {
+     dat_to_fit %<>% arrange(desc(y))
+    ## Invent some "sensible" spacing for the lower tail for fitting the CDF on the logit scale
+    for (z in 3:nrow(dat_to_fit)) {
+     if (dat_to_fit[z, ]$x == 0) {
+       dat_to_fit[z, ]$x <- dat_to_fit[z - 1, ]$x * (dat_to_fit[z - 1, ]$x / dat_to_fit[z - 2, ]$x)
+     }
+    }
+    dat_to_fit %<>% mutate(x = ifelse(x == 1, 0.999, x))
+    dat_to_fit %<>% arrange(y) %>% mutate(x = qlogis(x))
+  }
   
   if (debugging) print(head(dat_to_fit))
 
@@ -58,7 +69,7 @@ build_cdf_pdf <- function(preds, debugging) {
    ## k = 5 pretty reasonable for most patterns, but some where the same value is estimated across
    ## a few different quantiles k = 5 can be too much
   no_fit  <- TRUE
-  start_k <- 5
+  start_k <- 10
   while(no_fit) {
     try_fit <- try({
       scasm(y ~ s(x, bs = "sc", xt = "m+", k = start_k), family = betar(link = "logit"), data = dat_to_fit)

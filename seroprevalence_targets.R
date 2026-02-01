@@ -68,20 +68,21 @@ data_input_targets <- tar_plan(
 parameter_targets <- tar_plan(
   
   ## Scale to fit on ('logit' or 'prob')
-  tar_target(fitting_scale, "logit")
+  tar_target(fitting_scale, "prob")
   
   ## Whether or not to include lat and lon as covariates
-, tar_target(use_lat_lon, FALSE)
+, tar_target(use_lat_lon, TRUE)
 
   ## All weightings for tail values for upper quantiles (see custom_alt_tune_grid for details)
-, tar_target(lambdas, c(0, 0.5, 1, 2))
+, tar_target(lambdas, c(0, 0.5, 1, 2, 2.5))
 
   ## desired weighting of the above lambda vector to select out for model fitting and everything
    ## downstream from that
   ## NOTE: lambdas used for hyperparameter tuning, need to pick one for selecting best hyper for model fitting
-, tar_target(lambda_selected, 0)
+, tar_target(lambda_selected, 2.5)
   
   ## radius from each level of precision of lat long seroprevalence data
+   ## NOTE: alternatively, could assign a lower weight to bigger areas but use the same scale of covariates
 , tar_target(spatial_distance, data.frame(
     Country_Location   = NA 
   , Region_Location    = 150
@@ -94,7 +95,7 @@ parameter_targets <- tar_plan(
   
   ## Model types and tuning parameters
 , tar_target(modeling_methods, "rf")
-, tar_target(target_quantiles, c(0.02, 0.05, seq(0.1, 0.9, by = 0.1), 0.95, 0.98))
+, tar_target(target_quantiles, c(0.02, 0.05, seq(0.1, 0.9, by = 0.1), 0.95, 0.98, 0.99, 0.995))
 , tar_target(rf_tune_pars, data.frame(
     ## Number of trees for the Random Forest fit
     ## More trees = [theoretically] better fit, longer runtime
@@ -297,7 +298,7 @@ analysis_targets <- tar_plan(
   , lambdas       = lambdas
   , hypergrid_id  = hyperparam_grid$grid_id
   , outpath       = "outputs/coarse_grid_tuning"
-  , overwrite     = FALSE)
+  , overwrite     = TRUE)
   , pattern = cross(prepped_folds, hyper_grid)
   , error   = "null"
   , format  = "file")
@@ -340,7 +341,7 @@ analysis_targets <- tar_plan(
   , lambdas       = NULL
   , hypergrid_id  = hyperparam_grid$grid_id
   , outpath       = "outputs/fine_grid_tuning"
-  , overwrite     = FALSE)
+  , overwrite     = TRUE)
   , pattern       = cross(prepped_workflow_rf_fine, prepped_folds)
   , error         = "null"
   , format        = "file")
@@ -373,7 +374,7 @@ analysis_targets <- tar_plan(
     , use_lat_lon   = use_lat_lon
     , hypergrid_id  = hyperparam_grid$grid_id
     , outpath       = "outputs/fitted_models"
-    , overwrite     = FALSE)
+    , overwrite     = TRUE)
     , pattern       = map(selected_best_rf)
     , error         = "null"
     , format        = "file")
@@ -416,8 +417,9 @@ prediction_targets <- tar_plan(
   
   ## Generate cdfs and pdfs for all data points for all modeling methods
 , tar_target(built_cdf_pdf, build_cdf_pdf(
-    preds        = prepared_predictions_test
-  , debugging    = FALSE
+    preds         = prepared_predictions_test
+  , fitting_scale = fitting_scale
+  , debugging     = FALSE
   ), pattern = map(prepared_predictions_test))
 
   ## Estimates for all training and test data (all empirical data)
@@ -434,6 +436,8 @@ prediction_targets <- tar_plan(
              , tibble(
                  chunk = Africa_covariate_set %>%
                    filter(Species == "Cattle") %>%
+                   mutate(N_as_pred = log(100)) %>%
+                   mutate(y = NA, .after = index) %>%
                    ## irrelevant because this is just an index column and it means nothing for out of sample predictions
                    mutate(chunk_up = floor(index / 250) + 1, raw_id = 1) %>% 
                    split_tibble(., "chunk_up") %>% unname()))
@@ -455,13 +459,14 @@ prediction_targets <- tar_plan(
   ## Make predictions for entire map, but do so a chunk at a time and only save the 
    ## summarized output for memory considerations
 , tar_target(prepared_predictions_map_rf, out_of_data_est_wrapper(
-    preds        = fitted_model_rf
-  , pred_clusts  = distributional_summaries_all$clusters[[1]]
-  , predict_data = xy_chunked
-  , cdfmat       = cdfmat_rf
-  , proto        = proto_rf
-  , seps         = seps_rf
-  , Method       = "rf")
+    preds         = fitted_models
+  , pred_clusts   = distributional_summaries_all$clusters[[1]]
+  , predict_data  = xy_chunked
+  , cdfmat        = cdfmat_rf
+  , proto         = proto_rf
+  , seps          = seps_rf
+  , fitting_scale = fitting_scale
+  , Method        = "rf")
   , pattern = map(xy_chunked)
   , error = "null")
 
@@ -506,6 +511,12 @@ diagnosis_targets <- tar_plan(
 , tar_target(crps_outcomes, generate_crps_metric(
     dat   = model_data_updated %>% filter(data_type == "test")
   , preds = built_cdf_pdf))
+
+  ## Calculate PIT from fitted CDFs for test data
+, tar_target(pit_outcomes, generate_pit_metric(
+    dat         = model_data_updated %>% filter(data_type == "test") 
+  , preds       = built_cdf_pdf
+  , fitscale_d  = "logit"))
 
   ## Calculate variable importance and partial dependence patterns for the top few variables
 , tar_target(variable_importance, calculate_variable_importance(

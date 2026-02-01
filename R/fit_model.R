@@ -23,8 +23,6 @@ fit_model_rf   <- function(best_set.t, train_data, workfl, purpose
     , "_"
     , best_set.t$quantile
     , "_"
-    , best_set.t$eval_scale
-    , "_"
     , best_set.t$lambda
     , "_"
     , fitting_scale
@@ -64,7 +62,7 @@ fit_model_rf   <- function(best_set.t, train_data, workfl, purpose
     bind_cols(
     .
   , tibble(
-    full_fitted_workflow = final_rf_fit %>% list()
+      full_fitted_workflow = final_rf_fit %>% list()
     , fitted_model         = rf_extracted_fit %>% list()
     , variable_import      = vi_rf %>% list()
   ))

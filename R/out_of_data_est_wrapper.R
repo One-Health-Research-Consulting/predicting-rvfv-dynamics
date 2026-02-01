@@ -8,21 +8,22 @@
 #' @param cdfmat The full predicted cdfs for all of the empirical data 
 #' @param proto the prototypical cdf shapes
 #' @param seps the most unique of the cdf shapes
+#' @param fitting_scale fitting_scale
 #' @param Method which modeling method
 #' @return Tibble of fine-grained predictions across full quantiles
 #' @author Morgan Kain
 #' @export
 
-out_of_data_est_wrapper <- function(preds, pred_clusts, predict_data, cdfmat, proto, seps, Method) {
+out_of_data_est_wrapper <- function(preds, pred_clusts, predict_data, cdfmat, proto, seps, fitting_scale, Method) {
   
   ## First build the predictions
   for (i in 1:nrow(preds)) {
     
-    tp <- build_predictions_wrapper(
-      fitted_model = preds[i, ]
-    , predict_data = predict_data$chunk[[1]]
+    tp <- predict_model(
+      fitted_model_tib = preds[i, ]
+    , predict_data     = predict_data$chunk[[1]]
     )
-    
+
     if (i == 1) {
       prepared_predictions <- tp
     } else {
@@ -51,8 +52,8 @@ out_of_data_est_wrapper <- function(preds, pred_clusts, predict_data, cdfmat, pr
     mutate(point_id = index)
   
   ## Then calculate the cdfs for all of these points
-  map_cdfs   <- build_cdf_pdf(preds = tibble(chunk = prepared_predictions %>% list())   , debugging = FALSE)
-  map_cdfs.s <- build_cdf_pdf(preds = tibble(chunk = prepared_predictions.s %>% list()) , debugging = FALSE)
+  map_cdfs   <- build_cdf_pdf(preds = tibble(chunk = prepared_predictions %>% list())   , fitting_scale = fitting_scale, debugging = FALSE)
+  map_cdfs.s <- build_cdf_pdf(preds = tibble(chunk = prepared_predictions.s %>% list()) , fitting_scale = fitting_scale, debugging = FALSE)
   
   cdf_list <- bind_rows(map_cdfs, map_cdfs.s) %>% mutate(cdf_type = c("separated", "summarized"))
   
@@ -112,13 +113,17 @@ out_of_data_est_wrapper <- function(preds, pred_clusts, predict_data, cdfmat, pr
           dist_from_lin_ord_mean <- (tcdf$cdf - tcdf$Prediction) %>% mean()
           dist_from_lin_ord_max  <- (tcdf$cdf - tcdf$Prediction) %>% max()
           cdf_median             <- seq(0.000, 0.999, by = 0.001)[which(tcdf$cdf >= 0.5)[1]]
-          cdf_lwr                <- tcdf$cdf[101]
+          cdf_1                  <- tcdf$cdf[11]
+          cdf_10                 <- tcdf$cdf[101]
+          cdf_90                 <- tcdf$cdf[901]
           cdf_moments            <- get_cdf_moments(seq(0.000, 0.999, by = 0.001), tcdf$cdf)
           tcomp.f  %<>% mutate(
             dist_from_lin_mean = dist_from_lin_ord_mean
           , dist_from_lin_max  = dist_from_lin_ord_max
           , cdf_median         = cdf_median
-          , cdf_lwr            = cdf_lwr
+          , cdf_1              = cdf_1
+          , cdf_10             = cdf_10
+          , cdf_90             = cdf_90
             ) %>% bind_cols(., cdf_moments)
           
           if (p == 1) {

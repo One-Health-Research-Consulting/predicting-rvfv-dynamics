@@ -32,10 +32,7 @@ predict_model       <- function(fitted_model_tib, predict_data) {
    ## full model fitted workflow
   rec_prep <- extract_recipe(modd) 
   x_new    <- bake(rec_prep, new_data = predict_data)
-  
-  ## Drop outcome / weights if present -- not used in prediction
-  x_new <- dplyr::select(x_new, -any_of(c("y")), -where(hardhat::is_case_weights))
-  
+
   ## Get the ranger engine
   eng <- extract_fit_engine(modd)
   
@@ -56,7 +53,8 @@ predict_model       <- function(fitted_model_tib, predict_data) {
         contains("%")
       , names_to  = "Quantile"
       , values_to = "Prediction"
-    )
+    ) %>%
+    relocate(Quantile, Prediction, .after = y)
   
   return(rf_pred)
   

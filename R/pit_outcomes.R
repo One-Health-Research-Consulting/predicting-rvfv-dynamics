@@ -5,16 +5,23 @@
 
 #' @param dat model_data_updated %>% filter(data_type == "test") 
 #' @param preds built_cdf_pdf
-#' @param fitscale_d desired scale of seroprevalence for model fitting
 #' @return Tibble of search grid and other needs for model tuning
 #' @author Morgan Kain
 #' @export
 
-pit_outcomes <- function(dat, preds, fitscale_d) {
+generate_pit_metric <- function(dat, preds) {
   
   ## Extract cdfs in the test set
   preds <- built_cdf_pdf %>% dplyr::select(cdfs) %>% unnest(cdfs) %>%
-    filter(point_id %in% dat$point_id)
+    filter(point_id %in% dat$point_id) 
+  
+  ## If there are any failures remove them
+  missids <- dat$point_id[which(dat$point_id %notin% preds$point_id)]
+  if (length(missids) > 0) {
+    point_ids <- dat$point_id[-dat$point_id[which(dat$point_id %notin% preds$point_id)]]
+  } else {
+    point_ids <- dat$point_id
+  }
   
   ## Build the required data structures
    ## y_grid is just the grid over seroprevalence for whicht he cdf is calculated
@@ -27,12 +34,55 @@ pit_outcomes <- function(dat, preds, fitscale_d) {
     dplyr::select(-point_id) %>% as.matrix()
   
   ## True values
-  y_obs  <- dat %>% arrange(point_id) %>% pull(y) 
+  y_obs  <- dat %>% arrange(point_id) %>% filter(point_id %in% point_ids) %>% pull(y)
 
+  ## Data for prediction
   X_test <- dat %>% arrange(point_id) %>% 
     dplyr::select(-c(point_id, data_type, lon, lat, weights, raw_id, y, block_id))
+  
+  ## Sample size
   N_test <- dat %>% arrange(point_id) %>% pull(N_as_pred) %>% exp() %>% round()
   
+  ## PIT for estimated CDF
+  u <- randomized_pit(Fhat, y_grid, y_obs, eps0 = 0)
+  
+  
+  ## Binomial Noise injected Probability Integral Transform ------------------------
+  
+  ## Monte Carlo draws per test point
+  M <- 2000   
+  
+  ## list of length n_test; each element is numeric vector length M
+  y_draws <- vector("list", length = nrow(Fhat))
+  
+  for (i in seq_len(nrow(Fhat))) {
+    
+    ## 1) draw latent prevalences
+    p_draw <- draw_from_cdf(
+      Frow = Fhat[i, ]
+    , grid = y_grid
+    , M    = M)
+    
+    ## 2) binomial sampling
+    k_draw <- rbinom(
+      n    = M
+    , size = N_test[i]
+    , prob = p_draw)
+    
+    # 3) observed ratios
+    y_draws[[i]] <- k_draw / N_test[i]
+  }
+  
+  u2 <- vapply(seq_along(y_draws), function(i) {
+    rand_pit(y_draws[[i]], y_obs[i])
+  }, numeric(1))
+  
+  return(
+    tibble(
+      PIT   = u %>% list()
+    , PIT_b = u2 %>% list()
+    )
+  )
   
 }
 
@@ -67,7 +117,7 @@ q_at <- function(F_row, y_grid, tau) {
 
 ## Calculate the PIT, doing a bit of "smudging" at 0 due to collapsing of density at 0 / 0.001 given
  ## how the CDF is generated for the discrete grid
-randomized_pit <- function(Fhat, y_grid, y_obs, eps0 = 0) {
+randomized_pit       <- function(Fhat, y_grid, y_obs, eps0 = 0) {
   
   n <- length(y_obs)
   u <- numeric(n)
