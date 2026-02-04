@@ -75,7 +75,7 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
     extract_spec_parsnip() %>% 
     finalize_model(grid.tt)
   
-  workflow.t %<>% update_model(model)
+  workflow.t %<>% update_model(model) 
   
   ## Extract the testing data
   pred_to <- assessment(folds.t$splits[[1]])
@@ -117,7 +117,7 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
       a <- score_tau(
         truth        = pred_to$y
       , estimate     = q_hat[, j]
-      , case_weights = as.numeric(pred_to$weights)
+      , case_weights = as.numeric(pred_to$case_wt)
       , quantile     = tau
       , threshold    = qthresh 
       , lambda       = lambda_vec   
@@ -131,7 +131,7 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
       a <- pinball_loss(
         truth        = pred_to$y
       , estimate     = q_hat[, j]
-      , case_weights = as.numeric(pred_to$weights)
+      , case_weights = as.numeric(pred_to$case_wt)
       , quantile     = tau
       )
       a <- data.frame(loss = a) %>% mutate(lambda = 0) %>% mutate(eval_scale = fitting_scale, .before = 1)

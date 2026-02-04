@@ -5,36 +5,44 @@
 
 #' @param preds fitted model
 #' @param fitting_scale identifier to classify fit -- what scale was used in fitting
+#' @param smooth_zeros smooth the left tail with TRUE or just add a small eps to all zeros with FALSE
+#' @param smoothness_adjust how quickly to decay to 0
+#' @param sero_at_zero what value to begin the lowest predicted CDF density at (>0)
+#' @param second_sero where to begin the cdf density prediction
+#' @param start_k starting k for the gam
 #' @param debugging TRUE/FALSE for printout to try and get to the bottom of some errors
 #' @return Tibble of fine-grained predictions across full quantiles
 #' @author Morgan Kain
 #' @export
 
-build_cdf_pdf <- function(preds, fitting_scale, debugging) {
+build_cdf_pdf <- function(preds, fitting_scale, smooth_zeros, smoothness_adjust
+                          , sero_at_zero, second_sero, start_k, debugging) {
   
   ## Range on the logit scale over which to predict quantiles
-  new_preds <- seq(0.001, 0.999, by = 0.001) %>% qlogis()
-  q <- 1
-  this_chunk <- preds$chunk[[1]]
-  methods    <- unique(this_chunk$Method)
-  
-  if (debugging) print(head(this_chunk))
+  new_preds <- c(
+    #seq(0.0001, 0.0009, by = 0.0001)
+    sero_at_zero
+  , seq(second_sero, 0.999, by = 0.001) 
+  #, seq(0.9991, 0.9999, by = 0.0001)
+  ) %>% qlogis()
 
-  for (j in seq_along(methods)) {  
+  this_chunk <- preds$chunk[[1]]
+
+  ## First part of subsetting down to the specific predictions for fitting cdf
+  preds.t <- this_chunk %>% 
+    filter(Method == "rf") %>%
+    group_by(Method, Quantile) %>% 
+    mutate(Quantile = sapply(Quantile, FUN = function(x){
+      a <- strsplit(x, split = "")[[1]]
+      a[c(-1, -length(a))] %>% paste(., collapse = "") 
+    }) %>% as.numeric()) %>% 
+    ungroup(Quantile)
+  
+  uni_point_id <- unique(preds.t$point_id)  
+  
+  newDF.f <- purrr::map(1:length(uni_point_id), .f = function(i){
     
-    ## First part of subsetting down to the specific predictions for fitting cdf
-    preds.t <- this_chunk %>% 
-      filter(Method == methods[j]) %>%
-      group_by(Method, Quantile) %>% 
-      mutate(Quantile = sapply(Quantile, FUN = function(x){
-        a <- strsplit(x, split = "")[[1]]
-        a[c(-1, -length(a))] %>% paste(., collapse = "") 
-      }) %>% as.numeric()) %>% 
-      ungroup(Quantile)
-    
-    uni_point_id <- unique(preds.t$point_id)
-    
-  for (i in 1:length(uni_point_id)) {
+    if(((i / 50) %% 1) == 0) {print(i)}
     
   ## Grab the predictions across all quantiles for one data point, use y on natural scale, x on logit scale
   dat_to_fit <- preds.t %>% 
@@ -46,14 +54,24 @@ build_cdf_pdf <- function(preds, fitting_scale, debugging) {
     mutate(x = ifelse(is.infinite(x), min(x[!is.infinite(x)]), x))
   
   if (fitting_scale == "prob") {
+    if (smooth_zeros) {
      dat_to_fit %<>% arrange(desc(y))
     ## Invent some "sensible" spacing for the lower tail for fitting the CDF on the logit scale
     for (z in 3:nrow(dat_to_fit)) {
      if (dat_to_fit[z, ]$x == 0) {
-       dat_to_fit[z, ]$x <- dat_to_fit[z - 1, ]$x * (dat_to_fit[z - 1, ]$x / dat_to_fit[z - 2, ]$x)
+       if (dat_to_fit[z - 2, ]$x > dat_to_fit[z - 1, ]$x) {
+        dat_to_fit[z, ]$x <- dat_to_fit[z - 1, ]$x * ((dat_to_fit[z - 1, ]$x / dat_to_fit[z - 2, ]$x) / smoothness_adjust)
+       } else {
+        dat_to_fit[z, ]$x <- dat_to_fit[z - 1, ]$x * ((dat_to_fit[z - 2, ]$x / dat_to_fit[z - 1, ]$x) / smoothness_adjust)
+       }
      }
     }
-    dat_to_fit %<>% mutate(x = ifelse(x == 1, 0.999, x))
+  } else {
+    dat_to_fit[dat_to_fit$x == 0, ]$x <- 0.0001
+  }
+    
+    ## And deal with the upper tail as well
+    dat_to_fit[dat_to_fit$x >= 1, ]$x <- 0.99999
     dat_to_fit %<>% arrange(y) %>% mutate(x = qlogis(x))
   }
   
@@ -69,7 +87,6 @@ build_cdf_pdf <- function(preds, fitting_scale, debugging) {
    ## k = 5 pretty reasonable for most patterns, but some where the same value is estimated across
    ## a few different quantiles k = 5 can be too much
   no_fit  <- TRUE
-  start_k <- 10
   while(no_fit) {
     try_fit <- try({
       scasm(y ~ s(x, bs = "sc", xt = "m+", k = start_k), family = betar(link = "logit"), data = dat_to_fit)
@@ -94,12 +111,18 @@ build_cdf_pdf <- function(preds, fitting_scale, debugging) {
   fv.u    <- fv.all$fit
   fv.e    <- sqrt(mean(fv.all$se.fit^2))
   
+  #predvec <- c(0, new_preds %>% plogis())
+  #cdfvec  <- c(0, fv.u %>% plogis())
+  predvec <- new_preds %>% plogis()
+  predvec[1] <- 0
+  cdfvec  <- fv.u %>% plogis()
+  
   ## Get the cdf on natural, natural scale
   newDF <- data.frame(
     Method      = unique(dat_to_fit$Method)
   , point_id    = uni_point_id[i]
-  , Prediction  = c(0, new_preds %>% plogis())
-  , cdf         = c(0, fv.u %>% plogis())
+  , Prediction  = predvec
+  , cdf         = cdfvec
   ) %>% 
   ## pdf by differences
   mutate(
@@ -127,29 +150,13 @@ build_cdf_pdf <- function(preds, fitting_scale, debugging) {
   )
   }
   
-  if (debugging) {
-    print(q)
-    print(head(newDF))
-  }
-  
-  if (q == 1) {
-    newDF.f <- newDF
-    uncer.f <- uncer.t
-  } else {
-    newDF.f <- rbind(newDF.f, newDF)
-    uncer.f <- rbind(uncer.f, uncer.t)
-  }
-  
-  q <- q + 1
-  
-    }
-  }
-  
-  return(
-    tibble(
-      cdfs        = newDF.f %>% list()
-    , uncertainty = uncer.f %>% list()
-    )
+  tibble(
+    cdfs   = newDF %>% list()
+  , uncert = uncer.t %>% list()
   )
+  
+  }) %>% bind_rows()
+  
+  return(newDF.f)
   
 }

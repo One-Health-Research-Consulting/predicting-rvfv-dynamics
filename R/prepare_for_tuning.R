@@ -47,7 +47,7 @@ prepare_for_tuning <- function(all_quantiles, model_def, hypergrid) {
   rf_wf  <- workflow() %>%
     add_recipe(model_def) %>%
     add_model(rf_spec) %>% 
-    add_case_weights(weights)
+    add_case_weights(case_wt)
   
   return(
     tibble(

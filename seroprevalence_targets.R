@@ -79,7 +79,7 @@ parameter_targets <- tar_plan(
   ## desired weighting of the above lambda vector to select out for model fitting and everything
    ## downstream from that
   ## NOTE: lambdas used for hyperparameter tuning, need to pick one for selecting best hyper for model fitting
-, tar_target(lambda_selected, 2.5)
+, tar_target(lambda_selected, 0)
   
   ## radius from each level of precision of lat long seroprevalence data
    ## NOTE: alternatively, could assign a lower weight to bigger areas but use the same scale of covariates
@@ -140,11 +140,16 @@ data_processing_targets <- tar_plan(
   , covs_to_keep     = path_to_cov_info))
 
   ## Extract data for model fitting
-, tar_target(model_data, 
-    finalized_data %>% 
+, tar_target(model_data, {
+    a <- finalized_data %>% 
     filter(dataset == "seroprevalence_data") %>% 
     dplyr::select(cleaned_data) %>%
-    dplyr::rename(data_for_fitting = cleaned_data))
+    dplyr::rename(data_for_fitting = cleaned_data)
+    ## temp fix
+    a$data_for_fitting[[1]][a$data_for_fitting[[1]]$raw_id == 742, ]$y <- 5/15
+    a$data_for_fitting[[1]][a$data_for_fitting[[1]]$raw_id == 748, ]$y <- 3/22
+    a
+    })
 
   ## Quick aside to plot seroprevalence data
 , tar_target(sero_data_plot, plot_data(
@@ -167,9 +172,9 @@ analysis_prep_targets <- tar_plan(
   ## Split data considering space: generate a test set that is composed of 
   tar_target(splitted_data, split_data_spatially(
     data               = model_data$data_for_fitting[[1]]
-  , outer_cell_size_km = 2000
+  , outer_cell_size_km = 500
   , target_prop        = 0.20
-  , buffer_km          = 50
+  , buffer_km          = 0
   , balance_vars       = c("Species", "Outbreak_Numeric")
   , balance_tol        = 0.10
   , x_val              = "Longitude"
@@ -251,7 +256,7 @@ analysis_prep_targets <- tar_plan(
     rf_tune_pars = rf_tune_pars
   , grid_path    = "data/hypergrid"
   , overwrite    = FALSE
-  , seed         = 236476234))
+  , seed         = 59067458))
 
   ## Prep work to build the structures needed for parameter tuning
 , tar_target(prepared_tuning, prepare_for_tuning(
@@ -298,7 +303,7 @@ analysis_targets <- tar_plan(
   , lambdas       = lambdas
   , hypergrid_id  = hyperparam_grid$grid_id
   , outpath       = "outputs/coarse_grid_tuning"
-  , overwrite     = TRUE)
+  , overwrite     = FALSE)
   , pattern = cross(prepped_folds, hyper_grid)
   , error   = "null"
   , format  = "file")
@@ -312,7 +317,7 @@ analysis_targets <- tar_plan(
    ## best overall fitted cdf
 , tar_target(second_grid_rf, build_fine_grid(
     coarse_tune = tuned_model_rf
-  , grid_size   = 10) %>% 
+  , grid_size   = 15) %>% 
     rowwise() %>%
     mutate(sample.fraction = min(sample.fraction, 0.98)))
   
@@ -341,7 +346,7 @@ analysis_targets <- tar_plan(
   , lambdas       = NULL
   , hypergrid_id  = hyperparam_grid$grid_id
   , outpath       = "outputs/fine_grid_tuning"
-  , overwrite     = TRUE)
+  , overwrite     = FALSE)
   , pattern       = cross(prepped_workflow_rf_fine, prepped_folds)
   , error         = "null"
   , format        = "file")
@@ -354,6 +359,41 @@ analysis_targets <- tar_plan(
    ## workflow with that set of hyperparamters to use to fit the entire training
    ## set with no withheld data
 , tar_target(selected_best_rf, select_best(tuned_model_rf_fine))
+
+  ## Parameter set for CDF calibration
+ , tar_target(cdf_parameters, expand.grid(
+   smooth_zeros      = c(TRUE, FALSE)
+  , smoothness_adjust = seq(1, 3, by = 0.5)
+  , start_k           = seq(5, 11, by = 2)
+  , sero_at_zero      = c(0.0001, 0.00001, 0.000001, 0.0000001)
+  , second_sero       = seq(0.001, 0.004, by = 0.001)) %>% 
+    filter(
+   !(smooth_zeros == FALSE & smoothness_adjust > 1)))
+
+, tar_target(cdf_parameters_DEBUG, cdf_parameters[sample(seq(nrow(cdf_parameters)), 10), ]) 
+
+   ## Predictions per fold to be the predictions for the CDF calibration
+ , tar_target(fold_level_predictions, generate_fold_level_predictions(
+    best_set.t       = selected_best_rf %>% filter(lambda == lambda_selected)
+  , folds.t          = prepped_folds
+  , workfl           = prepped_workflow_rf$workflow
+  , use_lat_lon      = use_lat_lon
+  , fitting_scale    = fitting_scale)
+  , pattern = map(prepped_folds))
+
+, tar_target(calibrated_cdf_parameters, calibrate_cdf_parameters(
+    preds         = fold_level_predictions
+  , cdf_params    = cdf_parameters
+  , fitting_scale = fitting_scale
+  ), pattern = map(cdf_parameters))
+
+, tar_target(best_cdf_param_set, {
+    calibrated_cdf_parameters %>% 
+    group_by(method, penalty) %>% 
+    arrange(loss) %>% mutate(ord = seq(n())) %>% 
+    group_by(smooth_zeros, smoothness_adjust, start_k, sero_at_zero, second_sero) %>% 
+    summarize(mean_ord = mean(ord)) %>% arrange(mean_ord) %>% ungroup() %>% 
+    dplyr::slice(1) %>% dplyr::select(-mean_ord)})
 
   ## Create the alt workflow for RF for variable importance for fitting final model with variable importance
    ## NOTE!! REMAKE for singular workflow, don't need one per quantile
@@ -374,7 +414,7 @@ analysis_targets <- tar_plan(
     , use_lat_lon   = use_lat_lon
     , hypergrid_id  = hyperparam_grid$grid_id
     , outpath       = "outputs/fitted_models"
-    , overwrite     = TRUE)
+    , overwrite     = FALSE)
     , pattern       = map(selected_best_rf)
     , error         = "null"
     , format        = "file")
@@ -417,9 +457,14 @@ prediction_targets <- tar_plan(
   
   ## Generate cdfs and pdfs for all data points for all modeling methods
 , tar_target(built_cdf_pdf, build_cdf_pdf(
-    preds         = prepared_predictions_test
-  , fitting_scale = fitting_scale
-  , debugging     = FALSE
+    preds             = prepared_predictions_test
+  , fitting_scale     = fitting_scale
+  , smooth_zeros      = best_cdf_param_set$smooth_zeros
+  , smoothness_adjust = best_cdf_param_set$smoothness_adjust
+  , sero_at_zero      = best_cdf_param_set$sero_at_zero
+  , second_sero       = best_cdf_param_set$second_sero
+  , start_k           = best_cdf_param_set$start_k
+  , debugging         = FALSE
   ), pattern = map(prepared_predictions_test))
 
   ## Estimates for all training and test data (all empirical data)
@@ -515,8 +560,7 @@ diagnosis_targets <- tar_plan(
   ## Calculate PIT from fitted CDFs for test data
 , tar_target(pit_outcomes, generate_pit_metric(
     dat         = model_data_updated %>% filter(data_type == "test") 
-  , preds       = built_cdf_pdf
-  , fitscale_d  = "logit"))
+  , preds       = built_cdf_pdf))
 
   ## Calculate variable importance and partial dependence patterns for the top few variables
 , tar_target(variable_importance, calculate_variable_importance(

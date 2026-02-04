@@ -104,7 +104,7 @@ split_data_spatially <- function(data, outer_cell_size_km, target_prop, buffer_k
     mutate(lon = sf::st_coordinates(.)[,1], lat = sf::st_coordinates(.)[,2]) %>%
     st_drop_geometry() %>%
     select(-row_id__) %>%
-    mutate(weights = frequency_weights(N), .before = 1) %>% 
+    mutate(case_wt = frequency_weights(N), .before = 1) %>% 
     dplyr::select(-N)
   
   outer_train <- outer_train_sf %>% 
@@ -112,7 +112,7 @@ split_data_spatially <- function(data, outer_cell_size_km, target_prop, buffer_k
     mutate(lon = sf::st_coordinates(.)[,1], lat = sf::st_coordinates(.)[,2]) %>%
     st_drop_geometry() %>%
     select(-row_id__) %>%
-    mutate(weights = frequency_weights(N), .before = 1) %>% 
+    mutate(case_wt = frequency_weights(N), .before = 1) %>% 
     dplyr::select(-N)
   
   list(

@@ -112,7 +112,9 @@ finalize_data <- function(all_dat, spat_dat, spatial_distance, covs_to_keep) {
       ) %>%
     ## Also include log N as a predictor
     filter(N > 0) %>%
-    mutate(N_as_pred = log(N))
+    mutate(N_as_pred = log(N)) 
+  
+  cov_dat <- cov_dat[complete.cases(cov_dat), ]
   
   all_dat[all_dat$dataset == "seroprevalence_data",]$cleaned_data[[1]] <- cov_dat
   
