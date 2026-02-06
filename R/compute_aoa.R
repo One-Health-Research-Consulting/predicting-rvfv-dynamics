@@ -6,47 +6,31 @@
 #' @param model_fit fitted model (because all quantiles use the same data, can just send in one)
 #' @param training_data data used to train model
 #' @param prediction_data.all all data (here the map)
-#' @param method which modeling method
 #' @param threshold_p threshold quantile outside of which we assume data is too far outside for prediction
 #' @return Tibble containing training and test data
 #' @author Morgan Kain
 #' @export
 
-compute_aoa <- function(model_fit, training_data, prediction_data.all, method, threshold_p = 0.95) {
+compute_aoa <- function(model_fit, training_data, prediction_data.all, threshold_p = 0.95) {
   
-  ## Extract variable importance
-  if (method == "rf") {
-    vi <- model_fit$fit$variable.importance
-    if (is.null(vi)) stop("Variable importance could not be extracted from the model.")
-    ## Some may be negative (due to importance metric choice) which just means less importance than random
-     ## So drop them very close to 0, but not exactly zero to retain it
-    vi <- pmax(vi, 0)
-    vi <- vi + 1e-6
-    vi <- vi / sum(vi)  ## normalize to sum to 1
-  } else if (method == "gbm") {
-    vi   <- lgb.importance(model_fit$fit)
-    vi.t <- vi$Gain
-    names(vi.t) <- vi$Feature
-    if (is.null(vi)) stop("Variable importance could not be extracted from the model.")
-    ## Some may be negative (due to importance metric choice) which just means less importance than random
-     ## So drop them very close to 0, but not exactly zero to retain it
-    vi.t <- pmax(vi.t, 0)
-    vi.t <- vi.t + 1e-6
-    vi   <- vi.t / sum(vi.t)  ## normalize to sum to 1
-  } else {
-    stop("Method not known")
-  }
+  vi <- model_fit$fit$variable.importance
+  vi <- vi[!(names(vi) %in% c("N_as_pred", "Outbreak_Numeric"))]
+  if (is.null(vi)) stop("Variable importance could not be extracted from the model.")
+  ## Some may be negative (due to importance metric choice) which just means less importance than random
+   ## So drop them very close to 0, but not exactly zero to retain it
+  vi <- pmax(vi, 0)
+  vi <- vi + 1e-6
+  vi <- vi / sum(vi)  ## normalize to sum to 1
   
   ## Ensure variable order consistency
   predictors      <- names(vi)
-  training_data   <- training_data %>% dplyr::select(all_of(predictors))
+  training_data   <- training_data %>% dplyr::select(-N_as_pred, -Outbreak_Numeric) %>% dplyr::select(all_of(predictors))
   prediction_data <- prediction_data.all %>% dplyr::select(all_of(predictors))
 
   ## Identify numeric and factor variables
   num_fact <- data.frame(
     var  = names(training_data)
-  , type = sapply(training_data, class)
-  )
+  , type = sapply(training_data, class))
   
   ## Standardize data (Z-score)
   rec <- recipe(~ ., data = training_data) %>%
@@ -60,11 +44,7 @@ compute_aoa <- function(model_fit, training_data, prediction_data.all, method, t
   ## Expand variable importance to dummy vars
   dummy_names  <- num_fact %>% filter(type == "factor") %>% pull(var)
   
-  allvar_names <- data.frame(
-    dummy = colnames(X_train)
-  ) %>% mutate(
-    index = seq(n())
-  )
+  allvar_names <- data.frame(dummy = colnames(X_train)) %>% mutate(index = seq(n()))
   
   dummy_levels <- apply(dummy_names %>% matrix(), 1, FUN = function(x) {
     data.frame(
@@ -148,23 +128,14 @@ compute_aoa <- function(model_fit, training_data, prediction_data.all, method, t
    ## this gives a 95% confidence region in the multivariate covariate space
   threshold <- qchisq(threshold_p, df = p)
   ## Identify points inside of the AOA
-  aoa_flag  <- mdist <= threshold
+  aoa_flag <- data.frame(distance = mdist) %>% mutate(aoa_flag = ifelse(distance <= threshold, 1, 0))
   
   ## Also flag areas for prediction with a level of a factor not seen in the training data
   if (any(zero_iqr)) {
-    unseen_mask <- rowSums(X_pred[, unseen_dummies, drop = FALSE]) > 0
-    aoa_flag[unseen_mask] <- FALSE
+    unseen_mask <- which(rowSums(X_pred[, unseen_dummies, drop = FALSE]) > 0)
+    aoa_flag[unseen_mask, ]$aoa_flag <- 0
   }
   
-  return(
-    cbind(
-      prediction_data.all
-      , data.frame(
-        Method    = method
-      , distance  = mdist
-      , aoa_flag  = as.numeric(aoa_flag)
-      )
-    )
-  )
+  return(cbind(prediction_data.all, aoa_flag))
   
 }

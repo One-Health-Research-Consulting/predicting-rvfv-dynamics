@@ -207,36 +207,30 @@ wasserstein_l2 <- function(f1, f2, dx) {
 #' @param pred_map prepared_predictions_map target
 #' @param pcas the estimated PCs; pcas target
 #' @param cov_set full dataset for prediction; Africa_covariate_set target
+#' @param join_col "point_id" if following current pipeline
+#' @param species species for which to make full-Africa predictions
 #' @return Tibble of cluster predictions joined with Africa covariates
 #' @author Morgan Kain
 #' @export
 
-join_data_to_predictions_map <- function(pred_map, pcas, cov_set) {
+join_data_to_predictions_map <- function(pred_map, pcas, cov_set, join_col, species) {
   
-  summ.map <- pred_map$dist_pred_summaries %>% 
-    do.call("rbind", .) %>%
-    split_tibble(., "join_on") %>% 
-    lapply(., FUN = function(x) {
-      join_col <- unique(x$join_on)
-      if (join_col == "index") {
-        TAset  <- cov_set %>% group_by(get(join_col)) %>% dplyr::slice(1) %>% ungroup()
-        pcastj <- (pcas %>% filter(est_type == "summarized") %>% pull(scores))[[1]] %>%
-          dplyr::select(PC1, PC2, PC3, index)
-      } else {
-        TAset  <- cov_set
-        pcastj <- (pcas %>% filter(est_type == "separated") %>% pull(scores))[[1]] %>%
-          dplyr::select(PC1, PC2, PC3, point_id)
-      }
-      x %<>% rename(!!join_col := point_id) %>% 
-        left_join(., TAset, by = join_col) %>%
-        left_join(., pcastj, by = join_col)
-      if (join_col == "index") x %<>% mutate(Species = "Summary", Outbreak_Numeric = "Summary")
-      x
-    }) %>% do.call("rbind", .) %>%
+  if (species == "All") {
+    cov_set %<>% 
+      dplyr::select(-Species_weight) %>%
+      filter(Species == unique(Species)[1]) %>%
+      mutate(Species = plyr::mapvalues(Species, from = unique(Species), to = "All"))
+  } 
+  
+  dist_pred_summaries.j <- pred_map$dist_pred_summaries %>% bind_rows()
+  pcastj                <- (pcas %>% filter(est_type == "separated") %>% pull(scores))[[1]] %>% dplyr::select(PC1, PC2, PC3, point_id)
+  dist_pred_summaries   <- dist_pred_summaries.j %>% 
+    rename(!!join_col := point_id) %>% 
+    left_join(., cov_set, by = join_col) %>%
+    left_join(., pcastj, by = join_col)
+  
+  dist_pred_summaries %<>% 
     group_by(Method) %>%
-    ## scale the distance of each predicted cdf to the empirical data cdfs to get
-    ## a relative weighting of sorts for a type of "confidence" in the estimated cluster
-    ## assignments for each of the new data points
     mutate(sing_dist = sing_dist/max(sing_dist)) %>%
     ungroup() %>%
     relocate(contains("PC"), .before = "dist_from_lin_mean")
@@ -256,11 +250,11 @@ join_data_to_predictions_map <- function(pred_map, pcas, cov_set) {
     distinct() %>%
     ungroup() %>%
     left_join(., cov_set) %>%
-    left_join(., (pcas %>% filter(est_type == "summarized") %>% pull(scores))[[1]])
+    left_join(., (pcas %>% filter(est_type == "separated") %>% pull(scores))[[1]])
   
   return(
     list(
-      pred_map            = summ.map
+      pred_map            = dist_pred_summaries
     , pred_map_clust_dist = all.map
     )
   )

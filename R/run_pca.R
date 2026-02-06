@@ -11,7 +11,7 @@
 
 run_pca <- function(quants) {
   
-all_pcas <- purrr::map(c("separated", "summarized"), .f = function(type) {
+all_pcas <- purrr::map("separated", .f = function(type) {
     
     ## Pull together the full set
     quants <- quants %>% 
@@ -47,6 +47,6 @@ all_pcas <- purrr::map(c("separated", "summarized"), .f = function(type) {
     
   })
   
-  bind_rows(all_pcas) %>% mutate(est_type = c("separated", "summarized"), .before = 1)
+  bind_rows(all_pcas) %>% mutate(est_type = "separated", .before = 1)
   
 }

@@ -18,36 +18,31 @@ prep_preds_for_validation <- function(predictions, cases, animal_cases, path_to_
   ## Bunch of cleanup / many various summaries of the cdf, many of which are not used here,
   ## but leaving them in as they are useful for exploration 
   preds <- predictions %>% 
-    filter(est_type == "separated", Outbreak_Numeric == "Near", Species == "Cattle", type == "max_sep") %>%
+    filter(est_type == "separated", type == "max_sep") %>%
     dplyr::select(
       lon, lat, cluster
     , dist_from_lin_max, dist_from_lin_mean
-    , cdf_median, cdf_lwr, cdf_mean, cdf_var, cdf_second_moment
+    , contains("sero_"), contains("cdf_")
+    , cdf_mean, cdf_var, cdf_second_moment
     , PC1, PC2, PC3) %>%
     distinct() %>%
     rename(x = lon, y = lat) %>%
     mutate(
       value = seq(n())
     , cluster = as.factor(cluster)
-    , distrat = cdf_median / dist_from_lin_max
-    ) %>% 
-    mutate(
-      typet = ifelse(distrat < 0.06, "little", "epi")
+    , distrat = cdf_50 / dist_from_lin_max
+    , typet = ifelse(distrat < 0.06, "little", "epi")
     , typet = ifelse(distrat > 0.4, "end", typet)
     , typet = as.factor(typet)
-    ) %>%
-    mutate(
-      var_mean_r = cdf_var / cdf_mean
-    ) %>% 
-    mutate(
-      typec = ifelse(cdf_mean > 0.24 & cdf_var < 0.06, "Endemic; High RVF", "Other")
+    , var_mean_r = cdf_var / cdf_mean
+    , typec = ifelse(cdf_mean > 0.24 & cdf_var < 0.06, "Endemic; High RVF", "Other")
     , typec = ifelse(cdf_mean > 0.24 & cdf_var > 0.06, "Epidemic; High RVF", typec)
     , typec = ifelse(cdf_mean < 0.20 & cdf_var > 0.06, "Epidemic; Medium RVF", typec)
     , typec = ifelse(cdf_mean < 0.10 & cdf_var > 0.03, "Epidemic; Little RVF", typec)
     , typec = ifelse(cdf_mean < 0.10 & cdf_var < 0.03, "Little RVF", typec)
     , typec = ifelse(var_mean_r < 0.16 & !(cdf_mean > 0.24 & cdf_var < 0.06), "Endemic; Less RVF", typec)
     , typec = as.factor(typec)
-    ) 
+    )
   
   preds2 <- preds %>% 
     st_as_sf(., coords = c("x", "y"), crs = st_crs(region_hexes)) %>%
@@ -59,8 +54,14 @@ prep_preds_for_validation <- function(predictions, cases, animal_cases, path_to_
     summarize(
       dist_from_lin_max  = mean(dist_from_lin_max)
     , dist_from_lin_mean = mean(dist_from_lin_mean)
-    , cdf_median         = mean(cdf_median)
-    , cdf_lwr            = mean(cdf_lwr)
+    , cdf_1              = mean(cdf_1)
+    , cdf_10             = mean(cdf_10)
+    , cdf_50             = mean(cdf_50)
+    , cdf_90             = mean(cdf_90)
+    , sero_1             = mean(sero_1)
+    , sero_10            = mean(sero_10)
+    , sero_50            = mean(sero_50)
+    , sero_90            = mean(sero_90)
     , cdf_mean           = mean(cdf_mean)
     , cdf_var            = mean(cdf_var)
     , cdf_second_moment  = mean(cdf_second_moment)

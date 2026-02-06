@@ -532,7 +532,9 @@ prediction_targets <- tar_plan(
 , tar_target(predictions_map, join_data_to_predictions_map(
     pred_map = prepared_predictions_map
   , pcas     = pcas
-  , cov_set  = Africa_covariate_set))
+  , cov_set  = Africa_covariate_set 
+  , species  = "All"
+  , join_col = "point_id"))
 
 )
 
@@ -541,29 +543,21 @@ prediction_targets <- tar_plan(
 diagnosis_targets <- tar_plan(
   
   ## Calculate area of applicability
-  tar_target(aoa_envelope, {
-    ## If multiple methods check aoa for both / same code works for one method only
-    apply(modeling_methods %>% matrix(), 1, FUN = function(x) {
-      compute_aoa(
-        model_fit           = (fitted_models_for_VI %>% filter(Method == x, quantile == 0.5) %>% pull(fitted_model))[[1]] 
-      , training_data       = splitted_data$outer_train
-      , prediction_data.all = Africa_covariate_set
-      , method              = x
-        ## Being rather conservative here
-      , threshold_p         = 0.80
-      )}) %>% do.call("rbind", .)})
+  tar_target(aoa_envelope, compute_aoa(
+     model_fit           = (fitted_models_for_VI %>% filter(quantile == 0.5) %>% pull(fitted_model))[[1]] 
+   , training_data       = splitted_data$outer_train
+   , prediction_data.all = Africa_covariate_set %>% filter(Species == unique(Species)[1])
+     ## Being rather conservative here
+   , threshold_p         = 0.80))
   
   ## Bit of an aside to plot the AOA for a given covariate
-, tar_target(AOA_map, plot_AOA(
-    env        = aoa_envelope
-  , cov_levels = c(Species = "Cattle", Outbreak_Numeric = "Near")
-  , target_cov = "Temperature_Seasonality"))
+, tar_target(AOA_map, plot_AOA(env = aoa_envelope, target_cov = "Temperature_Seasonality"))
   
   ## Calculate PIT from fitted CDFs for test data
 , tar_target(pit_outcomes, generate_pit_metric(
     dat         = model_data_updated %>% filter(data_type == "test") 
   , preds       = built_cdf_pdf
-  , all_dat     = Africa_covariate_set %>% filter(Species == "Cattle", Outbreak_Numeric == "Near")))
+  , all_dat     = Africa_covariate_set %>% filter(Species == unique(Species)[1])))
 
   ## Calculate variable importance and partial dependence patterns for the top few variables
 , tar_target(variable_importance, calculate_variable_importance(
@@ -573,7 +567,7 @@ diagnosis_targets <- tar_plan(
   , pattern      = map(fitted_models_for_VI))
 
   ## Comparison of the shapes of the partial dependence plots between methods and among quantiles
-, tar_target(variable_importance_among, compare_vi(variable_importance = variable_importance))
+, tar_target(variable_importance_among, compare_vi(variable_importance))
 
 , ## Summarizing case data into H3 hex regions and adding cases for one form of validation
   tar_target(prepped_preds, prep_preds_for_validation(
@@ -587,26 +581,18 @@ diagnosis_targets <- tar_plan(
 #### Plot outputs -----------------------------------------------------------------
 plotting_targets <- tar_plan(
   
-  ## Only of minimal interest for real data with lots of covaraites, but leaving this
-   ## here as a holdover from the simple simulation dev model in case it happens to
-   ## be of interest
-  tar_target(plotted_cor, plot_cor(
-    preds           = model_preds_test
-  , target_cov      = c("Mean_Temperature_of_Driest_Quarter", "Precipitation_Seasonality")
-  , target_quantile = target_quantiles[c(5, 8)]))
-
   ## Plot map of predicted clusters by modeling method
    ## NOTE: clusters NUMBERS can differ by method, need to look at shape and
    ## potentially modify the correspondence between the two methods by hand
     ## *could* potentially return to this and think about automated unifying
-, tar_target(plotted_map, plot_map(
+  tar_target(plotted_map, plot_map(
     preds      = predictions_map
   , aoa        = aoa_envelope
   , dat        = model_data_updated %>% filter(data_type == "training")
   , cov_levels = c(Species = "Cattle", Outbreak_Numeric = "Between")))
 
  ## Series of validation plots
-, tar_target(validation_figures, plot_validation(prepped_preds = prepped_preds))
+, tar_target(validation_figures, plot_validation(prepped_preds))
 
  ## And a crosstalk html widget for fun visualizations, somewhat for ease of data
   ## exploration, but mostly for sharing results

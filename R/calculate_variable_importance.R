@@ -19,21 +19,11 @@ calculate_variable_importance   <- function(fitted_model, dat, num_vars) {
   imp_tbl <- vip::vi(fitted_model$fitted_model[[1]]) %>% dplyr::arrange(., desc(Importance))
   
   ## Prep the data
-  if (fitted_model$Method == "rf") {
-    prepped_data <- recipes::bake(
-      workflows::extract_recipe(fitted_model$full_fitted_workflow[[1]])
-    , new_data = dat 
-    ) %>% mutate(across(everything(), as.numeric))
-    predfun <- function(object, newdata) { predict(object, as.matrix(newdata))[[1]] }
-  } else if (fitted_model$Method == "gbm") {
-    prepped_data <- recipes::bake(
-      workflows::extract_recipe(fitted_model$full_fitted_workflow[[1]])
-    , new_data = dat 
-    ) %>% dplyr::select(all_of(fitted_model$fitted_model[[1]]$preproc$x_names))
-    predfun <- function(object, newdata) { predict(object, as.matrix(newdata)) }
-  } else {
-    stop("Unknown Method")
-  }
+  prepped_data <- recipes::bake(
+    workflows::extract_recipe(fitted_model$full_fitted_workflow[[1]])
+  , new_data = dat 
+  ) %>% mutate(across(everything(), as.numeric))
+  predfun <- function(object, newdata) { predict(object, as.matrix(newdata))[[1]] }
 
   vartt <- imp_tbl[1:num_vars, 1]$Variable
   
@@ -76,27 +66,25 @@ calculate_variable_importance   <- function(fitted_model, dat, num_vars) {
 
 
 #' Across all fitted models, compare variable importance
-
 compare_vi <- function(variable_importance) {
   
   vi.gg <- variable_importance$top_variables_vip %>% 
     do.call("rbind", .) %>% 
-    group_by(Variable, Method) %>%
+    group_by(Variable) %>%
     summarize(
       lwr_imp = quantile(Importance, 0.025)
-      , mid_imp = quantile(Importance, 0.500)
-      , upr_imp = quantile(Importance, 0.975)
+    , mid_imp = quantile(Importance, 0.500)
+    , upr_imp = quantile(Importance, 0.975)
     ) %>%
     arrange(mid_imp) %>% 
-    group_by(Method) %>%
     mutate(Variable = factor(Variable, levels = unique(Variable))) %>% {
       ggplot(., aes(mid_imp, Variable)) + 
         geom_point() + 
         geom_errorbarh(aes(xmin = lwr_imp, xmax = upr_imp)) +
         theme(
           axis.text.x = element_text(size = 10)
-          , axis.text.y = element_text(size = 10)
-          , strip.text.x = element_text(size = 7)
+        , axis.text.y = element_text(size = 10)
+        , strip.text.x = element_text(size = 7)
         ) +
         facet_wrap(~Method, scales = "free_x") +
         xlab("Importance Measure") 
@@ -104,14 +92,13 @@ compare_vi <- function(variable_importance) {
   
   rf_imp.gg <- variable_importance$pdp_df %>% 
     do.call("rbind", .) %>% 
-    filter(Method == "rf") %>% 
     mutate(value = as.numeric(value)) %>% {
       ggplot(., aes(value, yhat)) + 
         geom_line(aes(colour = as.factor(quantile))) + 
         theme(
           axis.text.x = element_text(size = 10)
-          , axis.text.y = element_text(size = 10)
-          , strip.text.x = element_text(size = 7)
+        , axis.text.y = element_text(size = 10)
+        , strip.text.x = element_text(size = 7)
         ) +
         facet_wrap(~variable, scales = "free")
     }
