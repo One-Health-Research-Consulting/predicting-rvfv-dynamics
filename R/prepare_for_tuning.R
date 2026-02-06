@@ -90,6 +90,7 @@ rf_workflow_for_vi <- function(model_def, this_quantile, best_set) {
     , quantreg = FALSE                       
     , importance = "impurity_corrected"  
     , sample.fraction = pset$sample_size
+    , max.depth       = pset$max_depth
     , respect.unordered.factors = "partition"
     , oob.error = TRUE                     
     , keep.inbag = FALSE
@@ -98,7 +99,8 @@ rf_workflow_for_vi <- function(model_def, this_quantile, best_set) {
   
   rf_wf_diagnostic <- workflow() %>%
     add_recipe(model_def) %>%
-    add_model(rf_spec_diagnostic)
+    add_model(rf_spec_diagnostic) %>% 
+    add_case_weights(case_wt)
   
   best_set %>% 
     filter(quantile == this_quantile) %>% 

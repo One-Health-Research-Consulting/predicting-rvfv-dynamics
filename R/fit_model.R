@@ -48,7 +48,15 @@ fit_model_rf   <- function(best_set.t, train_data, workfl, purpose
     finalize_model(best_pars.t)
   
   workflow.t %<>% update_model(model)
-
+  
+  ## if purpose is for out of sample prediction
+  if (purpose == "prediction") {
+    rec        <- workflows::extract_preprocessor(workflow.t)
+    rec_new    <- rec %>% update_role(Outbreak_Numeric, new_role = "id")
+    workflow.t %<>% workflows::update_recipe(rec_new)
+    train_data %<>% mutate(block_id = as.integer(1))
+  }
+  
   ## Use the entire training dataset to fit the model before testing on holdout data
   final_rf_fit <- workflow.t %>% fit(data = train_data)
   
@@ -56,7 +64,11 @@ fit_model_rf   <- function(best_set.t, train_data, workfl, purpose
   rf_extracted_fit <- extract_fit_parsnip(final_rf_fit)
   
   ## Extract Variable Importance
-  vi_rf  <- enframe(rf_extracted_fit$fit$variable.importance, name = "variable", value = "importance")
+  if (purpose == "VI") {
+    vi_rf  <- enframe(rf_extracted_fit$fit$variable.importance, name = "variable", value = "importance")
+  } else {
+    vi_rf <- NA
+  }
   
   fitted_out <- best_set.t %>% 
     bind_cols(

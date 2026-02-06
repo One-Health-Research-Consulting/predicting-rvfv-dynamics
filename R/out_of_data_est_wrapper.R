@@ -8,13 +8,14 @@
 #' @param cdfmat The full predicted cdfs for all of the empirical data 
 #' @param proto the prototypical cdf shapes
 #' @param seps the most unique of the cdf shapes
+#' @param best_cdf_param_set best_cdf_param_set
 #' @param fitting_scale fitting_scale
 #' @param Method which modeling method
 #' @return Tibble of fine-grained predictions across full quantiles
 #' @author Morgan Kain
 #' @export
 
-out_of_data_est_wrapper <- function(preds, pred_clusts, predict_data, cdfmat, proto, seps, fitting_scale, Method) {
+out_of_data_est_wrapper <- function(preds, pred_clusts, predict_data, cdfmat, proto, seps, best_cdf_param_set, fitting_scale, Method) {
   
   ## First build the predictions
   for (i in 1:nrow(preds)) {
@@ -52,8 +53,31 @@ out_of_data_est_wrapper <- function(preds, pred_clusts, predict_data, cdfmat, pr
     mutate(point_id = index)
   
   ## Then calculate the cdfs for all of these points
-  map_cdfs   <- build_cdf_pdf(preds = tibble(chunk = prepared_predictions %>% list())   , fitting_scale = fitting_scale, debugging = FALSE)
-  map_cdfs.s <- build_cdf_pdf(preds = tibble(chunk = prepared_predictions.s %>% list()) , fitting_scale = fitting_scale, debugging = FALSE)
+  map_cdfs   <- build_cdf_pdf(
+    preds             = tibble(chunk = prepared_predictions %>% list())
+  , fitting_scale     = fitting_scale
+  , smooth_zeros      = best_cdf_param_set$smooth_zeros
+  , smoothness_adjust = best_cdf_param_set$smoothness_adjust
+  , sero_at_zero      = best_cdf_param_set$sero_at_zero
+  , second_sero       = best_cdf_param_set$second_sero
+  , start_k           = best_cdf_param_set$start_k
+  , debugging         = FALSE)
+  map_cdfs.s <- build_cdf_pdf(
+    preds             = tibble(chunk = prepared_predictions.s %>% list())
+  , fitting_scale     = fitting_scale
+  , smooth_zeros      = best_cdf_param_set$smooth_zeros
+  , smoothness_adjust = best_cdf_param_set$smoothness_adjust
+  , sero_at_zero      = best_cdf_param_set$sero_at_zero
+  , second_sero       = best_cdf_param_set$second_sero
+  , start_k           = best_cdf_param_set$start_k
+  , debugging         = FALSE)
+  
+  map_cdfs   <- tibble(
+    cdfs        = (map_cdfs$cdfs %>% bind_rows()) %>% list()
+  , uncertainty = (map_cdfs$uncert %>% bind_rows()) %>% list())
+  map_cdfs.s <- tibble(
+    cdfs        = (map_cdfs.s$cdfs %>% bind_rows()) %>% list()
+  , uncertainty = (map_cdfs.s$uncert %>% bind_rows()) %>% list())
   
   cdf_list <- bind_rows(map_cdfs, map_cdfs.s) %>% mutate(cdf_type = c("separated", "summarized"))
   
@@ -109,21 +133,51 @@ out_of_data_est_wrapper <- function(preds, pred_clusts, predict_data, cdfmat, pr
           
           tcomp.f %<>% mutate(point_id = uni_id[i], Method = Method, .before = 1)
           
-          ## And also distance from linear
+          tcdf %<>% mutate(Prediction = round(Prediction, 3))
           dist_from_lin_ord_mean <- (tcdf$cdf - tcdf$Prediction) %>% mean()
           dist_from_lin_ord_max  <- (tcdf$cdf - tcdf$Prediction) %>% max()
-          cdf_median             <- seq(0.000, 0.999, by = 0.001)[which(tcdf$cdf >= 0.5)[1]]
-          cdf_1                  <- tcdf$cdf[11]
-          cdf_10                 <- tcdf$cdf[101]
-          cdf_90                 <- tcdf$cdf[901]
-          cdf_moments            <- get_cdf_moments(seq(0.000, 0.999, by = 0.001), tcdf$cdf)
+          
+          ## Seroprevalence values at different CDF values
+          sero_1                  <- tcdf %>% filter(cdf >= 0.01) %>% dplyr::slice(1) %>% pull(Prediction)
+          sero_5                  <- tcdf %>% filter(cdf >= 0.05) %>% dplyr::slice(1) %>% pull(Prediction)
+          sero_10                 <- tcdf %>% filter(cdf >= 0.10) %>% dplyr::slice(1) %>% pull(Prediction)
+          sero_25                 <- tcdf %>% filter(cdf >= 0.25) %>% dplyr::slice(1) %>% pull(Prediction)
+          sero_50                 <- tcdf %>% filter(cdf >= 0.50) %>% dplyr::slice(1) %>% pull(Prediction)
+          sero_80                 <- tcdf %>% filter(cdf >= 0.80) %>% dplyr::slice(1) %>% pull(Prediction)
+          sero_90                 <- tcdf %>% filter(cdf >= 0.90) %>% dplyr::slice(1) %>% pull(Prediction)
+          sero_95                 <- tcdf %>% filter(cdf >= 0.95) %>% dplyr::slice(1) %>% pull(Prediction)
+          
+          ## CDF Density at various seroprevalence values
+          cdf_1                  <- tcdf %>% filter(Prediction == 0.01) %>% pull(cdf)
+          cdf_5                  <- tcdf %>% filter(Prediction == 0.05) %>% pull(cdf)
+          cdf_10                 <- tcdf %>% filter(Prediction == 0.10) %>% pull(cdf)
+          cdf_25                 <- tcdf %>% filter(Prediction == 0.25) %>% pull(cdf)
+          cdf_50                 <- tcdf %>% filter(Prediction == 0.50) %>% pull(cdf)
+          cdf_80                 <- tcdf %>% filter(Prediction == 0.80) %>% pull(cdf)
+          cdf_90                 <- tcdf %>% filter(Prediction == 0.90) %>% pull(cdf)
+          cdf_95                 <- tcdf %>% filter(Prediction == 0.95) %>% pull(cdf)
+          
+          cdf_moments            <- get_cdf_moments(tcdf$Prediction, tcdf$cdf)
+          
           tcomp.f  %<>% mutate(
             dist_from_lin_mean = dist_from_lin_ord_mean
           , dist_from_lin_max  = dist_from_lin_ord_max
-          , cdf_median         = cdf_median
+          , sero_1             = sero_1
+          , sero_5             = sero_5
+          , sero_10            = sero_10
+          , sero_25            = sero_25
+          , sero_50            = sero_50
+          , sero_80            = sero_80
+          , sero_90            = sero_90
+          , sero_95            = sero_95
           , cdf_1              = cdf_1
+          , cdf_5              = cdf_5
           , cdf_10             = cdf_10
+          , cdf_25             = cdf_25
+          , cdf_50             = cdf_50
+          , cdf_80             = cdf_80
           , cdf_90             = cdf_90
+          , cdf_95             = cdf_95
             ) %>% bind_cols(., cdf_moments)
           
           if (p == 1) {

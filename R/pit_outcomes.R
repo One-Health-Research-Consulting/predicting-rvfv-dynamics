@@ -9,11 +9,13 @@
 #' @author Morgan Kain
 #' @export
 
-generate_pit_metric <- function(dat, preds) {
+generate_pit_metric <- function(dat, preds, all_dat) {
   
   ## Extract cdfs in the test set
-  preds %<>% dplyr::select(cdfs) %>% unnest(cdfs) %>%
-    filter(point_id %in% dat$point_id) 
+  preds %<>% dplyr::select(cdfs) %>% 
+    unnest(cdfs) %>%
+    filter(point_id %in% dat$point_id) %>%
+    arrange(point_id)
   
   ## If there are any cdf failures remove them
   missids <- dat$point_id[which(dat$point_id %notin% unique(preds$point_id))]
@@ -41,12 +43,64 @@ generate_pit_metric <- function(dat, preds) {
   Fhat %<>% dplyr::select(-point_id) %>% as.matrix()
   
   ## PIT for estimated CDF
+   ## Some repeat tests given that there is some randomization (via uniform draws) in the pit
+  u <- purrr::map(1:20, .f = function(i) {
+    
   u <- randomized_pit_grid(Fhat, y_grid, y_obs)
+  tibble(u)
+  
+  }) %>% bind_cols() %>% rowMeans()
+
+  df_test <- dat %>% mutate(pit = u, .after = point_id) %>%
+    dplyr::select(pit, y, lon, lat, block_id, evapotrans_mean) %>%
+    group_by(lon, lat) %>%
+    summarize(pit = mean(pit), block_id = mean(block_id), y = mean(y)) %>%
+    ungroup() %>%
+    mutate(point_id = seq(n()))
+  
+  sf_pts <- st_as_sf(df_test, coords = c("lon", "lat"), crs = 4326)
+  sf_pts <- st_transform(sf_pts, 3857)  # project for distance-based neighbors
+  
+  sf_for_map <- st_as_sf(all_dat %>% dplyr::select(point_id, lon, lat, evapotrans_mean), coords = c("lon", "lat"), crs = 4326)
+  sf_for_map <- st_transform(sf_for_map, 3857)  # project for distance-based neighbors
+  
+  pit_map <- sf_for_map %>% left_join(all_dat %>% dplyr::select(lon, lat, point_id)) %>% {
+    ggplot(., aes(lon, lat, fill = evapotrans_mean)) + 
+      geom_tile() +
+      scale_fill_gradient2(name = "Evapotrans", breaks = seq(1, 100, by = 5)
+                           , low = "white", mid = "grey90", high = "grey80") +
+      geom_point(
+        data = sf_pts %>% left_join(df_test %>% dplyr::select(-pit, -block_id, -y)) %>% mutate(evapotrans_mean = 1)
+      , aes(x = lon, y = lat, colour = pit), size = 1) +
+      coord_fixed() +
+      theme_minimal() 
+  }
+  
+  coords <- st_coordinates(sf_pts)
+  knn    <- knearneigh(coords, k = 6)   
+  nb     <- knn2nb(knn)
+  lw     <- nb2listw(nb, style = "W")
+  
+  z <- df_test$pit - 0.5
+  
+  moran_z <- moran.test(z, lw, randomisation = TRUE)
+  
+  under <- as.integer(df_test$pit > 0.8)
+  moran_under <- moran.test(under, lw, randomisation = TRUE)
+  
+  over <- as.integer(df_test$pit < 0.2)
+  moran_over <- moran.test(over, lw, randomisation = TRUE)
   
   return(
     tibble(
-      PIT   = u %>% list()
-    )
+      PIT         = u %>% list()
+    , diagnostics = tibble(
+        overall_moran = moran_z$estimate[1]
+      , moran_under   = moran_under$estimate[1]
+      , moran_over    = moran_over$estimate[1]
+    ) %>% list()
+    , map         = pit_map %>% list()
+  ) 
   )
 
 }

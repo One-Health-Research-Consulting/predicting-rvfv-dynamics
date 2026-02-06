@@ -19,11 +19,13 @@ calculate_distributional_summaries <- function(
     ) {
   
   preds.cdf   <- preds %>% dplyr::select(cdfs) %>% unnest(cols = "cdfs")
-  preds.uncer <- preds %>% dplyr::select(uncertainty) %>% unnest(cols = "uncertainty")
+  preds.uncer <- preds %>% dplyr::select(uncert) %>% unnest(cols = "uncert")
   
   preds.cdf %<>% filter(point_id %in% dat$point_id)
   
   dat %<>% filter(point_id %in% unique(preds.cdf$point_id))
+  
+  cdfgrid <- preds.cdf %>% filter(point_id == 1) %>% pull(Prediction)
   
   for (k in seq_along(methods)) {
   
@@ -81,21 +83,12 @@ calculate_distributional_summaries <- function(
   ## Second option is to determine how far from linear each cdf is and then sort them
    ## The theory here being that the closer to linear the more endemic, then a transition
    ## through epidemic to unsuitable 
-  dist_from_lin_ord_mean <- apply(cdf_matrix, 1, FUN = function(x) {
-    (x - seq(0.000, 0.999, by = 0.001)) %>% mean()
-  }) 
-  dist_from_lin_ord_max <- apply(cdf_matrix, 1, FUN = function(x) {
-    (x - seq(0.000, 0.999, by = 0.001)) %>% max()
-  })
-  cdf_median  <- apply(cdf_matrix, 1, FUN = function(x) {
-    seq(0.000, 0.999, by = 0.001)[which(x >= 0.5)[1]]
-  })
-  cdf_lwr  <- apply(cdf_matrix, 1, FUN = function(x) {
-    x[101]
-  })
-  cdf_moments <- apply(cdf_matrix, 1, FUN = function(x) {
-    get_cdf_moments(seq(0.000, 0.999, by = 0.001), x)
-  }) %>% do.call("rbind", .)
+  
+  dist_from_lin_ord_mean <- apply(cdf_matrix, 1, FUN = function(x) { (x - cdfgrid) %>% mean() }) 
+  dist_from_lin_ord_max <- apply(cdf_matrix, 1, FUN = function(x) { (x - cdfgrid) %>% max() })
+  cdf_median  <- apply(cdf_matrix, 1, FUN = function(x) { cdfgrid[which(x >= 0.5)[1]] })
+  cdf_lwr  <- apply(cdf_matrix, 1, FUN = function(x) { x[101] })
+  cdf_moments <- apply(cdf_matrix, 1, FUN = function(x) { get_cdf_moments(cdfgrid, x) }) %>% do.call("rbind", .)
   dist_from_lin_ord <- tibble(
     point_id           = these_point_ids
   , dist_from_lin_mean = dist_from_lin_ord_mean

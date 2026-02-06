@@ -74,7 +74,7 @@ parameter_targets <- tar_plan(
 , tar_target(use_lat_lon, TRUE)
 
   ## All weightings for tail values for upper quantiles (see custom_alt_tune_grid for details)
-, tar_target(lambdas, c(0, 0.5, 1, 2, 2.5))
+, tar_target(lambdas, c(0))
 
   ## desired weighting of the above lambda vector to select out for model fitting and everything
    ## downstream from that
@@ -144,11 +144,11 @@ data_processing_targets <- tar_plan(
     a <- finalized_data %>% 
     filter(dataset == "seroprevalence_data") %>% 
     dplyr::select(cleaned_data) %>%
-    dplyr::rename(data_for_fitting = cleaned_data)
-    ## temp fix
-    a$data_for_fitting[[1]][a$data_for_fitting[[1]]$raw_id == 742, ]$y <- 5/15
-    a$data_for_fitting[[1]][a$data_for_fitting[[1]]$raw_id == 748, ]$y <- 3/22
-    a
+    unnest(cleaned_data) %>%
+    mutate(case_wt = frequency_weights(N), .before = N) %>%
+    rename(lon = Longitude, lat = Latitude)
+    
+    tibble(data_for_fitting = a %>% list())
     })
 
   ## Quick aside to plot seroprevalence data
@@ -177,8 +177,8 @@ analysis_prep_targets <- tar_plan(
   , buffer_km          = 0
   , balance_vars       = c("Species", "Outbreak_Numeric")
   , balance_tol        = 0.10
-  , x_val              = "Longitude"
-  , y_val              = "Latitude"
+  , x_val              = "lon"
+  , y_val              = "lat"
   , seed               = 10002))
   
   ## Take a look at the spatial partitioning of the training and test set
@@ -194,10 +194,8 @@ analysis_prep_targets <- tar_plan(
   ## Build full Africa covaraite set for prediction
 , tar_target(Africa_covariate_set, build_full_prediction_set(
     dat          = prepared_covariates
-  , species      = c("Cattle", "Livestock Mix", "Urban Misc", "Ruminants")
-  , outbreak     = c("Near", "Between") 
-  , covs_to_keep = path_to_cov_info
-  , fitted_data  = splitted_data$outer_train))
+  , species      = model_data$data_for_fitting[[1]] %>% pull(Species) %>% unique() %>% as.character()
+  , covs_to_keep = path_to_cov_info))
   
   ## Join data for fitting and testing for downstream pipeline steps
 , tar_target(model_data_updated, 
@@ -256,7 +254,7 @@ analysis_prep_targets <- tar_plan(
     rf_tune_pars = rf_tune_pars
   , grid_path    = "data/hypergrid"
   , overwrite    = FALSE
-  , seed         = 59067458))
+  , seed         = 8849422))
 
   ## Prep work to build the structures needed for parameter tuning
 , tar_target(prepared_tuning, prepare_for_tuning(
@@ -278,10 +276,6 @@ analysis_prep_targets <- tar_plan(
 , tar_target(hyper_grid, prepped_workflow_rf$tune_grid[[1]] %>% 
                mutate(index = seq(n()), chunk_up = floor(index / 10) + 1) %>%
                split_tibble(., "chunk_up"))
-
-  ## For pipeline debugging
-, tar_target(prepped_folds_DEBUG, build_prepped_folds_DEBUG(prepped_folds))
-, tar_target(hyper_grid_DEBUG, build_hyper_grid_DEBUG(hyper_grid))
 
 )
 
@@ -317,7 +311,7 @@ analysis_targets <- tar_plan(
    ## best overall fitted cdf
 , tar_target(second_grid_rf, build_fine_grid(
     coarse_tune = tuned_model_rf
-  , grid_size   = 15) %>% 
+  , grid_size   = 20) %>% 
     rowwise() %>%
     mutate(sample.fraction = min(sample.fraction, 0.98)))
   
@@ -331,9 +325,6 @@ analysis_targets <- tar_plan(
       dplyr::select(-tune_grid) %>%
       unnest("quantile") %>%
       left_join(., new_grid)})
-
-, ## debug sets
-, tar_target(prepped_workflow_rf_fine_DEBUG, prepped_workflow_rf_fine[1, ])
 
   ## Tuning for fine grid
 , tar_target(tuned_model_rf_fine_files, custom_alt_tune_grid(
@@ -362,15 +353,12 @@ analysis_targets <- tar_plan(
 
   ## Parameter set for CDF calibration
  , tar_target(cdf_parameters, expand.grid(
-   smooth_zeros      = c(TRUE, FALSE)
+    smooth_zeros      = c(TRUE, FALSE)
   , smoothness_adjust = seq(1, 3, by = 0.5)
   , start_k           = seq(5, 11, by = 2)
   , sero_at_zero      = c(0.0001, 0.00001, 0.000001, 0.0000001)
   , second_sero       = seq(0.001, 0.004, by = 0.001)) %>% 
-    filter(
-   !(smooth_zeros == FALSE & smoothness_adjust > 1)))
-
-, tar_target(cdf_parameters_DEBUG, cdf_parameters[sample(seq(nrow(cdf_parameters)), 10), ]) 
+    filter(!(smooth_zeros == FALSE & smoothness_adjust > 1)))
 
    ## Predictions per fold to be the predictions for the CDF calibration
  , tar_target(fold_level_predictions, generate_fold_level_predictions(
@@ -385,6 +373,7 @@ analysis_targets <- tar_plan(
     preds         = fold_level_predictions
   , cdf_params    = cdf_parameters
   , fitting_scale = fitting_scale
+  , nbins         = 30
   ), pattern = map(cdf_parameters))
 
 , tar_target(best_cdf_param_set, {
@@ -409,7 +398,7 @@ analysis_targets <- tar_plan(
       best_set.t    = selected_best_rf
     , train_data    = splitted_data$outer_train
     , workfl        = prepped_workflow_rf$workflow
-    , purpose       = "prediction"
+    , purpose       = "evaluation"
     , fitting_scale = fitting_scale
     , use_lat_lon   = use_lat_lon
     , hypergrid_id  = hyperparam_grid$grid_id
@@ -419,6 +408,25 @@ analysis_targets <- tar_plan(
     , error         = "null"
     , format        = "file")
 
+, tar_target(best_for_prediction, selected_best_rf %>% filter(lambda == lambda_selected))
+
+  ## Fit with adjusted model for prediction without Outbreak_Numeric
+, tar_target(fitted_model_rf_for_prediction_files, 
+    fit_model_rf(
+      best_set.t    = best_for_prediction
+    , train_data    = model_data$data_for_fitting[[1]]
+    , workfl        = prepped_workflow_rf$workflow
+    , purpose       = "prediction"
+    , fitting_scale = fitting_scale
+    , use_lat_lon   = use_lat_lon
+    , hypergrid_id  = hyperparam_grid$grid_id
+    , outpath       = "outputs/fitted_models"
+    , overwrite     = FALSE)
+    , pattern       = map(best_for_prediction)
+    , error         = "null"
+    , format        = "file")
+
+  ## Fit with adjusted model for variable importance
 , tar_target(fitted_model_rf_for_VI_files, 
     fit_model_rf(
       best_set.t    = rf_wf_for_vi
@@ -436,6 +444,7 @@ analysis_targets <- tar_plan(
 
 ## Join together fits if multiple method or rename if one method
  , tar_target(fitted_models       , filter_models(fitted_model_rf_files, lambda_selected, fitting_scale))
+ , tar_target(fitted_models_for_prediction, filter_models(fitted_model_rf_for_prediction_files, lambda_selected, fitting_scale))
  , tar_target(fitted_models_for_VI, filter_models(fitted_model_rf_for_VI_files, lambda_selected, fitting_scale))
 
 )
@@ -477,10 +486,8 @@ prediction_targets <- tar_plan(
   , clust_number = "optimal"))
 
   ## For dynamic branching build small "chunks" of covariates that cover all of Africa
-, tar_target(xy_chunked
-             , tibble(
+, tar_target(xy_chunked, tibble(
                  chunk = Africa_covariate_set %>%
-                   filter(Species == "Cattle") %>%
                    mutate(N_as_pred = log(100)) %>%
                    mutate(y = NA, .after = index) %>%
                    ## irrelevant because this is just an index column and it means nothing for out of sample predictions
@@ -504,16 +511,17 @@ prediction_targets <- tar_plan(
   ## Make predictions for entire map, but do so a chunk at a time and only save the 
    ## summarized output for memory considerations
 , tar_target(prepared_predictions_map_rf, out_of_data_est_wrapper(
-    preds         = fitted_models
+    preds         = fitted_models_for_prediction
   , pred_clusts   = distributional_summaries_all$clusters[[1]]
   , predict_data  = xy_chunked
   , cdfmat        = cdfmat_rf
   , proto         = proto_rf
   , seps          = seps_rf
-  , fitting_scale = fitting_scale
-  , Method        = "rf")
+  , best_cdf_param_set = best_cdf_param_set
+  , fitting_scale      = fitting_scale
+  , Method             = "rf")
   , pattern = map(xy_chunked)
-  , error = "null")
+  , error   = "null")
 
   ## Join together multiple methods if being used or rename
 , tar_target(prepared_predictions_map, prepared_predictions_map_rf)
@@ -552,15 +560,11 @@ diagnosis_targets <- tar_plan(
   , cov_levels = c(Species = "Cattle", Outbreak_Numeric = "Near")
   , target_cov = "Temperature_Seasonality"))
   
-  ## Calculate continuous ranked probability score for test data
-, tar_target(crps_outcomes, generate_crps_metric(
-    dat   = model_data_updated %>% filter(data_type == "test")
-  , preds = built_cdf_pdf))
-
   ## Calculate PIT from fitted CDFs for test data
 , tar_target(pit_outcomes, generate_pit_metric(
     dat         = model_data_updated %>% filter(data_type == "test") 
-  , preds       = built_cdf_pdf))
+  , preds       = built_cdf_pdf
+  , all_dat     = Africa_covariate_set %>% filter(Species == "Cattle", Outbreak_Numeric == "Near")))
 
   ## Calculate variable importance and partial dependence patterns for the top few variables
 , tar_target(variable_importance, calculate_variable_importance(

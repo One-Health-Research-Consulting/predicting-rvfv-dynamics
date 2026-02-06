@@ -76,7 +76,7 @@ return(all_preds)
 #' @author Morgan Kain
 #' @export
 
-calibrate_cdf_parameters <- function(preds, cdf_params, fitting_scale) {
+calibrate_cdf_parameters <- function(preds, cdf_params, fitting_scale, nbins) {
   
   preds <- bind_rows(preds) %>% arrange(raw_id) %>% rename(point_id = raw_id)
   
@@ -131,7 +131,7 @@ calibrate_cdf_parameters <- function(preds, cdf_params, fitting_scale) {
   
   ## Calculate the loss metrics
   rownames(cdf_params) <- NULL
-  oout                 <- pit_uniformity_loss(u) %>% cbind(., cdf_params)
+  oout                 <- pit_uniformity_loss(u, nbins = nbins) %>% cbind(., cdf_params)
   rownames(oout)       <- NULL
   oout
   
@@ -145,7 +145,7 @@ calibrate_cdf_parameters <- function(preds, cdf_params, fitting_scale) {
 #' @author Morgan Kain
 #' @export
 
-pit_uniformity_loss      <- function(u, nbins = 20, w_penalty = 0.25) {
+pit_uniformity_loss      <- function(u, nbins, w_penalty = 0.25) {
   
   n <- length(u)
   
