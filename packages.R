@@ -54,3 +54,7 @@ library(leaflet)
 library(htmltools)
 library(htmlwidgets)
 library(h3jsr)   
+library(RANN)
+library(matrixStats)
+
+

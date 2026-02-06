@@ -4,6 +4,8 @@
 #' @title build_full_prediction_set
 
 #' @param dat full Africa exported spatial covariates
+#' @param model_dat 
+#' @param species_list species list in the empirical data
 #' @param species species for which to make full-Africa predictions
 #' @param covs_to_keep same covariates as used in the function finalize_data
 #'
@@ -11,7 +13,7 @@
 #' @author Morgan Kain
 #' @export
 
-build_full_prediction_set <- function(dat, species, covs_to_keep) {
+build_full_prediction_set <- function(dat, model_dat, species_list, species, covs_to_keep) {
   
   dat %<>% 
     mutate(
@@ -22,16 +24,31 @@ build_full_prediction_set <- function(dat, species, covs_to_keep) {
   ## Load csv of covariates to use
   covs_to_keep <- read.csv(covs_to_keep) %>% pull(covs_to_keep)
   
-  modified_dat <- expand.grid(Species = species, index = unique(dat$index))
-  modified_dat <- data.frame(Species = modified_dat$Species, index = modified_dat$index)
+  dat %<>% dplyr::select(index, x, y, all_of(covs_to_keep)) %>% rename(lon = x, lat = y)
   
-  modified_dat %<>% 
-    left_join(
-      .
-    , dat %>% dplyr::select(index, x, y, all_of(covs_to_keep)) %>%
-      rename(lon = x, lat = y))
+  if (species %in% species_list) {
+    dat %<>% mutate(Species = species, Species_weight = 1)
+  } else if (species == "All") {
+    res_w <- compute_species_weights_knn(
+        obs_df         = model_dat
+      , pred_df        = dat
+      , species_col    = "Species"
+      , lon            = "lon"
+      , lat            = "lat"
+      , k              = 100
+      , h_km           = 400
+      , study_id_col   = NULL
+      , n_weight_col   = "N"
+      , n_weight_power = 0.5
+      , tau            = 5.0
+      , chunk_size     = 20000)
+    dat %<>% cbind(., res_w$W %>% as.data.frame())
+    dat %<>% pivot_longer(cols = all_of(species_list), names_to = "Species", values_to = "Species_weight")
+  } else {
+    stop("Choose a species used in empirical fitting or All to marginalize over species for predictions")
+  }
   
-  modified_dat %>% 
+  dat %>% 
     group_by(index) %>% 
     mutate(point_id = seq(n()), .before = 1) %>%
     ungroup() %>% 

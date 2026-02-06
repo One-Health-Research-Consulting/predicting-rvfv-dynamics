@@ -73,24 +73,25 @@ prepare_for_tuning <- function(all_quantiles, model_def, hypergrid) {
 #' @author Morgan Kain
 #' @export
 
-rf_workflow_for_vi <- function(model_def, this_quantile, best_set) {
+rf_workflow_for_vi <- function(model_def, best_set) {
   
-  pset <- best_set %>% filter(quantile == this_quantile) %>%
-    dplyr::select(params) %>% unnest(cols = c(params))
+  pset <- best_set %>% dplyr::select(params) %>% unnest(cols = c(params))
   
+  all_wf <- purrr::map(1:nrow(pset), .f = function(i){
+    
   rf_spec_diagnostic <- rand_forest(
     ## Use tuned values
-    trees       = pset$trees   
-  , mtry        = pset$mtry
-  , min_n       = pset$min_n
+    trees       = pset[i, ]$trees   
+  , mtry        = pset[i, ]$mtry
+  , min_n       = pset[i, ]$min_n
   ) %>%
     set_mode("regression") %>%
     set_engine(
       "ranger"
     , quantreg = FALSE                       
     , importance = "impurity_corrected"  
-    , sample.fraction = pset$sample_size
-    , max.depth       = pset$max_depth
+    , sample.fraction = pset[i, ]$sample.fraction
+    , max.depth       = pset[i, ]$max.depth
     , respect.unordered.factors = "partition"
     , oob.error = TRUE                     
     , keep.inbag = FALSE
@@ -102,9 +103,17 @@ rf_workflow_for_vi <- function(model_def, this_quantile, best_set) {
     add_model(rf_spec_diagnostic) %>% 
     add_case_weights(case_wt)
   
-  best_set %>% 
-    filter(quantile == this_quantile) %>% 
-    mutate(adj_workflow = rf_wf_diagnostic %>% list())
+  tibble(
+    quantile   = pset[i, ]$quantile
+  , eval_scale = pset[i, ]$eval_scale
+  , lambda     = pset[i, ]$lambda
+  , best_set   = pset[i, -c(1:3)] %>% list()
+  , adj_wf     = rf_wf_diagnostic %>% list()
+  )
+  
+  }) %>% bind_rows()
+  
+  return(all_wf)
 
 }
 

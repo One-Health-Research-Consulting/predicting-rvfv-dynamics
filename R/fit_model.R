@@ -7,7 +7,7 @@
 #' @param best_set.t Best hyperparameter set for each quantile for a given method with workflows
 #' @param train_data The entire training dataset
 #' @param workfl workflow for this model
-#' @param purpose Either "VI" or "prediction"
+#' @param purpose Either "VI" or "prediction" or "evaluation"
 #' @return Tibble of fitted model and variable importance
 #' @author Morgan Kain
 #' @export
@@ -39,9 +39,14 @@ fit_model_rf   <- function(best_set.t, train_data, workfl, purpose
     return(save_filename)
   }
   
-  workflow.t  <- workfl[[1]]
-  best_pars.t <- best_set.t$params[[1]]
-
+  if (purpose == "VI") {
+    workflow.t  <- best_set.t$adj_wf[[1]]
+    best_pars.t <- best_set.t$best_set[[1]]
+  } else {
+    workflow.t  <- workfl[[1]]
+    best_pars.t <- best_set.t$params[[1]]
+  }
+  
   ## Update the workflow with the best set of hyperparameters
   model <- workflow.t %>% 
     extract_spec_parsnip() %>% 

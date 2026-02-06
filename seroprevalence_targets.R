@@ -194,7 +194,9 @@ analysis_prep_targets <- tar_plan(
   ## Build full Africa covaraite set for prediction
 , tar_target(Africa_covariate_set, build_full_prediction_set(
     dat          = prepared_covariates
-  , species      = model_data$data_for_fitting[[1]] %>% pull(Species) %>% unique() %>% as.character()
+  , model_dat    = model_data$data_for_fitting[[1]]
+  , species_list = unique(model_data$data_for_fitting[[1]]$Species) %>% as.character()
+  , species      = "All"
   , covs_to_keep = path_to_cov_info))
   
   ## Join data for fitting and testing for downstream pipeline steps
@@ -298,9 +300,9 @@ analysis_targets <- tar_plan(
   , hypergrid_id  = hyperparam_grid$grid_id
   , outpath       = "outputs/coarse_grid_tuning"
   , overwrite     = FALSE)
-  , pattern = cross(prepped_folds, hyper_grid)
-  , error   = "null"
-  , format  = "file")
+  , pattern       = cross(prepped_folds, hyper_grid)
+  , error         = "null"
+  , format        = "file")
   
  , tar_target(tuned_model_rf, { purrr::map(tuned_model_rf_files, .f = function(x){readRDS(x)}) %>% bind_rows() })
 
@@ -350,6 +352,7 @@ analysis_targets <- tar_plan(
    ## workflow with that set of hyperparamters to use to fit the entire training
    ## set with no withheld data
 , tar_target(selected_best_rf, select_best(tuned_model_rf_fine))
+, tar_target(best_for_prediction, selected_best_rf %>% filter(lambda == lambda_selected))
 
   ## Parameter set for CDF calibration
  , tar_target(cdf_parameters, expand.grid(
@@ -367,14 +370,14 @@ analysis_targets <- tar_plan(
   , workfl           = prepped_workflow_rf$workflow
   , use_lat_lon      = use_lat_lon
   , fitting_scale    = fitting_scale)
-  , pattern = map(prepped_folds))
+  , pattern          = map(prepped_folds))
 
 , tar_target(calibrated_cdf_parameters, calibrate_cdf_parameters(
     preds         = fold_level_predictions
   , cdf_params    = cdf_parameters
   , fitting_scale = fitting_scale
   , nbins         = 30
-  ), pattern = map(cdf_parameters))
+  ), pattern      = map(cdf_parameters))
 
 , tar_target(best_cdf_param_set, {
     calibrated_cdf_parameters %>% 
@@ -388,9 +391,7 @@ analysis_targets <- tar_plan(
    ## NOTE!! REMAKE for singular workflow, don't need one per quantile
 , tar_target(rf_wf_for_vi, rf_workflow_for_vi(
     model_def     = model_recipe
-  , this_quantile = target_quantiles
-  , best_set      = selected_best_rf)
-  , pattern = map(target_quantiles))
+  , best_set      = selected_best_rf))
 
   ## Fit with the best. Need the best parameter sets and the prepared workflows for each quantile
 , tar_target(fitted_model_rf_files, 
@@ -407,8 +408,6 @@ analysis_targets <- tar_plan(
     , pattern       = map(selected_best_rf)
     , error         = "null"
     , format        = "file")
-
-, tar_target(best_for_prediction, selected_best_rf %>% filter(lambda == lambda_selected))
 
   ## Fit with adjusted model for prediction without Outbreak_Numeric
 , tar_target(fitted_model_rf_for_prediction_files, 
@@ -431,21 +430,21 @@ analysis_targets <- tar_plan(
     fit_model_rf(
       best_set.t    = rf_wf_for_vi
     , train_data    = splitted_data$outer_train
-    , workfl        = prepped_workflow_rf$workflow
+    , workfl        = NULL
     , purpose       = "VI"
     , fitting_scale = fitting_scale
     , use_lat_lon   = use_lat_lon
     , hypergrid_id  = hyperparam_grid$grid_id
-    , outpath       = "outputs/fitted_models_for_VI"
+    , outpath       = "outputs/fitted_models"
     , overwrite     = FALSE)
     , pattern       = map(rf_wf_for_vi)
     , error         = "null"
     , format        = "file")
 
 ## Join together fits if multiple method or rename if one method
- , tar_target(fitted_models       , filter_models(fitted_model_rf_files, lambda_selected, fitting_scale))
+ , tar_target(fitted_models_for_evaluation, filter_models(fitted_model_rf_files, lambda_selected, fitting_scale))
  , tar_target(fitted_models_for_prediction, filter_models(fitted_model_rf_for_prediction_files, lambda_selected, fitting_scale))
- , tar_target(fitted_models_for_VI, filter_models(fitted_model_rf_for_VI_files, lambda_selected, fitting_scale))
+ , tar_target(fitted_models_for_VI        , filter_models(fitted_model_rf_for_VI_files, lambda_selected, fitting_scale))
 
 )
 
@@ -454,19 +453,19 @@ analysis_targets <- tar_plan(
 prediction_targets <- tar_plan(
   
   ## Make predictions for the full dataset, but make note if they are test or not
-  tar_target(model_preds_test, predict_model(
-    fitted_model_tib = fitted_models
+  tar_target(model_preds_evaluation, predict_model(
+    fitted_model_tib = fitted_models_for_evaluation
   , predict_data     = model_data_updated
-  ), pattern = map(fitted_models))
+  ), pattern         = map(fitted_models_for_evaluation))
   
   ## Break up for dynamic branching
-, tar_target(prepared_predictions_test, prepare_predictions(
-    preds            = model_preds_test
+, tar_target(prepared_predictions_evaluation, prepare_predictions(
+    preds            = model_preds_evaluation
   , points_per_chunk = 20)) 
   
   ## Generate cdfs and pdfs for all data points for all modeling methods
 , tar_target(built_cdf_pdf, build_cdf_pdf(
-    preds             = prepared_predictions_test
+    preds             = prepared_predictions_evaluation
   , fitting_scale     = fitting_scale
   , smooth_zeros      = best_cdf_param_set$smooth_zeros
   , smoothness_adjust = best_cdf_param_set$smoothness_adjust
@@ -474,7 +473,7 @@ prediction_targets <- tar_plan(
   , second_sero       = best_cdf_param_set$second_sero
   , start_k           = best_cdf_param_set$start_k
   , debugging         = FALSE
-  ), pattern = map(prepared_predictions_test))
+  ), pattern          = map(prepared_predictions_evaluation))
 
   ## Estimates for all training and test data (all empirical data)
 , tar_target(distributional_summaries_all, calculate_distributional_summaries(
@@ -488,10 +487,10 @@ prediction_targets <- tar_plan(
   ## For dynamic branching build small "chunks" of covariates that cover all of Africa
 , tar_target(xy_chunked, tibble(
                  chunk = Africa_covariate_set %>%
-                   mutate(N_as_pred = log(100)) %>%
+                   mutate(N_as_pred = log(100), Outbreak_Numeric = NA) %>%
                    mutate(y = NA, .after = index) %>%
                    ## irrelevant because this is just an index column and it means nothing for out of sample predictions
-                   mutate(chunk_up = floor(index / 250) + 1, raw_id = 1) %>% 
+                   mutate(chunk_up = floor(index / 250) + 1, raw_id = 1, .after = index) %>% 
                    split_tibble(., "chunk_up") %>% unname()))
 
  ## Having issues with jobs being sent with mirai when I send in the whole `distributional_summaries_all`
@@ -511,17 +510,17 @@ prediction_targets <- tar_plan(
   ## Make predictions for entire map, but do so a chunk at a time and only save the 
    ## summarized output for memory considerations
 , tar_target(prepared_predictions_map_rf, out_of_data_est_wrapper(
-    preds         = fitted_models_for_prediction
-  , pred_clusts   = distributional_summaries_all$clusters[[1]]
-  , predict_data  = xy_chunked
-  , cdfmat        = cdfmat_rf
-  , proto         = proto_rf
-  , seps          = seps_rf
+    preds              = fitted_models_for_prediction
+  , pred_clusts        = distributional_summaries_all$clusters[[1]]
+  , predict_data       = xy_chunked
+  , cdfmat             = cdfmat_rf
+  , proto              = proto_rf
+  , seps               = seps_rf
   , best_cdf_param_set = best_cdf_param_set
   , fitting_scale      = fitting_scale
   , Method             = "rf")
-  , pattern = map(xy_chunked)
-  , error   = "null")
+  , pattern            = map(xy_chunked)
+  , error              = "null")
 
   ## Join together multiple methods if being used or rename
 , tar_target(prepared_predictions_map, prepared_predictions_map_rf)
@@ -571,7 +570,7 @@ diagnosis_targets <- tar_plan(
     fitted_model = fitted_models_for_VI
   , dat          = model_data_updated
   , num_vars     = 10) 
-  , pattern = map(fitted_models_for_VI))
+  , pattern      = map(fitted_models_for_VI))
 
   ## Comparison of the shapes of the partial dependence plots between methods and among quantiles
 , tar_target(variable_importance_among, compare_vi(variable_importance = variable_importance))
@@ -607,19 +606,16 @@ plotting_targets <- tar_plan(
   , cov_levels = c(Species = "Cattle", Outbreak_Numeric = "Between")))
 
  ## Series of validation plots
-, tar_target(validation_figures, plot_validation(
-    prepped_preds = prepped_preds
-  ))
+, tar_target(validation_figures, plot_validation(prepped_preds = prepped_preds))
 
  ## And a crosstalk html widget for fun visualizations, somewhat for ease of data
   ## exploration, but mostly for sharing results
 , tar_target(crosstalk_figure, create_crosstalk_figure(
     prepped_preds = prepped_preds
- # , axis_type     = "PC1_PC2"
+ # , axis_type    = "PC1_PC2"
   , axis_type     = "cdf_mean_cdf_var"
   , case_type     = "human"
-  , outpath       = "outputs/html_widget/rvf_crosstalk_explorer.html"
-  ))
+  , outpath       = "outputs/html_widget/rvf_crosstalk_explorer.html"))
 
 )
 
@@ -636,7 +632,7 @@ write_targets <- tar_plan(
   , valplot     = validation_figures
   , outpath     = "outputs/report.pdf"
   , overwrite   = TRUE)
-  , format  = "file")
+  , format      = "file")
 
 )
 

@@ -15,15 +15,9 @@ predict_model       <- function(fitted_model_tib, predict_data) {
   modd <- fitted_model_tib$full_fitted_workflow[[1]]
   
   ## Add in irrelevant id cols if missing
-  if ("block_id" %notin% names(predict_data)) {
-    predict_data  %<>% mutate(block_id = NA)
-  }
-  if ("lon" %notin% names(predict_data)) {
-    predict_data  %<>% mutate(lon = NA)
-  }
-  if ("lat" %notin% names(predict_data)) {
-    predict_data  %<>% mutate(lat = NA)
-  }
+  if ("block_id" %notin% names(predict_data)) { predict_data  %<>% mutate(block_id = NA) }
+  if ("lon" %notin% names(predict_data)) { predict_data  %<>% mutate(lon = NA) }
+  if ("lat" %notin% names(predict_data)) { predict_data  %<>% mutate(lat = NA) }
   
   quantile.t    <- fitted_model_tib$quantile
   quantile_name <- paste("Q", paste(quantile.t*100, "%", sep = ""), sep = "")
@@ -31,6 +25,7 @@ predict_model       <- function(fitted_model_tib, predict_data) {
   ## Prepare to predict on the new data with the model recipe extracted from the 
    ## full model fitted workflow
   rec_prep <- extract_recipe(modd) 
+
   x_new    <- bake(rec_prep, new_data = predict_data)
 
   ## Get the ranger engine
