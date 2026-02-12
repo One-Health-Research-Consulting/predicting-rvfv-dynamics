@@ -14,10 +14,11 @@ select_best <- function(loss_measures) {
     group_by(across(c(-loss, -fold))) %>% 
     summarize(loss = mean(loss, na.rm = T)) %>% 
     arrange(loss) %>% 
-    group_by(quantile, eval_scale, lambda) %>% 
+    group_by(bootid, quantile, eval_scale, lambda) %>% 
     dplyr::slice(1) %>% 
     dplyr::select(-loss) %>%
     relocate(quantile, .before = 1) %>% 
-    nest(params = -c(quantile, eval_scale, lambda))
+    ungroup() %>%
+    nest(params = -c(bootid, quantile, eval_scale, lambda))
 
 }

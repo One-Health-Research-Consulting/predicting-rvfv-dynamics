@@ -6,7 +6,6 @@
 
 #' @param dat Complete data
 #' @param preds Predicted cdfs
-#' @param methods Which methods to calc for
 #' @param known_cats TRUE if using simulated data b/c we know truth
 #' @param num_out Number of each estimated category to highlight as exclusive members
 #' @param clust_number Either a number or "optimal" for dynamic clustering
@@ -15,7 +14,7 @@
 #' @export
 
 calculate_distributional_summaries <- function(
-    dat, preds, methods, known_cats, num_out, clust_number
+    dat, preds, known_cats, num_out, clust_number
     ) {
   
   preds.cdf   <- preds %>% dplyr::select(cdfs) %>% unnest(cols = "cdfs")
@@ -27,10 +26,7 @@ calculate_distributional_summaries <- function(
   
   cdfgrid <- preds.cdf %>% filter(point_id == 1) %>% pull(Prediction)
   
-  for (k in seq_along(methods)) {
-  
   cdf_matrix <- preds.cdf %>% 
-    filter(Method == methods[k]) %>% 
     dplyr::select(point_id, Prediction, cdf) %>%
     arrange(point_id) %>%
     pivot_wider(values_from = cdf, names_from = Prediction)
@@ -209,8 +205,6 @@ calculate_distributional_summaries <- function(
       , seps           = sep_df %>% list()
     )
     )
-  }
-
   }
 
   return(out.frame)

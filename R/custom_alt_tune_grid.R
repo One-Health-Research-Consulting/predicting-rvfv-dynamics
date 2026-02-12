@@ -21,16 +21,16 @@
 custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale, use_lat_lon, lambdas, hypergrid_id, outpath, overwrite) {
   
   workflow.t <- tuning.t$workflow[[1]]
-  quantile.t <- tuning.t$quantile[[1]]
 
   if (round == "coarse") {
+    quantile.t <- tuning.t$quantile[[1]]
     fitname    <- names(grid.t)
     grid.t     <- grid.t[[1]] %>% dplyr::select(-chunk_up) 
     ## Possible lambdas
     lambda_vec <- lambdas 
   } else if (round == "fine") {
-    grid.t     <- tuning.t$tune_grid[[1]] %>% dplyr::select(-quantile)
-    fitname    <- tuning.t$quantile
+    grid.t     <- folds.t$tune_grid[[1]]
+    fitname    <- "all_quants"
   } else {
     stop("Choose fine or coarse for round")
   }
@@ -42,9 +42,11 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
     , "tuning_"
     , round
     , "_"
+    , folds.t$bootid
+    , "_"
     , folds.t$id
     , "_"
-    , fitname
+    , paste("grid", "-", fitname, sep = "")
     , "_"
     , fitting_scale
     , "_"
@@ -65,9 +67,10 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
   grid.tt <- grid.t[i, ]
   
   if (round == "fine") {
+    quantile.t <- grid.tt$quantile
     lambda_vec <- grid.tt$lambda
     eval_scale <- grid.tt$eval_scale
-    grid.tt    <- grid.tt %>% dplyr::select(-lambda, -eval_scale)
+    grid.tt    <- grid.tt %>% dplyr::select(-c(lambda, eval_scale, quantile))
   }
   
   ## Update workflow for this CV-fold hyperparameter combination
@@ -143,11 +146,11 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
     
   }) %>% do.call("rbind", .)
    
-  cbind(pred_loss, grid.tt) %>% mutate(fold = folds.t$id, .before = 1)
+  cbind(pred_loss, grid.tt) %>% mutate(bootid = folds.t$bootid, fold = folds.t$id, .before = 1)
   
 })
  
- all_quant_fits  <- this_quant_fits %>% do.call("rbind", .)
+ all_quant_fits  <- this_quant_fits %>% bind_rows()
  
  saveRDS(all_quant_fits, save_filename)
  

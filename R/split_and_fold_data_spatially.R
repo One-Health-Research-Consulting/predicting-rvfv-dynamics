@@ -275,7 +275,8 @@ fold_data_spatially <- function(outer_train, n_folds, min_block_n, buffer_km, se
   folds_tbl <- dplyr::bind_rows(folds_tbl_list)
   
   ## Build rset from indices (exported constructors)
-  rset <- as_manual_rset(analysis_idx_list, assessment_idx_list, data = outer_train_keyed)
+  rset <- as_manual_rset(analysis_idx_list, assessment_idx_list, data = outer_train_keyed
+                         , ids = paste("fold", folds_tbl$fold_id, sep = ""))
   
   list(
     folds_tbl = folds_tbl
@@ -419,9 +420,8 @@ fold_data_spatially_ss <- function(outer_train, n_folds, min_block_n, buffer_km,
     
     list(blocks_sf = blocks_sf, assigned = assigned)
   }
-  ## ---- END NEW ----
   
-  kd <- make_kd_blocks(train_sf, n_folds = n_folds, min_block_n = min_block_n, seed = seed)
+  kd         <- make_kd_blocks(train_sf, n_folds = n_folds, min_block_n = min_block_n, seed = seed)
   grid1      <- kd$blocks_sf
   assigned1  <- kd$assigned
   
@@ -483,7 +483,8 @@ fold_data_spatially_ss <- function(outer_train, n_folds, min_block_n, buffer_km,
   
   folds_tbl <- dplyr::bind_rows(folds_tbl_list)
   
-  rset <- as_manual_rset(analysis_idx_list, assessment_idx_list, data = outer_train_keyed)
+  rset <- as_manual_rset(analysis_idx_list, assessment_idx_list, data = outer_train_keyed
+                         , ids = paste("fold", folds_tbl$fold_id, sep = ""))
   
   list(
     folds_tbl = folds_tbl,
@@ -584,16 +585,13 @@ merge_small_blocks   <- function(points_with_blocks, grid, min_block_n = 20) {
     dplyr::select(-merged_block)
   
 }
-as_manual_rset       <- function(analysis_idx_list, assessment_idx_list, data) {
+as_manual_rset       <- function(analysis_idx_list, assessment_idx_list, data, ids) {
   
   ## Each element becomes an rsplit
   splits <- purrr::map2(
     analysis_idx_list, assessment_idx_list,
     ~rsample::make_splits(list(analysis = .x, assessment = .y), data = data)
   )
-  
-  ## rsample expects a tibble of IDs; name the column "id"
-  ids <- tibble::tibble(id = paste0("Fold", seq_along(splits)))
   
   ## Construct a proper rset; give it a subclass label
   rsample::new_rset(

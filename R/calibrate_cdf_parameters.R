@@ -8,10 +8,11 @@
 #' @author Morgan Kain
 #' @export
 
-generate_fold_level_predictions <- function(best_set.t, folds.t, workfl, lambda_selected, use_lat_lon, fitting_scale, hypergrid_id) {
+generate_fold_level_predictions <- function(folds.t, workfl, lambda_selected, use_lat_lon, fitting_scale, hypergrid_id) {
  
-  workflow.t  <- workfl[[1]]
-
+  workflow.t <- workfl[[1]]
+  best_set.t <- folds.t$pars[[1]]
+  
 ## Fit model to the given fold for all quantiles
 all_preds <-  purrr::map(1:nrow(best_set.t), .f = function(i) {
   
@@ -60,10 +61,18 @@ all_preds <-  purrr::map(1:nrow(best_set.t), .f = function(i) {
      ) %>%
      relocate(Quantile, Prediction, .after = y)
    
-   rf_pred
+   rf_pred %>% mutate(foldid = folds.t$id, bootid = folds.t$bootid, .before = Quantile)
    
-  })
-  
+  }) %>% bind_rows()
+
+all_preds %>% 
+  arrange(bootid, raw_id, Quantile) %>% 
+  group_by(raw_id, Quantile) %>%
+  mutate(raw_id_rep = seq(n()), .after = raw_id) %>%
+  rowwise() %>%
+  mutate(raw_id_new = paste(raw_id, raw_id_rep, sep = "-"), .after = raw_id_rep) %>%
+  relocate(point_id, .after = raw_id_new)
+
 return(all_preds)
  
 }
@@ -76,64 +85,96 @@ return(all_preds)
 #' @author Morgan Kain
 #' @export
 
-calibrate_cdf_parameters <- function(preds, cdf_params, fitting_scale, nbins) {
+calibrate_cdf_parameters <- function(preds, cdf_params, fitting_scale, nbins, uni_point_id_name) {
   
-  preds <- bind_rows(preds) %>% arrange(raw_id) %>% rename(point_id = raw_id)
+  cdf_params.t <- cdf_params[[1]]
+  preds        <- preds[[1]]
   
-  ## Build the cdfs
-  built_cdfs <- build_cdf_pdf(
-    preds             = tibble(chunk = preds %>% list())
-  , fitting_scale     = fitting_scale
-  , smooth_zeros      = cdf_params$smooth_zeros
-  , smoothness_adjust = cdf_params$smoothness_adjust
-  , sero_at_zero      = cdf_params$sero_at_zero
-  , second_sero       = cdf_params$second_sero
-  , start_k           = cdf_params$start_k
-  , debugging         = FALSE)
+  all.u <- purrr::map(1:nrow(cdf_params.t), .f = function(i) {
+    
+    ## Build the cdfs
+    built_cdfs <- build_cdf_pdf(
+        preds             = tibble(chunk = preds %>% list())
+      , fitting_scale     = fitting_scale
+      , smooth_zeros      = cdf_params.t[i, ]$smooth_zeros
+      , smoothness_adjust = cdf_params.t[i, ]$smoothness_adjust
+      , sero_at_zero      = cdf_params.t[i, ]$sero_at_zero
+      , second_sero       = cdf_params.t[i, ]$second_sero
+      , start_k           = cdf_params.t[i, ]$start_k
+      , uni_point_id_name = uni_point_id_name
+      , debugging         = FALSE)
+    
+    ## Set up and calculate PIT
+    
+    ## Extract cdfs in the test set
+    built_cdfs %<>% dplyr::select(cdfs) %>% unnest(cdfs)
+    
+    ## If there are any cdf failures remove them
+    built_cdfs %<>% 
+      rowwise( ) %>% 
+      mutate(raw_id_check = strsplit(raw_id_new, "-")[[1]][1], .after = raw_id_new) %>%
+      ungroup() %>%
+      mutate(raw_id_check = as.numeric(raw_id_check))
+    
+    succ_ids    <- unique(built_cdfs$raw_id_check)
+   
+      missids   <- unique(preds$raw_id)[which(unique(preds$raw_id) %notin% succ_ids)]
+    if (length(missids) > 0) {
+      point_ids <- unique(preds$raw_id)[-(which(unique(preds$raw_id) %notin% succ_ids))]
+    } else {
+      point_ids <- succ_ids
+    }
+
+    ## Build the required data structures
+    ## y_grid is just the grid over seroprevalence for which the cdf is calculated
+    y_grid <- built_cdfs %>% filter(!!sym(uni_point_id_name) == unique(get(uni_point_id_name))[1]) %>% pull(Prediction) 
+    
+    ## First step to build a matrix of cdf estimates for all of the test points
+    Fhat <- built_cdfs %>% 
+      arrange(raw_id_check, get(uni_point_id_name), Prediction) %>%
+      dplyr::select(raw_id_check, !!uni_point_id_name, Prediction, cdf)
+    
+    ## Mapping of the two point ids
+    needed_raw_y <- Fhat %>%
+      group_by(get(uni_point_id_name)) %>% 
+      dplyr::slice(1) %>%
+      arrange(raw_id_check) %>% 
+      pull(raw_id_check)
+    
+    Fhat %<>% 
+     dplyr::select(-c(raw_id_check)) %>%
+     pivot_wider(names_from = Prediction, values_from = cdf) 
+    
+    ## True values
+    y_obs  <- preds %>%
+      arrange(raw_id) %>%
+      group_by(raw_id) %>%
+      dplyr::slice(1) %>%
+      filter(raw_id %in% needed_raw_y) %>% 
+      dplyr::select(raw_id, y) %>%
+      left_join(
+        data.frame(raw_id = needed_raw_y)
+      , .
+      ) %>% pull(y)
+    
+    Fhat %<>% dplyr::select(-!!uni_point_id_name) %>% as.matrix()
+    
+    ## PIT for estimated CDF
+    u   <- randomized_pit_grid(Fhat, y_grid, y_obs)
+    u.m <- pit_uniformity_loss(u, nbins = nbins)
+    rownames(u.m) <- NULL
+    
+    ## Calculate the loss metrics
+    rownames(cdf_params.t) <- NULL
+    oout                   <- u.m %>% cbind(., cdf_params.t[i, ])
+    rownames(oout)         <- NULL
+    oout
+    
+  }) %>% bind_rows()
   
-  ## Set up and calculate PIT
+  all.u %<>% mutate(bootid = unique(preds$bootid), .before = 1)
   
-  ## Extract cdfs in the test set
-  built_cdfs %<>% dplyr::select(cdfs) %>% unnest(cdfs) %>% filter(point_id %in% preds$point_id)
-  
-  ## If there are any cdf failures remove them
-  missids <- preds$point_id[which(preds$point_id %notin% unique(preds$point_id))]
-  if (length(missids) > 0) {
-    point_ids <- preds$point_id[-preds$point_id[which(preds$point_id %notin% preds$point_id)]]
-  } else {
-    point_ids <- preds$point_id
-  }
-  
-  # built_cdfs %>% {ggplot(., aes(Prediction, cdf)) + geom_line(aes(group = point_id), alpha = 0.2)}
-  
-  ## Build the required data structures
-   ## y_grid is just the grid over seroprevalence for which the cdf is calculated
-  y_grid <- built_cdfs %>% filter(point_id == preds$point_id[1]) %>% pull(Prediction) 
-  
-  ## Build a matrix of cdf estimates for all of the test points
-  Fhat <- built_cdfs %>% 
-    arrange(point_id, Prediction) %>%
-    dplyr::select(point_id, Prediction, cdf) %>%
-    pivot_wider(names_from = Prediction, values_from = cdf) 
-  
-  ## True values
-  y_obs  <- preds %>%
-    arrange(point_id) %>%
-    group_by(point_id) %>%
-    dplyr::slice(1) %>%
-    filter(point_id %in% Fhat$point_id) %>% 
-    pull(y)
-  
-  Fhat %<>% dplyr::select(-point_id) %>% as.matrix()
-  
-  ## PIT for estimated CDF
-  u <- randomized_pit_grid(Fhat, y_grid, y_obs)
-  
-  ## Calculate the loss metrics
-  rownames(cdf_params) <- NULL
-  oout                 <- pit_uniformity_loss(u, nbins = nbins) %>% cbind(., cdf_params)
-  rownames(oout)       <- NULL
-  oout
+  return(all.u)
   
 }
 

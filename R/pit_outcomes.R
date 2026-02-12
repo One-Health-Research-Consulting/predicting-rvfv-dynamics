@@ -11,36 +11,63 @@
 
 generate_pit_metric <- function(dat, preds, all_dat) {
   
+  bootid <- names(preds)
+  
+  preds <- preds[[1]] %>% 
+    dplyr::select(cdfs) %>% 
+    unnest(cdfs)
+  
+  raw_ids <- apply(
+    preds$raw_id_new %>% matrix()
+  , 1
+  , FUN = function(x) strsplit(x, "-")[[1]][1]
+  ) %>% as.numeric()
+  
   ## Extract cdfs in the test set
-  preds %<>% dplyr::select(cdfs) %>% 
-    unnest(cdfs) %>%
-    filter(point_id %in% dat$point_id) %>%
-    arrange(point_id)
+  preds %<>% mutate(raw_id_check = raw_ids, .after = raw_id_new)
   
-  ## If there are any cdf failures remove them
-  missids <- dat$point_id[which(dat$point_id %notin% unique(preds$point_id))]
+  needed_ids  <- unique(dat$raw_id)
+  
+  missids     <- unique(preds$raw_id_check)[which(unique(preds$raw_id_check) %notin% needed_ids)]
   if (length(missids) > 0) {
-    point_ids <- dat$point_id[-dat$point_id[which(dat$point_id %notin% preds$point_id)]]
+    point_ids <- unique(preds$raw_id_check)[-(which(unique(preds$raw_id_check) %notin% needed_ids))]
   } else {
-    point_ids <- dat$point_id
+    point_ids <- succ_ids
   }
-  
-  # preds %>% {ggplot(., aes(Prediction, cdf)) + geom_line(aes(group = point_id), alpha = 0.2)}
   
   ## Build the required data structures
    ## y_grid is just the grid over seroprevalence for which the cdf is calculated
-  y_grid <- preds %>% filter(point_id == dat$point_id[1]) %>% pull(Prediction) 
+  y_grid <- preds %>% filter(raw_id_new == unique(raw_id_new)[1]) %>% pull(Prediction) 
   
-  ## Build a matrix of cdf estimates for all of the test points
+  preds %<>% filter(raw_id_check %in% point_ids)
+  
+  ## First step to build a matrix of cdf estimates for all of the test points
   Fhat <- preds %>% 
-    arrange(point_id, Prediction) %>%
-    dplyr::select(point_id, Prediction, cdf) %>%
-    pivot_wider(names_from = Prediction, values_from = cdf) 
+    arrange(raw_id_check, raw_id_new, Prediction) %>%
+    dplyr::select(raw_id_check, raw_id_new, Prediction, cdf)
+  
+  ## Mapping of the two point ids
+  needed_raw_y <- Fhat %>%
+    group_by(raw_id_new) %>% 
+    dplyr::slice(1) %>%
+    arrange(raw_id_check) %>% 
+    pull(raw_id_check)
+  
+  Fhat %<>% pivot_wider(names_from = Prediction, values_from = cdf) 
   
   ## True values
-  y_obs  <- dat %>% arrange(point_id) %>% filter(point_id %in% Fhat$point_id) %>% pull(y)
+  y_obs  <- dat %>%
+    arrange(raw_id) %>%
+    filter(raw_id %in% needed_raw_y) %>% 
+    dplyr::select(raw_id, y)
   
-  Fhat %<>% dplyr::select(-point_id) %>% as.matrix()
+  if (any(Fhat$raw_id_check != y_obs$raw_id)) {
+    stop("ids are not lining up, needs some debugging")
+  }
+    
+  y_obs <- y_obs$y
+  
+  Fhat %<>% dplyr::select(-c(raw_id_new, raw_id_check)) %>% as.matrix()
   
   ## PIT for estimated CDF
    ## Some repeat tests given that there is some randomization (via uniform draws) in the pit
@@ -51,7 +78,8 @@ generate_pit_metric <- function(dat, preds, all_dat) {
   
   }) %>% bind_cols() %>% rowMeans()
 
-  df_test <- dat %>% mutate(pit = u, .after = point_id) %>%
+  df_test <- dat %>% 
+    mutate(pit = u, .after = raw_id) %>%
     dplyr::select(pit, y, lon, lat, block_id, evapotrans_mean) %>%
     group_by(lon, lat) %>%
     summarize(pit = mean(pit), block_id = mean(block_id), y = mean(y)) %>%
@@ -64,7 +92,8 @@ generate_pit_metric <- function(dat, preds, all_dat) {
   sf_for_map <- st_as_sf(all_dat %>% dplyr::select(point_id, lon, lat, evapotrans_mean), coords = c("lon", "lat"), crs = 4326)
   sf_for_map <- st_transform(sf_for_map, 3857)  # project for distance-based neighbors
   
-  pit_map <- sf_for_map %>% left_join(all_dat %>% dplyr::select(lon, lat, point_id)) %>% {
+  pit_map <- sf_for_map %>% 
+    left_join(all_dat %>% dplyr::select(lon, lat, point_id)) %>% {
     ggplot(., aes(lon, lat, fill = evapotrans_mean)) + 
       geom_tile() +
       scale_fill_gradient2(name = "Evapotrans", breaks = seq(1, 100, by = 5)
@@ -85,15 +114,16 @@ generate_pit_metric <- function(dat, preds, all_dat) {
   
   moran_z <- moran.test(z, lw, randomisation = TRUE)
   
-  under <- as.integer(df_test$pit > 0.8)
+  under       <- as.integer(df_test$pit > 0.8)
   moran_under <- moran.test(under, lw, randomisation = TRUE)
   
-  over <- as.integer(df_test$pit < 0.2)
+  over       <- as.integer(df_test$pit < 0.2)
   moran_over <- moran.test(over, lw, randomisation = TRUE)
   
   return(
     tibble(
-      PIT         = u %>% list()
+      bootid      = bootid
+    , PIT         = u %>% list()
     , diagnostics = tibble(
         overall_moran = moran_z$estimate[1]
       , moran_under   = moran_under$estimate[1]

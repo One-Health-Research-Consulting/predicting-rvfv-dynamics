@@ -15,17 +15,18 @@ build_fine_grid <- function(coarse_tune, grid_size) {
     group_by(across(c(-loss, -fold))) %>% 
     summarize(loss = mean(loss, na.rm = T)) %>% 
     arrange(loss) %>% 
-    group_by(quantile, eval_scale, lambda) %>% 
+    group_by(bootid, quantile, eval_scale, lambda) %>% 
     dplyr::slice(1) %>% 
     dplyr::select(-loss) %>%
-    relocate(quantile, .before = 1)
+    relocate(quantile, .before = 1) %>%
+    ungroup()
   
   fine_grid <- purrr::map(1:nrow(best_set), .f = function(i) {
     
     qset <- best_set[i, ] %>% dplyr::select(-index)
     
     rset <- qset %>%
-      group_by(quantile, eval_scale, lambda) %>%
+      group_by(bootid, quantile, eval_scale, lambda) %>%
       summarise(
         across(where(is.numeric), list(
             lower = ~ mean(.x) * 0.85
@@ -34,12 +35,12 @@ build_fine_grid <- function(coarse_tune, grid_size) {
       , .names = "{.col}_{.fn}")
       ) %>% 
       pivot_longer(
-        cols         = -c(quantile, eval_scale, lambda)
+        cols         = -c(bootid, quantile, eval_scale, lambda)
       , names_to     = c("variable", ".value")
       , names_pattern = "^(.*)_(lower|upper)$"
       ) %>% ungroup()
     
-    param_list <- pmap(rset %>% dplyr::select(-c(quantile, eval_scale, lambda)), function(variable, lower, upper) {
+    param_list <- pmap(rset %>% dplyr::select(-c(bootid, quantile, eval_scale, lambda)), function(variable, lower, upper) {
       new_quant_param(
         type      = "double"
       , range     = c(lower, upper)
@@ -54,14 +55,16 @@ build_fine_grid <- function(coarse_tune, grid_size) {
       filter_grid(., 60)
     
     new_grid %>% mutate(
-      quantile   = qset$quantile
+      bootid     = qset$bootid
+    , quantile   = qset$quantile
     , eval_scale = qset$eval_scale
     , lambda     = qset$lambda
     , .before = 1)
     
-  }) 
+  }) %>% 
+    bind_rows()
   
-  fine_grid %>% do.call("rbind", .)
+  fine_grid
     
 }
 

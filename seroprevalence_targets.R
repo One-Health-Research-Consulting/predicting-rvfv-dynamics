@@ -36,7 +36,6 @@ fitting_debug <- FALSE
 data_input_targets <- tar_plan(
 
   ## Needed data sources
-   ## NOTE: lots of these data are not actually used in the pipeline, but leaving for now
   tar_target(data_sources, c(
     "africa_country_codes"
   , "correcting_ADM1_names_sero"
@@ -115,7 +114,7 @@ parameter_targets <- tar_plan(
   , depth_min        = 8
   , depth_max        = 40
     ## Actual number of hyperparameter sets
-  , size             = 300))
+  , size             = 20))
 
   ## Establish which set of parameters to use
 , tar_target(path_to_cov_info, if(fitting_debug){"data/covs_to_keep_debug.csv"}else{"data/covs_to_keep_all.csv"})
@@ -147,9 +146,7 @@ data_processing_targets <- tar_plan(
     unnest(cleaned_data) %>%
     mutate(case_wt = frequency_weights(N), .before = N) %>%
     rename(lon = Longitude, lat = Latitude)
-    
-    tibble(data_for_fitting = a %>% list())
-    })
+    tibble(data_for_fitting = a %>% list())})
 
   ## Quick aside to plot seroprevalence data
 , tar_target(sero_data_plot, plot_data(
@@ -185,11 +182,9 @@ analysis_prep_targets <- tar_plan(
 , tar_target(check_splitted_data, {
     rbind(
       splitted_data$outer_train %>% mutate(type = "training")
-    , splitted_data$outer_test %>% mutate(type = "testing")
-    ) %>% {
+    , splitted_data$outer_test %>% mutate(type = "testing")) %>% {
       ggplot(., aes(lon, lat)) + geom_point(aes(colour = type)) +
-        scale_colour_brewer(palette = "Dark2")
-    }})
+        scale_colour_brewer(palette = "Dark2")}})
   
   ## Build full Africa covaraite set for prediction
 , tar_target(Africa_covariate_set, build_full_prediction_set(
@@ -203,8 +198,8 @@ analysis_prep_targets <- tar_plan(
 , tar_target(model_data_updated, 
              rbind(
                splitted_data$outer_train %>% mutate(data_type = "training", .before = 1)
-             , splitted_data$outer_test  %>% mutate(data_type = "test", .before = 1)
-             ) %>% relocate(lon, lat, .after = data_type) %>%
+             , splitted_data$outer_test  %>% mutate(data_type = "test", .before = 1)) %>% 
+               relocate(lon, lat, .after = data_type) %>%
                mutate(point_id = seq(n()), .before = 1))
 
   ## Fold training data
@@ -218,14 +213,29 @@ analysis_prep_targets <- tar_plan(
   , cell_km_max  = 2000
   , max_iter     = 10))
 
-  ## Take a look at the spatial partitioning of the training folds
-, tar_target(check_folded_data, {
+  ## data with fold ID
+, tar_target(train_data_with_fold_id, {
     splitted_data$outer_train %>% 
+    ## NOTE: From here on out "point_id" references the training data in sequence 
+     ## While "raw_id" references the complete dataset before the test data was removed
+     ## For the most part, I attempted to us "raw_id" throughout as the identifying column to link things,
+     ## though point_id may have trickled through in places
     mutate(point_id = seq(n())) %>% 
     left_join(., purrr::pmap(list(folded_data$rset$splits, folded_data$rset$id)
-                    , .f = function(x, y) { tibble(fold_id = y, point_id = x$out_id) }) %>% 
-                do.call("rbind", .)) %>% filter(!is.na(fold_id)) %>% { 
-                  ggplot(., aes(lon, lat)) + geom_point(aes(colour = fold_id)) }})
+                             , .f = function(x, y) { tibble(fold_id = y, point_id = x$out_id) }) %>% 
+                do.call("rbind", .)) %>% filter(!is.na(fold_id))})
+
+  ## Take a look at the spatial partitioning of the training folds
+, tar_target(check_folded_data, {train_data_with_fold_id %>% { ggplot(., aes(lon, lat)) + geom_point(aes(colour = fold_id)) }})
+
+  ## Extract the assigned block for each data point, then bootstrap the data and finally
+   ## recreate the folds
+, tar_target(folded_data_boot, bootstrap_data(
+    dat      = train_data_with_fold_id
+  , num_boot = 3))
+
+  ## And folds completely unpacked across bootstraps for parallel processing
+, tar_target(folded_data_boot_unpacked, folded_data_boot %>% dplyr::select(-raw_ids) %>% unnest(folded_data))
 
   ## Create model "recipe"
 , tar_target(model_recipe, {
@@ -243,20 +253,15 @@ analysis_prep_targets <- tar_plan(
                ## ID columns not to be used in model fitting
                update_role(block_id, new_role = "id") %>%
                update_role(raw_id, new_role = "id") 
-             
-             if (!use_lat_lon) {
-               modrec %<>% update_role(lon, new_role = "id") %>%
-                 update_role(lat, new_role = "id")
-             }
-              modrec
-            })
+             if (!use_lat_lon) { modrec %<>% update_role(lon, new_role = "id") %>% update_role(lat, new_role = "id") }
+              modrec })
 
   ## Build the hyperparameter grid
 , tar_target(hyperparam_grid, build_hyperparameter_grid(
     rf_tune_pars = rf_tune_pars
   , grid_path    = "data/hypergrid"
   , overwrite    = FALSE
-  , seed         = 8849422))
+  , seed         = 56324234))
 
   ## Prep work to build the structures needed for parameter tuning
 , tar_target(prepared_tuning, prepare_for_tuning(
@@ -264,19 +269,10 @@ analysis_prep_targets <- tar_plan(
   , model_def     = model_recipe
   , hypergrid     = hyperparam_grid$rf_grid[[1]]))
 
-  ## Prep for model tuning. Need to jump through some hoops here because all of the pipeline
-   ## previously was written to simply call tune::tune_grid. However, this does not work for
-   ## a custom metric inside of targets with dynamic branching. So the alternative strategy
-   ## used here is to pull out the needed pieces and pass these to a custom function that
-   ## pulls out the important guts of tune_grid -- fitting the model to each quantile with
-   ## the appropriate pinball loss for all hyperparaters across all CV folds.
-, tar_target(prepped_folds       , folded_data$rset)
-, tar_target(prepped_workflow_rf , (prepared_tuning %>% filter(Method == "rf")))
-
   ## Split up for better parallel processing
-, tar_target(prepped_workflow_only, prepped_workflow_rf %>% dplyr::select(-tune_grid))
-, tar_target(hyper_grid, prepped_workflow_rf$tune_grid[[1]] %>% 
-               mutate(index = seq(n()), chunk_up = floor(index / 10) + 1) %>%
+, tar_target(prepped_workflow_only, prepared_tuning %>% dplyr::select(-tune_grid))
+, tar_target(hyper_grid, prepared_tuning$tune_grid[[1]] %>% 
+               mutate(index = seq(n()), chunk_up = floor(index / 5) + 1) %>%
                split_tibble(., "chunk_up"))
 
 )
@@ -290,8 +286,8 @@ analysis_targets <- tar_plan(
   
   ## First stage of tuning: coarse grid RF
   tar_target(tuned_model_rf_files, custom_alt_tune_grid(
-    tuning.t      = prepped_workflow_rf
-  , folds.t       = prepped_folds
+    tuning.t      = prepped_workflow_only
+  , folds.t       = folded_data_boot_unpacked
   , grid.t        = hyper_grid
   , round         = "coarse"
   , fitting_scale = fitting_scale
@@ -299,8 +295,8 @@ analysis_targets <- tar_plan(
   , lambdas       = lambdas
   , hypergrid_id  = hyperparam_grid$grid_id
   , outpath       = "outputs/coarse_grid_tuning"
-  , overwrite     = FALSE)
-  , pattern       = cross(prepped_folds, hyper_grid)
+  , overwrite     = TRUE)
+  , pattern       = cross(folded_data_boot_unpacked, hyper_grid)
   , error         = "null"
   , format        = "file")
   
@@ -313,25 +309,19 @@ analysis_targets <- tar_plan(
    ## best overall fitted cdf
 , tar_target(second_grid_rf, build_fine_grid(
     coarse_tune = tuned_model_rf
-  , grid_size   = 20) %>% 
+  , grid_size   = 4) %>% 
     rowwise() %>%
-    mutate(sample.fraction = min(sample.fraction, 0.98)))
-  
-  ## Update workflow for the new grid
-, tar_target(prepped_workflow_rf_fine, {
-    new_grid <- tibble(
-      quantile  = unique(second_grid_rf$quantile)
-    , tune_grid = (second_grid_rf %>% split_tibble(., "quantile")))
-    prepared_tuning %>% 
-      filter(Method == "rf") %>% 
-      dplyr::select(-tune_grid) %>%
-      unnest("quantile") %>%
-      left_join(., new_grid)})
+    mutate(sample.fraction = min(sample.fraction, 0.98)) %>%
+    ungroup() %>%
+    nest(tune_grid = -bootid))
 
+  ## folded data and tuning grid for fine tuning
+, tar_target(folded_data_boot_for_fine, { folded_data_boot %>% left_join(second_grid_rf) %>% unnest(folded_data) })
+  
   ## Tuning for fine grid
 , tar_target(tuned_model_rf_fine_files, custom_alt_tune_grid(
-    tuning.t      = prepped_workflow_rf_fine
-  , folds.t       = prepped_folds
+    tuning.t      = prepped_workflow_only %>% dplyr::select(-quantile)
+  , folds.t       = folded_data_boot_for_fine
   , grid.t        = NULL
   , round         = "fine"
   , fitting_scale = fitting_scale
@@ -340,7 +330,7 @@ analysis_targets <- tar_plan(
   , hypergrid_id  = hyperparam_grid$grid_id
   , outpath       = "outputs/fine_grid_tuning"
   , overwrite     = FALSE)
-  , pattern       = cross(prepped_workflow_rf_fine, prepped_folds)
+  , pattern       = map(folded_data_boot_for_fine)
   , error         = "null"
   , format        = "file")
 
@@ -351,55 +341,77 @@ analysis_targets <- tar_plan(
    ## then send this set of parameters in to the function following to update the 
    ## workflow with that set of hyperparamters to use to fit the entire training
    ## set with no withheld data
-, tar_target(selected_best_rf, select_best(tuned_model_rf_fine))
+, tar_target(selected_best_rf, {
+   best.t <- select_best(loss_measures = tuned_model_rf_fine)
+   best.t %>% left_join(., folded_data_boot %>% dplyr::select(-folded_data))})
 , tar_target(best_for_prediction, selected_best_rf %>% filter(lambda == lambda_selected))
 
   ## Parameter set for CDF calibration
  , tar_target(cdf_parameters, expand.grid(
     smooth_zeros      = c(TRUE, FALSE)
-  , smoothness_adjust = seq(1, 3, by = 0.5)
-  , start_k           = seq(5, 11, by = 2)
+  , smoothness_adjust = seq(1.5, 3, by = 0.5)
+  , start_k           = seq(7, 11, by = 2)
   , sero_at_zero      = c(0.0001, 0.00001, 0.000001, 0.0000001)
-  , second_sero       = seq(0.001, 0.004, by = 0.001)) %>% 
-    filter(!(smooth_zeros == FALSE & smoothness_adjust > 1)))
+  , second_sero       = seq(0.001, 0.006, by = 0.001)) %>% 
+    filter(!(smooth_zeros == FALSE & smoothness_adjust > 1)) %>%
+    as.data.frame() %>%
+    mutate(index = seq(n())) %>%
+    mutate(chunk_up = floor(index / 5) + 1) %>% 
+    split_tibble(., "chunk_up") %>% unname())
+
+   ## for debugging new pipeline
+ , tar_target(cdf_parameters_DEBUG, cdf_parameters[1:3])
+
+   ## folded data and tuning grid for fine tuning
+ , tar_target(folded_data_boot_for_preds, {
+    folded_data_boot_unpacked %>% 
+    left_join(best_for_prediction %>% dplyr::select(-raw_ids) %>% nest(pars = -bootid)) })
 
    ## Predictions per fold to be the predictions for the CDF calibration
  , tar_target(fold_level_predictions, generate_fold_level_predictions(
-    best_set.t       = selected_best_rf %>% filter(lambda == lambda_selected)
-  , folds.t          = prepped_folds
-  , workfl           = prepped_workflow_rf$workflow
+    folds.t          = folded_data_boot_for_preds
+  , workfl           = prepped_workflow_only$workflow
   , use_lat_lon      = use_lat_lon
   , fitting_scale    = fitting_scale)
-  , pattern          = map(prepped_folds))
+  , pattern          = map(folded_data_boot_for_preds))
+
+, tar_target(fold_level_predictions_for_parallel, {
+    fold_level_predictions %>% bind_rows() %>%
+    group_by(raw_id, Quantile) %>%
+    mutate(raw_id_seq = seq(n())) %>%
+    rowwise() %>%
+    mutate(raw_id_new = paste(raw_id, raw_id_seq, sep = "-"), .after = raw_id) %>% 
+    ungroup() %>%
+    dplyr::select(-raw_id_seq) %>%
+    split_tibble(., "bootid") })
 
 , tar_target(calibrated_cdf_parameters, calibrate_cdf_parameters(
-    preds         = fold_level_predictions
-  , cdf_params    = cdf_parameters
-  , fitting_scale = fitting_scale
-  , nbins         = 30
-  ), pattern      = map(cdf_parameters))
+    preds             = fold_level_predictions_for_parallel
+  , cdf_params        = cdf_parameters_DEBUG
+  , fitting_scale     = fitting_scale
+  , nbins             = 30
+  , uni_point_id_name = "raw_id_new"
+  ), pattern          = cross(fold_level_predictions_for_parallel, cdf_parameters_DEBUG))
 
 , tar_target(best_cdf_param_set, {
     calibrated_cdf_parameters %>% 
-    group_by(method, penalty) %>% 
-    arrange(loss) %>% mutate(ord = seq(n())) %>% 
-    group_by(smooth_zeros, smoothness_adjust, start_k, sero_at_zero, second_sero) %>% 
-    summarize(mean_ord = mean(ord)) %>% arrange(mean_ord) %>% ungroup() %>% 
+    group_by(bootid, method, penalty) %>% 
+    arrange(loss) %>% 
+    mutate(ord = seq(n())) %>% 
+    group_by(bootid, smooth_zeros, smoothness_adjust, start_k, sero_at_zero, second_sero) %>% 
+    summarize(mean_ord = mean(ord)) %>% 
+    arrange(mean_ord) %>% 
+    group_by(bootid) %>% 
     dplyr::slice(1) %>% dplyr::select(-mean_ord)})
-
-  ## Create the alt workflow for RF for variable importance for fitting final model with variable importance
-   ## NOTE!! REMAKE for singular workflow, don't need one per quantile
-, tar_target(rf_wf_for_vi, rf_workflow_for_vi(
-    model_def     = model_recipe
-  , best_set      = selected_best_rf))
 
   ## Fit with the best. Need the best parameter sets and the prepared workflows for each quantile
 , tar_target(fitted_model_rf_files, 
     fit_model_rf(
       best_set.t    = selected_best_rf
     , train_data    = splitted_data$outer_train
-    , workfl        = prepped_workflow_rf$workflow
+    , workfl        = prepped_workflow_only$workflow
     , purpose       = "evaluation"
+    , model_def     = NULL
     , fitting_scale = fitting_scale
     , use_lat_lon   = use_lat_lon
     , hypergrid_id  = hyperparam_grid$grid_id
@@ -413,9 +425,10 @@ analysis_targets <- tar_plan(
 , tar_target(fitted_model_rf_for_prediction_files, 
     fit_model_rf(
       best_set.t    = best_for_prediction
-    , train_data    = model_data$data_for_fitting[[1]]
-    , workfl        = prepped_workflow_rf$workflow
+    , train_data    = splitted_data$outer_train
+    , workfl        = prepped_workflow_only$workflow
     , purpose       = "prediction"
+    , model_def     = NULL
     , fitting_scale = fitting_scale
     , use_lat_lon   = use_lat_lon
     , hypergrid_id  = hyperparam_grid$grid_id
@@ -428,23 +441,36 @@ analysis_targets <- tar_plan(
   ## Fit with adjusted model for variable importance
 , tar_target(fitted_model_rf_for_VI_files, 
     fit_model_rf(
-      best_set.t    = rf_wf_for_vi
+      best_set.t    = selected_best_rf
     , train_data    = splitted_data$outer_train
     , workfl        = NULL
     , purpose       = "VI"
+    , model_def     = model_recipe
     , fitting_scale = fitting_scale
     , use_lat_lon   = use_lat_lon
     , hypergrid_id  = hyperparam_grid$grid_id
     , outpath       = "outputs/fitted_models"
     , overwrite     = FALSE)
-    , pattern       = map(rf_wf_for_vi)
+    , pattern       = map(selected_best_rf)
     , error         = "null"
     , format        = "file")
 
 ## Join together fits if multiple method or rename if one method
- , tar_target(fitted_models_for_evaluation, filter_models(fitted_model_rf_files, lambda_selected, fitting_scale))
- , tar_target(fitted_models_for_prediction, filter_models(fitted_model_rf_for_prediction_files, lambda_selected, fitting_scale))
- , tar_target(fitted_models_for_VI        , filter_models(fitted_model_rf_for_VI_files, lambda_selected, fitting_scale))
+ , tar_target(fitted_models_for_evaluation_by_bootid, {
+     tibble(mod_path = fitted_model_rf_files) %>%
+     mutate(bootid = str_extract(mod_path, "(?<=bootid-)\\d+(?=-)") %>% as.numeric()) %>%
+     left_join(., folded_data_boot %>% dplyr::select(-folded_data)) %>%
+     split_tibble(., "bootid")})
+ , tar_target(fitted_models_for_prediction_by_bootid, {
+     tibble(mod_path = fitted_model_rf_for_prediction_files) %>%
+     mutate(bootid = str_extract(mod_path, "(?<=bootid-)\\d+(?=-)") %>% as.numeric()) %>%
+     left_join(., folded_data_boot %>% dplyr::select(-folded_data)) %>%
+     split_tibble(., "bootid")})
+ , tar_target(fitted_models_for_VI_by_bootid        , {
+     tibble(mod_path = fitted_model_rf_for_IV_files) %>%
+     mutate(bootid = str_extract(mod_path, "(?<=bootid-)\\d+(?=-)") %>% as.numeric()) %>%
+     left_join(., folded_data_boot %>% dplyr::select(-folded_data)) %>%
+     split_tibble(., "bootid")})
 
 )
 
@@ -454,35 +480,35 @@ prediction_targets <- tar_plan(
   
   ## Make predictions for the full dataset, but make note if they are test or not
   tar_target(model_preds_evaluation, predict_model(
-    fitted_model_tib = fitted_models_for_evaluation
+    fitted_model_tib = fitted_models_for_evaluation_by_bootid
   , predict_data     = model_data_updated
-  ), pattern         = map(fitted_models_for_evaluation))
+  ), pattern         = map(fitted_models_for_evaluation_by_bootid))
   
   ## Break up for dynamic branching
-, tar_target(prepared_predictions_evaluation, prepare_predictions(
-    preds            = model_preds_evaluation
-  , points_per_chunk = 20)) 
+, tar_target(prepared_predictions_evaluation, {
+   chunked_preds <- prepare_predictions(preds = model_preds_evaluation, points_per_chunk = 200)
+   chunked_preds %>% left_join(best_cdf_param_set)
+  }) 
   
   ## Generate cdfs and pdfs for all data points for all modeling methods
-, tar_target(built_cdf_pdf, build_cdf_pdf(
+, tar_target(built_cdf_pdf, build_cdf_pdf_wrapper(
     preds             = prepared_predictions_evaluation
   , fitting_scale     = fitting_scale
-  , smooth_zeros      = best_cdf_param_set$smooth_zeros
-  , smoothness_adjust = best_cdf_param_set$smoothness_adjust
-  , sero_at_zero      = best_cdf_param_set$sero_at_zero
-  , second_sero       = best_cdf_param_set$second_sero
-  , start_k           = best_cdf_param_set$start_k
-  , debugging         = FALSE
-  ), pattern          = map(prepared_predictions_evaluation))
+  , uni_point_id_name = "raw_id_new"
+  , debugging         = FALSE)
+  , pattern          = map(prepared_predictions_evaluation))
+
+  ## Split by bootid for PIT
+, tar_target(built_cdf_pdf_boot, built_cdf_pdf %>% split_tibble(., "bootid"))
 
   ## Estimates for all training and test data (all empirical data)
 , tar_target(distributional_summaries_all, calculate_distributional_summaries(
     dat          = model_data_updated
-  , preds        = built_cdf_pdf
-  , methods      = modeling_methods
+  , preds        = built_cdf_pdf_boot
   , known_cats   = FALSE
   , num_out      = 5
-  , clust_number = "optimal"))
+  , clust_number = "optimal")
+  , pattern      = map(built_cdf_pdf_boot))
 
   ## For dynamic branching build small "chunks" of covariates that cover all of Africa
 , tar_target(xy_chunked, tibble(
@@ -507,6 +533,25 @@ prediction_targets <- tar_plan(
     dist_sum = clusters_rf
   , raw_dat  = (partially_cleaned_data %>% filter(dataset == "seroprevalence_data") %>% pull(cleaned_data))[[1]]))
 
+)
+
+## Reset options
+
+## Adjust tar_option_set for the next tar_plan where a different crew controller is used
+#tar_option_set(
+#  controller = crew_controller_group(controller_local)
+#, resources = tar_resources(crew = tar_resources_crew(controller = "heavy_RAM_controller"))
+#)
+
+## Second stage of prediction targets where different crew controller is used for heavier RAM useage 
+prediction_targets2 <- tar_plan(
+
+  ## !!! Redifine settings here
+   ## https://books.ropensci.org/targets/crew.html#heterogeneous-workers
+   ## End tar_plan
+   ## change tar_option_set() / crew settings here
+   ## start new tar_plan just for full Africa predictions
+
   ## Make predictions for entire map, but do so a chunk at a time and only save the 
    ## summarized output for memory considerations
 , tar_target(prepared_predictions_map_rf, out_of_data_est_wrapper(
@@ -520,7 +565,8 @@ prediction_targets <- tar_plan(
   , fitting_scale      = fitting_scale
   , Method             = "rf")
   , pattern            = map(xy_chunked)
-  , error              = "null")
+  , error              = "null"
+  , resources          = tar_resources(crew = tar_resources_crew(controller = "heavy_RAM_controller")))
 
   ## Join together multiple methods if being used or rename
 , tar_target(prepared_predictions_map, prepared_predictions_map_rf)
@@ -555,9 +601,10 @@ diagnosis_targets <- tar_plan(
   
   ## Calculate PIT from fitted CDFs for test data
 , tar_target(pit_outcomes, generate_pit_metric(
-    dat         = model_data_updated %>% filter(data_type == "test") 
-  , preds       = built_cdf_pdf
-  , all_dat     = Africa_covariate_set %>% filter(Species == unique(Species)[1])))
+    dat         = splitted_data$outer_test
+  , preds       = built_cdf_pdf_boot
+  , all_dat     = Africa_covariate_set %>% filter(Species == unique(Species)[1]))
+  , pattern     = map(built_cdf_pdf_boot))
 
   ## Calculate variable importance and partial dependence patterns for the top few variables
 , tar_target(variable_importance, calculate_variable_importance(
@@ -598,8 +645,9 @@ plotting_targets <- tar_plan(
   ## exploration, but mostly for sharing results
 , tar_target(crosstalk_figure, create_crosstalk_figure(
     prepped_preds = prepped_preds
- # , axis_type    = "PC1_PC2"
-  , axis_type     = "cdf_mean_cdf_var"
+  , axis_one      = "cdf_mean"
+  , axis_two      = "cdf_80"
+  , map_color_var = "cdf_var"
   , case_type     = "human"
   , outpath       = "outputs/html_widget/rvf_crosstalk_explorer.html"))
 
@@ -631,6 +679,7 @@ list(
 , analysis_prep_targets
 , analysis_targets
 , prediction_targets
+, prediction_targets2
 , diagnosis_targets
 , plotting_targets
 , write_targets

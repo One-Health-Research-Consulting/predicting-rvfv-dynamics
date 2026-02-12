@@ -4,34 +4,29 @@
 #' @title create_crosstalk_figure
 
 #' @param prepped_preds summarized predictions with cases (see target prep_preds_for_validation)
-#' @param axis_type whether to plot mean_var or PC1_PC2
+#' @param axis_one covariate for x axis for density plot
+#' @param axis_two covariate for y axis for density plot
+#' @param map_color_var third covariate for map color
 #' @param case_type whether to plot human or animal cases on the map
 #' @param outpath path for where to save the html widget
 #' @return path to exported html widget
 #' @author Morgan Kain
 #' @export 
 
-create_crosstalk_figure <- function(prepped_preds, axis_type, case_type, outpath) {
+create_crosstalk_figure <- function(prepped_preds, axis_one, axis_two, map_color_var, case_type, outpath) {
   
   df_hex <- prepped_preds$df_hex[[1]]
   
-  ## Adjust names if plotting PC1 vs PC2
-  if (axis_type == "PC1_PC2") {
-    df_hex %<>% dplyr::select(-cdf_mean, -cdf_var, -var_mean_r) %>%
-      rename(cdf_mean = PC1, cdf_var = PC2, var_mean_r = PC3)
-  }
-  
   ## Finding bins
-  mean_breaks <- pretty(df_hex$cdf_mean, n = 20)
-  var_breaks  <- pretty(df_hex$cdf_var,  n = 20)
+  mean_breaks <- pretty(df_hex %>% pull(get(axis_one)), n = 20)
+  var_breaks  <- pretty(df_hex %>% pull(get(axis_two)), n = 20)
   
   ## Adding bins for contours 
   df_hex %<>%
     mutate(
-      mean_bin = cut(cdf_mean, breaks = mean_breaks, include.lowest = TRUE)
-    , var_bin  = cut(cdf_var,  breaks = var_breaks,  include.lowest = TRUE)
-    , bin_id   = paste0(mean_bin, " × ", var_bin)
-    )
+      mean_bin = cut(get(axis_one), breaks = mean_breaks, include.lowest = TRUE)
+    , var_bin  = cut(get(axis_two),  breaks = var_breaks,  include.lowest = TRUE)
+    , bin_id   = paste0(mean_bin, " × ", var_bin))
   
   ## True false for filtering for plotting
   if (case_type == "human") {
@@ -50,8 +45,8 @@ create_crosstalk_figure <- function(prepped_preds, axis_type, case_type, outpath
   p_contour <- plot_ly() %>%
     add_trace(
         data       = df_hex
-      , x          = ~cdf_mean
-      , y          = ~cdf_var
+      , x          = ~get(axis_one)
+      , y          = ~get(axis_two)
       , type       = "histogram2dcontour"
       , ncontours  = 15
       , contours   = list(coloring = "fill", showlines = TRUE)
@@ -65,8 +60,8 @@ create_crosstalk_figure <- function(prepped_preds, axis_type, case_type, outpath
     ## All hexes
     add_markers(
         data       = sd_all
-      , x          = ~cdf_mean
-      , y          = ~cdf_var
+      , x          = ~get(axis_one)
+      , y          = ~get(axis_two)
       , marker     = list(size = 3, opacity = 0.1)
       , selected   = list(marker = list(opacity = 1))
       , unselected = list(marker = list(opacity = 0.10))
@@ -76,8 +71,8 @@ create_crosstalk_figure <- function(prepped_preds, axis_type, case_type, outpath
     ## Cases
     add_markers(
         data       = sd_cases
-      , x          = ~cdf_mean
-      , y          = ~cdf_var
+      , x          = ~get(axis_one)
+      , y          = ~get(axis_two)
       , marker     = list(size = 8, symbol = "circle-open")
       , selected   = list(marker = list(opacity = 1))
       , unselected = list(marker = list(opacity = 0.15))
@@ -85,9 +80,8 @@ create_crosstalk_figure <- function(prepped_preds, axis_type, case_type, outpath
       , showlegend = FALSE
     ) %>%
     plotly::layout(
-        xaxis      = list(title = "Axis One")
-      , yaxis      = list(title = "Axis Two")
-      , title      = list(title = axis_type)
+        xaxis      = list(title = axis_one)
+      , yaxis      = list(title = axis_two)
       , height     = 650
       , hovermode  = FALSE              
       , dragmode   = "select"            
@@ -130,7 +124,7 @@ create_crosstalk_figure <- function(prepped_preds, axis_type, case_type, outpath
   p_contour_clean <- browsable(tagList(legend_static, p_contour))
   
   ## Some colors and a bounding box for the map
-  pal  <- colorNumeric("viridis", domain = df_hex$var_mean_r, na.color = "#cccccc")
+  pal  <- colorNumeric("viridis", domain = df_hex %>% pull(get(map_color_var)), na.color = "#cccccc")
   bbox <- st_bbox(df_hex)
   
   ## The map
@@ -157,7 +151,7 @@ create_crosstalk_figure <- function(prepped_preds, axis_type, case_type, outpath
     , weight       = 0
     , opacity      = 0
     , color        = NA
-    , fillColor    = ~pal(var_mean_r)
+    , fillColor    = ~pal(get(map_color_var))
     , fillOpacity  = 1
     , smoothFactor = 0
     , popup        = ~paste0(
@@ -180,9 +174,7 @@ create_crosstalk_figure <- function(prepped_preds, axis_type, case_type, outpath
     , fillOpacity = 1
     ) %>%
     fitBounds(bbox[["xmin"]], bbox[["ymin"]], bbox[["xmax"]], bbox[["ymax"]]) %>%
-    leaflet::addLegend("bottomright", pal = pal, values = ~var_mean_r
-                       , title = ifelse(axis_type == "PC1_PC2", "PC", "var / mean")
-                       ) %>%
+    leaflet::addLegend("bottomright", pal = pal, values = ~get(map_color_var)) %>%
     ## Rather extensive setup to get the Crosstalk selection behavior to work how I want:
      ## selected fillOpacity = 1, non-selected = 0.2
     onRender("

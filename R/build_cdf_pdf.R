@@ -10,21 +10,17 @@
 #' @param sero_at_zero what value to begin the lowest predicted CDF density at (>0)
 #' @param second_sero where to begin the cdf density prediction
 #' @param start_k starting k for the gam
+#' @param uni_point_id_name name of the column that refers to the unique data points
 #' @param debugging TRUE/FALSE for printout to try and get to the bottom of some errors
 #' @return Tibble of fine-grained predictions across full quantiles
 #' @author Morgan Kain
 #' @export
 
 build_cdf_pdf <- function(preds, fitting_scale, smooth_zeros, smoothness_adjust
-                          , sero_at_zero, second_sero, start_k, debugging) {
+                          , sero_at_zero, second_sero, start_k, uni_point_id_name, debugging) {
   
   ## Range on the logit scale over which to predict quantiles
-  new_preds <- c(
-    #seq(0.0001, 0.0009, by = 0.0001)
-    sero_at_zero
-  , seq(second_sero, 0.999, by = 0.001) 
-  #, seq(0.9991, 0.9999, by = 0.0001)
-  ) %>% qlogis()
+  new_preds  <- c(sero_at_zero, seq(second_sero, 0.999, by = 0.001)) %>% qlogis()
 
   this_chunk <- preds$chunk[[1]]
 
@@ -38,15 +34,15 @@ build_cdf_pdf <- function(preds, fitting_scale, smooth_zeros, smoothness_adjust
     }) %>% as.numeric()) %>% 
     ungroup(Quantile)
   
-  uni_point_id <- unique(preds.t$point_id)  
+  uni_point_id <- unique(preds.t %>% pull(get(uni_point_id_name)))  
   
-  newDF.f <- purrr::map(1:length(uni_point_id), .f = function(i){
+  newDF.f      <- purrr::map(1:length(uni_point_id), .f = function(i) {
     
-    if(((i / 50) %% 1) == 0) {print(i)}
+  if (((i / 50) %% 1) == 0) {print(i)}
     
   ## Grab the predictions across all quantiles for one data point, use y on natural scale, x on logit scale
   dat_to_fit <- preds.t %>% 
-    filter(point_id == uni_point_id[i]) %>%
+    filter(!!sym(uni_point_id_name) == uni_point_id[i]) %>%
     ungroup() %>%
     dplyr::select(Method, Quantile, Prediction) %>%
     mutate(Quantile = Quantile / 100) %>%
@@ -111,8 +107,6 @@ build_cdf_pdf <- function(preds, fitting_scale, smooth_zeros, smoothness_adjust
   fv.u    <- fv.all$fit
   fv.e    <- sqrt(mean(fv.all$se.fit^2))
   
-  #predvec <- c(0, new_preds %>% plogis())
-  #cdfvec  <- c(0, fv.u %>% plogis())
   predvec <- new_preds %>% plogis()
   predvec[1] <- 0
   cdfvec  <- fv.u %>% plogis()
@@ -123,7 +117,7 @@ build_cdf_pdf <- function(preds, fitting_scale, smooth_zeros, smoothness_adjust
   , point_id    = uni_point_id[i]
   , Prediction  = predvec
   , cdf         = cdfvec
-  ) %>% 
+  ) %>% rename(!!uni_point_id_name := point_id) %>%
   ## pdf by differences
   mutate(
     lp  = lag(cdf, 1)
@@ -135,6 +129,7 @@ build_cdf_pdf <- function(preds, fitting_scale, smooth_zeros, smoothness_adjust
     point_id    = uni_point_id[i]
   , uncertainty = fv.e
   )
+  uncer.t %<>% rename(!!uni_point_id_name := point_id)
   
   } else {
   newDF <- data.frame(
@@ -144,10 +139,12 @@ build_cdf_pdf <- function(preds, fitting_scale, smooth_zeros, smoothness_adjust
   , cdf         = NA
   , pdf         = NA
   )[-1, ] 
+  newDF %<>% rename(!!uni_point_id_name := point_id)
   uncer.t <- data.frame(
     point_id    = uni_point_id[i]
   , uncertainty = NA
   )
+  uncer.t %<>% rename(!!uni_point_id_name := point_id)
   }
   
   tibble(
@@ -160,3 +157,24 @@ build_cdf_pdf <- function(preds, fitting_scale, smooth_zeros, smoothness_adjust
   return(newDF.f)
   
 }
+
+
+build_cdf_pdf_wrapper <- function(preds, ...) {
+  
+  cdf_pars <- list(...)
+  
+  all_cdf_pdf <- build_cdf_pdf(
+      preds             = preds %>% dplyr::select(chunk)
+    , fitting_scale     = cdf_pars$fitting_scale
+    , smooth_zeros      = preds$smooth_zeros
+    , smoothness_adjust = preds$smoothness_adjust
+    , sero_at_zero      = preds$sero_at_zero
+    , second_sero       = preds$second_sero
+    , start_k           = preds$start_k
+    , uni_point_id_name = cdf_pars$uni_point_id_name
+    , debugging         = cdf_pars$debugging
+  ) %>% mutate(bootid = preds$bootid, .before = 1)
+  
+}
+
+
