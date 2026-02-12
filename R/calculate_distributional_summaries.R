@@ -13,31 +13,46 @@
 #' @author Morgan Kain
 #' @export
 
-calculate_distributional_summaries <- function(
-    dat, preds, known_cats, num_out, clust_number
-    ) {
+calculate_distributional_summaries <- function(dat, preds, known_cats, num_out, clust_number) {
+  
+  bootid <- names(preds) %>% as.numeric()
+  preds  <- preds[[1]]
   
   preds.cdf   <- preds %>% dplyr::select(cdfs) %>% unnest(cols = "cdfs")
   preds.uncer <- preds %>% dplyr::select(uncert) %>% unnest(cols = "uncert")
   
-  preds.cdf %<>% filter(point_id %in% dat$point_id)
+  raw_ids <- apply(
+      preds.cdf$raw_id_new %>% matrix()
+    , 1
+    , FUN = function(x) strsplit(x, "-")[[1]][1]
+  ) %>% as.numeric()
   
-  dat %<>% filter(point_id %in% unique(preds.cdf$point_id))
+  ## Some double checking just in case
+  preds.cdf %<>% mutate(raw_id_check = raw_ids, .after = raw_id_new) %>%
+    filter(raw_id_check %in% dat$raw_id) %>%
+    arrange(raw_id_check, raw_id_new, Prediction)
+
+  dat %<>% filter(raw_id %in% unique(preds.cdf$raw_id_check)) %>% arrange(raw_id)
   
-  cdfgrid <- preds.cdf %>% filter(point_id == 1) %>% pull(Prediction)
+  if (any(dat$raw_id != unique(preds.cdf$raw_id_check))) {
+    stop("some ids not aligning some debugging needed")
+  }
+  
+  cdfgrid <- preds.cdf %>% filter(raw_id_check == unique(raw_id_check)[1]) %>% pull(Prediction)
   
   cdf_matrix <- preds.cdf %>% 
-    dplyr::select(point_id, Prediction, cdf) %>%
-    arrange(point_id) %>%
+    dplyr::select(raw_id_new, Prediction, cdf) %>%
     pivot_wider(values_from = cdf, names_from = Prediction)
   
-  these_point_ids <- cdf_matrix$point_id
+  these_point_ids <- cdf_matrix$raw_id_new
+  raw_ids         <- unique(preds.cdf$raw_id_check)
   
-  cdf_matrix %<>% dplyr::select(-point_id) %>% as.matrix()
+  cdf_matrix           %<>% dplyr::select(-raw_id_new) %>% as.matrix()
+  rownames(cdf_matrix) <- raw_ids
   
   ## Assuming equidistant grid for all cdfs and all same values for cdfs
   n_samples <- nrow(cdf_matrix)
-  dx        <- preds.cdf$Prediction[2] - preds.cdf$Prediction[1]
+  dx        <- 0.001
   
   if (known_cats) {
     true_labels <- dat %>% mutate(class = ifelse(has_rift == 0, "None", ifelse(epi == 1, "Epi", "End"))) 
@@ -46,7 +61,9 @@ calculate_distributional_summaries <- function(
   }
 
   ## Pairwise 1D Wasserstein distance between CDFs
-  wasserstein_matrix <- matrix(0, n_samples, n_samples)
+  wasserstein_matrix           <- matrix(0, n_samples, n_samples)
+  rownames(wasserstein_matrix) <- raw_ids
+  colnames(wasserstein_matrix) <- raw_ids
   
   for (i in 1:n_samples) {
     for (j in i:n_samples) {
@@ -59,9 +76,9 @@ calculate_distributional_summaries <- function(
   ## Sorting of estimated cdfs 
    ## First option is Hierarchical clustering by building a dendogram and then
    ## splitting the tree into a specific number of groups or a dynamic number of groups
-  hc         <- hclust(as.dist(wasserstein_matrix), method = "ward.D2")
+  hc           <- hclust(as.dist(wasserstein_matrix), method = "ward.D2")
   if (class(clust_number) == "numeric") {
-    clusters   <- cutree(hc, k = 3)
+    clusters   <- cutree(hc, k = 5)
   } else if (class(clust_number) == "character") {
     if (clust_number == "optimal") {
       clusters   <- cutreeDynamic(hc, distM = wasserstein_matrix)
@@ -72,49 +89,57 @@ calculate_distributional_summaries <- function(
     stop("Provide either `optimal` or a number for parameter clust_number")
   }
   
-  #plot(hc, labels = FALSE, main = "Hierarchical Clustering (Wasserstein)")
-  #rect.hclust(hc, k = 3, border = 2:4)
+  clusters <- setNames(clusters, rownames(wasserstein_matrix))
   
+  #plot(hc, labels = FALSE, main = "Hierarchical Clustering (Wasserstein)")
+  #rect.hclust(hc, k = 5, border = 1:5)
+#  preds.cdf %>% 
+#    left_join(
+#      .
+#      , data.frame(raw_id_check = unique(preds.cdf$raw_id_check) %>% as.character()) %>% 
+#                left_join(tibble(raw_id_check = names(clusters), clust = unname(clusters))) %>%
+#        mutate(raw_id_check = as.numeric(raw_id_check))) %>% 
+#    mutate(clust = as.character(clust)) %>% {
+#      ggplot(., aes(Prediction, cdf)) + 
+#        geom_line(aes(group = interaction(raw_id_check, clust), colour = clust), alpha = 0.2) +
+#        scale_colour_brewer(palette = "Dark2") 
+#    }
   
   ## Second option is to determine how far from linear each cdf is and then sort them
    ## The theory here being that the closer to linear the more endemic, then a transition
    ## through epidemic to unsuitable 
   
   dist_from_lin_ord_mean <- apply(cdf_matrix, 1, FUN = function(x) { (x - cdfgrid) %>% mean() }) 
-  dist_from_lin_ord_max <- apply(cdf_matrix, 1, FUN = function(x) { (x - cdfgrid) %>% max() })
-  cdf_median  <- apply(cdf_matrix, 1, FUN = function(x) { cdfgrid[which(x >= 0.5)[1]] })
-  cdf_lwr  <- apply(cdf_matrix, 1, FUN = function(x) { x[101] })
-  cdf_moments <- apply(cdf_matrix, 1, FUN = function(x) { get_cdf_moments(cdfgrid, x) }) %>% do.call("rbind", .)
-  dist_from_lin_ord <- tibble(
-    point_id           = these_point_ids
+  dist_from_lin_ord_max  <- apply(cdf_matrix, 1, FUN = function(x) { (x - cdfgrid) %>% max() })
+  cdf_moments            <- apply(cdf_matrix, 1, FUN = function(x) { get_cdf_moments(cdfgrid, x) }) %>% do.call("rbind", .)
+  dist_from_lin_ord      <- tibble(
+    raw_id             = raw_ids
   , dist_from_lin_mean = dist_from_lin_ord_mean
   , dist_from_lin_max  = dist_from_lin_ord_max
-  , cdf_median         = cdf_median
-  , cdf_lwr            = cdf_lwr
   ) %>% bind_cols(., cdf_moments)
 
-  ## Some exploration of the grouped cdfs
-  
   ## Get most separating CDFs
   sep_df   <- get_extreme_separators(wasserstein_matrix, clusters, 1)
   
   ## And the most proto-typical CDFs within group
   proto_df <- get_prototypes(wasserstein_matrix, clusters)
   
-  clusters.sep <- data.frame(predicted_cluster = clusters) %>% 
-    mutate(id = seq(n())) %>%
-    mutate(point_id = dat$point_id, .before = 1) %>% 
+  ## Be extra careful with joining
+  pred_clusts <- data.frame(raw_id = unique(preds.cdf$raw_id_check) %>% as.character()) %>% 
+                    left_join(tibble(raw_id = names(clusters), clust = unname(clusters)))
+  
+  clusters.sep <- pred_clusts %>%
     left_join(., sep_df) %>% 
     mutate(extreme_example = ifelse(is.na(cluster), 0, 1)) %>%
     dplyr::select(-cluster, -type) %>% 
     left_join(., proto_df) %>% 
     mutate(proto_example = ifelse(is.na(cluster), 0, 1)) %>%
     dplyr::select(-cluster, -type) %>% 
-    dplyr::select(-id) %>% 
-    left_join(., true_labels %>% dplyr::select(point_id, class))
+    left_join(., true_labels %>% dplyr::select(raw_id, class) %>% mutate(raw_id = as.character(raw_id))) %>%
+    rename(raw_id_check = raw_id, predicted_cluster = clust) %>%
+    mutate(raw_id_check = as.numeric(raw_id_check))
   
   preds.pred <- preds.cdf %>% 
-    filter(Method == methods[k]) %>%
     dplyr::select(-pdf) %>%
     left_join(., clusters.sep) %>% 
     mutate(
@@ -123,9 +148,10 @@ calculate_distributional_summaries <- function(
     )
   
   estimated_cluster <- preds.pred %>% 
-    group_by(Method, point_id) %>% 
+    group_by(raw_id_check) %>% 
     dplyr::slice(1) %>%
     left_join(., preds.uncer) %>%
+    rename(raw_id = raw_id_check) %>%
     left_join(., dat)
   
   ## Create confusion matrix
@@ -133,7 +159,7 @@ calculate_distributional_summaries <- function(
   conf_df  <- as.data.frame(conf_mat)
   
   ## cdf clusters gg 
-  gg.1 <- ggplot(preds.pred, aes(Prediction, cdf, group = point_id
+  gg.1 <- ggplot(preds.pred, aes(Prediction, cdf, group = as.factor(raw_id_check)
                          , color = predicted_cluster
                          , linewidth = extreme_example)) +
     scale_linewidth_discrete(range = c(0.25, 3), name = "Confident Example") +
@@ -172,26 +198,8 @@ calculate_distributional_summaries <- function(
     
   }
   
-  if (k == 1) {
     out.frame <- tibble(
-      Method         = methods[k]
-    , dist_from_lin  = dist_from_lin_ord %>% list()
-    , clusters       = estimated_cluster %>% list()
-    , confusion      = conf_mat %>% list()
-    , cluster_plot   = gg.1 %>% list()
-    , confusion_plot = gg.2 %>% list()
-    , cov_clust_plot = gg.3 %>% list()
-    , cdfmat         = cdf_matrix %>% list()
-    , wmat           = wasserstein_matrix %>% list()
-    , clusts         = hc %>% list()
-    , proto          = proto_df %>% list()
-    , seps           = sep_df %>% list()
-    )
-  } else {
-    out.frame <- rbind(
-      out.frame
-    , tibble(
-        Method         = methods[k]
+        bootid         = bootid
       , dist_from_lin  = dist_from_lin_ord %>% list()
       , clusters       = estimated_cluster %>% list()
       , confusion      = conf_mat %>% list()
@@ -204,8 +212,6 @@ calculate_distributional_summaries <- function(
       , proto          = proto_df %>% list()
       , seps           = sep_df %>% list()
     )
-    )
-  }
 
   return(out.frame)
     
@@ -213,9 +219,9 @@ calculate_distributional_summaries <- function(
 
 get_dist_mean          <- function(distance_matrix, cluster_labels, out_of_sample) {
   
-  n <- length(cluster_labels)
+  n               <- length(cluster_labels)
   unique_clusters <- sort(unique(cluster_labels))
-  result <- data.frame()
+  result          <- data.frame()
   
   for (cl in unique_clusters) {
     in_cluster  <- which(cluster_labels == cl)
@@ -223,10 +229,8 @@ get_dist_mean          <- function(distance_matrix, cluster_labels, out_of_sampl
     ## Average distance from new data point to the members of the other clusters
     dists <- mean(distance_matrix[in_cluster, out_of_sample])
     
-    result <- data.frame(
-      cluster = cl
-    , dists   = dists
-    )
+    result <- data.frame(cluster = cl, dists = dists)
+    
     if (cl == 1) {
       result.f <- result
     } else {
@@ -241,26 +245,25 @@ get_dist_mean          <- function(distance_matrix, cluster_labels, out_of_sampl
     summarize(strength = mean(dists))
 }
 get_extreme_separators <- function(distance_matrix, cluster_labels, num_out) {
-  n <- length(cluster_labels)
+ 
+  n               <- length(cluster_labels)
   unique_clusters <- sort(unique(cluster_labels))
-  result <- data.frame()
+  result          <- data.frame()
   
   for (cl in unique_clusters) {
-    in_cluster <- which(cluster_labels == cl)
+    in_cluster  <- which(cluster_labels == cl)
     out_cluster <- which(cluster_labels != cl)
     
     # For each member in this cluster, compute average distance to ALL members in other clusters
-    inter_dists <- sapply(in_cluster, function(i) {
-      mean(distance_matrix[i, out_cluster])
-    })
+    inter_dists <- sapply(in_cluster, function(i) { mean(distance_matrix[i, out_cluster]) })
     
     # Find the index with the maximum mean inter-cluster distance
-    max_idx <- in_cluster[which(inter_dists %in% (sort(inter_dists) %>% rev())[1:num_out])]
+    max_idx <- names(in_cluster)[which(inter_dists %in% (sort(inter_dists) %>% rev())[1:num_out])]
     
     result <- rbind(
       result
     , data.frame(
-       id      = max_idx
+       raw_id  = max_idx
      , cluster = cl
      , type    = "max_sep"
     ))
@@ -272,38 +275,43 @@ get_prototypes         <- function(distance_matrix, cluster_labels) {
   prototype_info <- data.frame()
   
   for (cl in cluster_ids) {
-    members <- which(cluster_labels == cl)
+    members  <- which(cluster_labels == cl)
     sub_dist <- distance_matrix[members, members]
-    if(class(sub_dist)[1] == "numeric"){sub_dist <- matrix(sub_dist)}
+    if (class(sub_dist)[1] == "numeric") { sub_dist <- matrix(sub_dist) }
     
     # Compute mean distance to all others in same cluster
     mean_dists    <- rowMeans(sub_dist)
-    prototype_idx <- members[which.min(mean_dists)]
+    prototype_idx <- names(members)[which.min(mean_dists)]
     
-    prototype_info <- rbind(prototype_info, data.frame(id = prototype_idx, cluster = cl, type = "prototype"))
+    prototype_info <- rbind(prototype_info, data.frame(
+      raw_id  = prototype_idx
+    , cluster = cl
+    , type    = "prototype"
+      ))
   }
   prototype_info
 }
 get_cdf_moments        <- function(q, Fq) {
+  
   stopifnot(length(q) == length(Fq))
-  o <- order(q)
+  o  <- order(q)
   q  <- q[o]
   Fq <- Fq[o]
   
-  # optional: enforce valid CDF (monotone, clipped)
+  ## optional: enforce valid CDF (monotone, clipped)
   Fq <- pmin(1, pmax(0, Fq))
   Fq <- cummax(Fq)
   
-  S <- 1 - Fq               # survival function
+  S  <- 1 - Fq 
   dq <- diff(q)
   
-  # trapezoid integrals
+  ## trapezoid integrals
   trapz <- function(y, xdiff) sum((y[-1] + y[-length(y)]) * xdiff / 2)
   
-  EX  <- trapz(S, dq)                 # E[Q] = ∫ S(q) dq
-  EX2 <- trapz(2 * q * S, dq)         # E[Q^2] = ∫ 2q S(q) dq
-  
+  EX   <- trapz(S, dq)                 ## E[Q] = ∫ S(q) dq
+  EX2  <- trapz(2 * q * S, dq)         ## E[Q^2] = ∫ 2q S(q) dq
   varX <- EX2 - EX^2
+  
   data.frame(cdf_mean = EX, cdf_var = varX, cdf_second_moment = EX2)
 }
 explore_estimated_distributions <- function(dist_sum, africa_regions) {

@@ -19,18 +19,12 @@ out_of_data_est_wrapper <- function(preds, pred_clusts, predict_data, cdfmat, pr
   
   ## First build the predictions
   for (i in 1:nrow(preds)) {
-    
-    tp <- predict_model(
-      fitted_model_tib = preds[i, ]
-    , predict_data     = predict_data$chunk[[1]]
-    )
-
+    tp <- predict_model(fitted_model_tib = preds[i, ], predict_data = predict_data$chunk[[1]])
     if (i == 1) {
       prepared_predictions <- tp
     } else {
       prepared_predictions <- rbind(prepared_predictions, tp)
     }
-    
   }
   
   ## Next do the weighting of the quantiles based on species abundance

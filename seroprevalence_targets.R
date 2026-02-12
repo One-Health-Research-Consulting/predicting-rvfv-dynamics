@@ -10,6 +10,12 @@
  ## after more work it may make more sense to only continue with one strategy or the
  ## other.
 
+## Current ToDo -------------------------------------------------------------------
+
+## 1) Pipeline rewrite for bootstrapped data completed through to evaluation
+## 2) Need to adjust making full africa predictions and everything downstream
+ ## as well as all downstream targets associated with IV
+
 ## Notes / Previous Commits / Possible ToDos --------------------------------------
 
 ## 1) For simulation data and model dev see commit prior to October 7, code has 
@@ -509,6 +515,8 @@ prediction_targets <- tar_plan(
   , num_out      = 5
   , clust_number = "optimal")
   , pattern      = map(built_cdf_pdf_boot))
+
+## HERE!
 
   ## For dynamic branching build small "chunks" of covariates that cover all of Africa
 , tar_target(xy_chunked, tibble(
