@@ -34,3 +34,11 @@ if (Sys.getenv("NPROC", unset = "1") != "1") {
   )
 }
 
+## Special crew controller for targets that use more RAM
+controller_local <- crew_controller_local(
+  name         = "heavy_RAM_controller"
+, workers      = 3
+, seconds_idle = 10
+)
+
+

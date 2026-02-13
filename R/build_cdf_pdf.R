@@ -107,9 +107,9 @@ build_cdf_pdf <- function(preds, fitting_scale, smooth_zeros, smoothness_adjust
   fv.u    <- fv.all$fit
   fv.e    <- sqrt(mean(fv.all$se.fit^2))
   
-  predvec <- new_preds %>% plogis()
+  predvec    <- new_preds %>% plogis()
   predvec[1] <- 0
-  cdfvec  <- fv.u %>% plogis()
+  cdfvec     <- fv.u %>% plogis()
   
   ## Get the cdf on natural, natural scale
   newDF <- data.frame(

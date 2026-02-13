@@ -144,8 +144,7 @@ calculate_distributional_summaries <- function(dat, preds, known_cats, num_out, 
     left_join(., clusters.sep) %>% 
     mutate(
       predicted_cluster = as.factor(predicted_cluster)
-    , extreme_example   = as.factor(extreme_example)
-    )
+    , extreme_example   = as.factor(extreme_example))
   
   estimated_cluster <- preds.pred %>% 
     group_by(raw_id_check) %>% 
@@ -175,8 +174,7 @@ calculate_distributional_summaries <- function(dat, preds, known_cats, num_out, 
     labs(
       title = "Confusion Matrix: Cluster vs True Class",
       x = "True Class",
-      y = "Cluster"
-    ) 
+      y = "Cluster") 
   
   if (any(grepl("x1", names(estimated_cluster)))) {
   

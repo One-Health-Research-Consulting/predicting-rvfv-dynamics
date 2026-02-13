@@ -493,8 +493,7 @@ prediction_targets <- tar_plan(
   ## Break up for dynamic branching
 , tar_target(prepared_predictions_evaluation, {
    chunked_preds <- prepare_predictions(preds = model_preds_evaluation, points_per_chunk = 200)
-   chunked_preds %>% left_join(best_cdf_param_set)
-  }) 
+   chunked_preds %>% left_join(best_cdf_param_set) }) 
   
   ## Generate cdfs and pdfs for all data points for all modeling methods
 , tar_target(built_cdf_pdf, build_cdf_pdf_wrapper(
@@ -516,25 +515,16 @@ prediction_targets <- tar_plan(
   , clust_number = "optimal")
   , pattern      = map(built_cdf_pdf_boot))
 
-## HERE!
-
   ## For dynamic branching build small "chunks" of covariates that cover all of Africa
 , tar_target(xy_chunked, tibble(
                  chunk = Africa_covariate_set %>%
+                   filter(lat <= -22, lon <= 40) %>%
+                   mutate(Species = factor(Species, levels = levels(model_data_updated$Species))) %>%
                    mutate(N_as_pred = log(100), Outbreak_Numeric = NA) %>%
                    mutate(y = NA, .after = index) %>%
                    ## irrelevant because this is just an index column and it means nothing for out of sample predictions
-                   mutate(chunk_up = floor(index / 250) + 1, raw_id = 1, .after = index) %>% 
+                   mutate(chunk_up = floor(index / 1000) + 1, raw_id = 1, .after = index) %>% 
                    split_tibble(., "chunk_up") %>% unname()))
-
- ## Having issues with jobs being sent with mirai when I send in the whole `distributional_summaries_all`
-  ## to prepared_predictions_map so splitting this up, then using pieces
-, tar_target(distributional_summaries_rf, distributional_summaries_all %>% filter(Method == "rf"))
-, tar_target(cdfmat_rf        , distributional_summaries_rf$cdfmat[[1]])
-, tar_target(proto_rf         , distributional_summaries_rf$proto[[1]])
-, tar_target(seps_rf          , distributional_summaries_rf$seps[[1]])
-, tar_target(clusters_rf      , distributional_summaries_rf$clusters[[1]])
-, tar_target(dist_from_lin_rf , distributional_summaries_rf$dist_from_lin[[1]])
 
   ## Estimated groupings for the empirical data, summarized in a few ways
 , tar_target(distribution_exploration, explore_estimated_distributions(
@@ -543,41 +533,33 @@ prediction_targets <- tar_plan(
 
 )
 
-## Reset options
-
 ## Adjust tar_option_set for the next tar_plan where a different crew controller is used
-#tar_option_set(
-#  controller = crew_controller_group(controller_local)
-#, resources = tar_resources(crew = tar_resources_crew(controller = "heavy_RAM_controller"))
-#)
+ ## See https://books.ropensci.org/targets/crew.html#heterogeneous-workers
+tar_option_set(
+  controller = crew_controller_group(controller_local)
+, resources  = tar_resources(crew = tar_resources_crew(controller = "heavy_RAM_controller"))
+)
 
 ## Second stage of prediction targets where different crew controller is used for heavier RAM useage 
 prediction_targets2 <- tar_plan(
 
-  ## !!! Redifine settings here
-   ## https://books.ropensci.org/targets/crew.html#heterogeneous-workers
-   ## End tar_plan
-   ## change tar_option_set() / crew settings here
-   ## start new tar_plan just for full Africa predictions
+  ## Prep data structure for full Africa predictions for parallel processing
+, tar_target(preds_with_fits_boot, {
+    distributional_summaries_all %>% left_join(
+     .
+   , tibble(bootid = names(fitted_models_for_prediction_by_bootid), fitted_models = fitted_models_for_prediction_by_bootid) %>%
+     mutate(bootid = as.numeric(bootid))) %>% 
+    left_join(., best_cdf_param_set %>% nest(cdf_params = -bootid))})
 
   ## Make predictions for entire map, but do so a chunk at a time and only save the 
    ## summarized output for memory considerations
-, tar_target(prepared_predictions_map_rf, out_of_data_est_wrapper(
-    preds              = fitted_models_for_prediction
-  , pred_clusts        = distributional_summaries_all$clusters[[1]]
+, tar_target(prepared_predictions_map, out_of_data_est_wrapper_adj(
+    preds              = preds_with_fits_boot
   , predict_data       = xy_chunked
-  , cdfmat             = cdfmat_rf
-  , proto              = proto_rf
-  , seps               = seps_rf
-  , best_cdf_param_set = best_cdf_param_set
-  , fitting_scale      = fitting_scale
-  , Method             = "rf")
-  , pattern            = map(xy_chunked)
+  , fitting_scale      = fitting_scale)
+  , pattern            = cross(xy_chunked, preds_with_fits_boot)
   , error              = "null"
   , resources          = tar_resources(crew = tar_resources_crew(controller = "heavy_RAM_controller")))
-
-  ## Join together multiple methods if being used or rename
-, tar_target(prepared_predictions_map, prepared_predictions_map_rf)
 
   ## As an alternative to the CDF method, fit the PCA to the raw fitted quantiles
 , tar_target(pcas, run_pca(quants = prepared_predictions_map))
