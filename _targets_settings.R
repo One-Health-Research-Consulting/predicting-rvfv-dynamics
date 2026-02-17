@@ -29,16 +29,16 @@ if (Sys.getenv("NPROC", unset = "1") != "1") {
     , seconds_interval = 5
     , seconds_launch = 120
     , retry_tasks = TRUE
-    , tasks_max = 1
+    , tasks_max = 50
     )
   )
 }
 
 ## Special crew controller for targets that use more RAM
-controller_local <- crew_controller_local(
-  name         = "heavy_RAM_controller"
-, workers      = 3
-, seconds_idle = 10
-)
+#controller_local <- crew_controller_local(
+#  name         = "heavy_RAM_controller"
+#, workers      = 3
+#, seconds_idle = 10
+#)
 
 

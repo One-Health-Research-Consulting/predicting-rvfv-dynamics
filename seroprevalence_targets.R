@@ -120,7 +120,7 @@ parameter_targets <- tar_plan(
   , depth_min        = 8
   , depth_max        = 40
     ## Actual number of hyperparameter sets
-  , size             = 20))
+  , size             = 250))
 
   ## Establish which set of parameters to use
 , tar_target(path_to_cov_info, if(fitting_debug){"data/covs_to_keep_debug.csv"}else{"data/covs_to_keep_all.csv"})
@@ -238,7 +238,7 @@ analysis_prep_targets <- tar_plan(
    ## recreate the folds
 , tar_target(folded_data_boot, bootstrap_data(
     dat      = train_data_with_fold_id
-  , num_boot = 3))
+  , num_boot = 6))
 
   ## And folds completely unpacked across bootstraps for parallel processing
 , tar_target(folded_data_boot_unpacked, folded_data_boot %>% dplyr::select(-raw_ids) %>% unnest(folded_data))
@@ -267,7 +267,7 @@ analysis_prep_targets <- tar_plan(
     rf_tune_pars = rf_tune_pars
   , grid_path    = "data/hypergrid"
   , overwrite    = FALSE
-  , seed         = 56324234))
+  , seed         = 1227322))
 
   ## Prep work to build the structures needed for parameter tuning
 , tar_target(prepared_tuning, prepare_for_tuning(
@@ -278,7 +278,7 @@ analysis_prep_targets <- tar_plan(
   ## Split up for better parallel processing
 , tar_target(prepped_workflow_only, prepared_tuning %>% dplyr::select(-tune_grid))
 , tar_target(hyper_grid, prepared_tuning$tune_grid[[1]] %>% 
-               mutate(index = seq(n()), chunk_up = floor(index / 5) + 1) %>%
+               mutate(index = seq(n()), chunk_up = floor(index / 10) + 1) %>%
                split_tibble(., "chunk_up"))
 
 )
@@ -301,7 +301,7 @@ analysis_targets <- tar_plan(
   , lambdas       = lambdas
   , hypergrid_id  = hyperparam_grid$grid_id
   , outpath       = "outputs/coarse_grid_tuning"
-  , overwrite     = TRUE)
+  , overwrite     = FALSE)
   , pattern       = cross(folded_data_boot_unpacked, hyper_grid)
   , error         = "null"
   , format        = "file")
@@ -315,7 +315,7 @@ analysis_targets <- tar_plan(
    ## best overall fitted cdf
 , tar_target(second_grid_rf, build_fine_grid(
     coarse_tune = tuned_model_rf
-  , grid_size   = 4) %>% 
+  , grid_size   = 8) %>% 
     rowwise() %>%
     mutate(sample.fraction = min(sample.fraction, 0.98)) %>%
     ungroup() %>%
@@ -362,7 +362,7 @@ analysis_targets <- tar_plan(
     filter(!(smooth_zeros == FALSE & smoothness_adjust > 1)) %>%
     as.data.frame() %>%
     mutate(index = seq(n())) %>%
-    mutate(chunk_up = floor(index / 5) + 1) %>% 
+    mutate(chunk_up = floor(index / 10) + 1) %>% 
     split_tibble(., "chunk_up") %>% unname())
 
    ## for debugging new pipeline
@@ -393,11 +393,11 @@ analysis_targets <- tar_plan(
 
 , tar_target(calibrated_cdf_parameters, calibrate_cdf_parameters(
     preds             = fold_level_predictions_for_parallel
-  , cdf_params        = cdf_parameters_DEBUG
+  , cdf_params        = cdf_parameters
   , fitting_scale     = fitting_scale
   , nbins             = 30
   , uni_point_id_name = "raw_id_new"
-  ), pattern          = cross(fold_level_predictions_for_parallel, cdf_parameters_DEBUG))
+  ), pattern          = cross(fold_level_predictions_for_parallel, cdf_parameters))
 
 , tar_target(best_cdf_param_set, {
     calibrated_cdf_parameters %>% 
@@ -518,12 +518,12 @@ prediction_targets <- tar_plan(
   ## For dynamic branching build small "chunks" of covariates that cover all of Africa
 , tar_target(xy_chunked, tibble(
                  chunk = Africa_covariate_set %>%
-                   filter(lat <= -22, lon <= 40) %>%
+                  # filter(lat <= -22, lon <= 40) %>%
                    mutate(Species = factor(Species, levels = levels(model_data_updated$Species))) %>%
                    mutate(N_as_pred = log(100), Outbreak_Numeric = NA) %>%
                    mutate(y = NA, .after = index) %>%
                    ## irrelevant because this is just an index column and it means nothing for out of sample predictions
-                   mutate(chunk_up = floor(index / 1000) + 1, raw_id = 1, .after = index) %>% 
+                   mutate(chunk_up = floor(index / 500) + 1, raw_id = 1, .after = index) %>% 
                    split_tibble(., "chunk_up") %>% unname()))
 
   ## Estimated groupings for the empirical data, summarized in a few ways
@@ -535,10 +535,10 @@ prediction_targets <- tar_plan(
 
 ## Adjust tar_option_set for the next tar_plan where a different crew controller is used
  ## See https://books.ropensci.org/targets/crew.html#heterogeneous-workers
-tar_option_set(
-  controller = crew_controller_group(controller_local)
-, resources  = tar_resources(crew = tar_resources_crew(controller = "heavy_RAM_controller"))
-)
+#tar_option_set(
+#  controller = crew_controller_group(controller_local)
+#, resources  = tar_resources(crew = tar_resources_crew(controller = "heavy_RAM_controller"))
+#)
 
 ## Second stage of prediction targets where different crew controller is used for heavier RAM useage 
 prediction_targets2 <- tar_plan(
@@ -553,24 +553,29 @@ prediction_targets2 <- tar_plan(
 
   ## Make predictions for entire map, but do so a chunk at a time and only save the 
    ## summarized output for memory considerations
-, tar_target(prepared_predictions_map, out_of_data_est_wrapper_adj(
+, tar_target(prepared_predictions_map, out_of_data_est_wrapper(
     preds              = preds_with_fits_boot
   , predict_data       = xy_chunked
   , fitting_scale      = fitting_scale)
   , pattern            = cross(xy_chunked, preds_with_fits_boot)
   , error              = "null"
-  , resources          = tar_resources(crew = tar_resources_crew(controller = "heavy_RAM_controller")))
+# , resources          = tar_resources(crew = tar_resources_crew(controller = "heavy_RAM_controller"))
+  )
 
-  ## As an alternative to the CDF method, fit the PCA to the raw fitted quantiles
-, tar_target(pcas, run_pca(quants = prepared_predictions_map))
-
-  ## adding coordinates for plotting
-, tar_target(predictions_map, join_data_to_predictions_map(
-    pred_map = prepared_predictions_map
-  , pcas     = pcas
-  , cov_set  = Africa_covariate_set 
-  , species  = "All"
-  , join_col = "point_id"))
+, tar_target(predicted_clusters, predict_clusters(
+    preds            = prepared_predictions_map
+  , dat              = Africa_covariate_set
+  , lwr              = "cdf_10"
+  , mid              = "cdf_25"
+  , upr              = "cdf_50"
+  , mid_cutoff_upr   = 0.8
+  , mid_cutoff_lwr   = 0.2
+  , upr_cutoff       = 0.5
+  , high_cert_cutoff = 0.75
+  , low_cert_cutoff  = 0.25
+  , color_pal        = "Dark 2"
+  , soften_mid       = 0.30
+  , soften_high      = 0.80))
 
 )
 
@@ -585,9 +590,6 @@ diagnosis_targets <- tar_plan(
    , prediction_data.all = Africa_covariate_set %>% filter(Species == unique(Species)[1])
      ## Being rather conservative here
    , threshold_p         = 0.80))
-  
-  ## Bit of an aside to plot the AOA for a given covariate
-, tar_target(AOA_map, plot_AOA(env = aoa_envelope, target_cov = "Temperature_Seasonality"))
   
   ## Calculate PIT from fitted CDFs for test data
 , tar_target(pit_outcomes, generate_pit_metric(
