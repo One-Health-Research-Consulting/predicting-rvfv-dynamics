@@ -44,7 +44,6 @@ data_input_targets <- tar_plan(
   ## Needed data sources
   tar_target(data_sources, c(
     "africa_country_codes"
-  , "correcting_ADM1_names_sero"
   , "correcting_ADM1_names_cases"
   , "Africa_administrative_boundaries_wa"
   , "Africa_country_boundaries_wa"
@@ -100,7 +99,11 @@ parameter_targets <- tar_plan(
   
   ## Model types and tuning parameters
 , tar_target(modeling_methods, "rf")
+
+  ## Vector of quantiles to fit
 , tar_target(target_quantiles, c(0.02, 0.05, seq(0.1, 0.9, by = 0.1), 0.95, 0.98, 0.99, 0.995))
+
+  ## Lower and upper bounds for all QRF tuning parameters
 , tar_target(rf_tune_pars, data.frame(
     ## Number of trees for the Random Forest fit
     ## More trees = [theoretically] better fit, longer runtime
@@ -172,7 +175,7 @@ data_processing_targets <- tar_plan(
 #### Preparation for Analysis -----------------------------------------------------
 analysis_prep_targets <- tar_plan(
   
-  ## Split data considering space: generate a test set that is composed of 
+  ## Split data considering space: generate a test set that is composed of 20% of the data
   tar_target(splitted_data, split_data_spatially(
     data               = model_data$data_for_fitting[[1]]
   , outer_cell_size_km = 500
@@ -277,6 +280,8 @@ analysis_prep_targets <- tar_plan(
 
   ## Split up for better parallel processing
 , tar_target(prepped_workflow_only, prepared_tuning %>% dplyr::select(-tune_grid))
+
+  ## Split up for better parallel processing
 , tar_target(hyper_grid, prepared_tuning$tune_grid[[1]] %>% 
                mutate(index = seq(n()), chunk_up = floor(index / 10) + 1) %>%
                split_tibble(., "chunk_up"))
@@ -306,6 +311,7 @@ analysis_targets <- tar_plan(
   , error         = "null"
   , format        = "file")
   
+   ## Join all of the saved tuned_model_rf_files Rds files
  , tar_target(tuned_model_rf, { purrr::map(tuned_model_rf_files, .f = function(x){readRDS(x)}) %>% bind_rows() })
 
   ## Second stage of tuning: fine grid for RF around the best set *for each quantile* found in the 
@@ -340,6 +346,7 @@ analysis_targets <- tar_plan(
   , error         = "null"
   , format        = "file")
 
+  ## Join all of the saved tuned_model_rf_fine_files Rds files
 , tar_target(tuned_model_rf_fine, { purrr::map(tuned_model_rf_fine_files, .f = function(x){readRDS(x)}) %>% bind_rows() })
 
   ## Now that we have tuned our model we can bring all of this back together and
@@ -350,6 +357,8 @@ analysis_targets <- tar_plan(
 , tar_target(selected_best_rf, {
    best.t <- select_best(loss_measures = tuned_model_rf_fine)
    best.t %>% left_join(., folded_data_boot %>% dplyr::select(-folded_data))})
+
+  ## Of all tuning with all lambda, just extract out lambda_selected
 , tar_target(best_for_prediction, selected_best_rf %>% filter(lambda == lambda_selected))
 
   ## Parameter set for CDF calibration
@@ -365,22 +374,20 @@ analysis_targets <- tar_plan(
     mutate(chunk_up = floor(index / 10) + 1) %>% 
     split_tibble(., "chunk_up") %>% unname())
 
-   ## for debugging new pipeline
- , tar_target(cdf_parameters_DEBUG, cdf_parameters[1:3])
-
    ## folded data and tuning grid for fine tuning
- , tar_target(folded_data_boot_for_preds, {
+, tar_target(folded_data_boot_for_preds, {
     folded_data_boot_unpacked %>% 
     left_join(best_for_prediction %>% dplyr::select(-raw_ids) %>% nest(pars = -bootid)) })
 
    ## Predictions per fold to be the predictions for the CDF calibration
- , tar_target(fold_level_predictions, generate_fold_level_predictions(
+, tar_target(fold_level_predictions, generate_fold_level_predictions(
     folds.t          = folded_data_boot_for_preds
   , workfl           = prepped_workflow_only$workflow
   , use_lat_lon      = use_lat_lon
   , fitting_scale    = fitting_scale)
   , pattern          = map(folded_data_boot_for_preds))
 
+   ## Further data structure building for parallel processing
 , tar_target(fold_level_predictions_for_parallel, {
     fold_level_predictions %>% bind_rows() %>%
     group_by(raw_id, Quantile) %>%
@@ -391,14 +398,16 @@ analysis_targets <- tar_plan(
     dplyr::select(-raw_id_seq) %>%
     split_tibble(., "bootid") })
 
+  ## Do the cdf construction and PIT calculation for CDF calibration
 , tar_target(calibrated_cdf_parameters, calibrate_cdf_parameters(
-    preds             = fold_level_predictions_for_parallel
+     preds             = fold_level_predictions_for_parallel
   , cdf_params        = cdf_parameters
   , fitting_scale     = fitting_scale
   , nbins             = 30
   , uni_point_id_name = "raw_id_new"
   ), pattern          = cross(fold_level_predictions_for_parallel, cdf_parameters))
 
+  ## Determine the best set of tuning knobs for cdf fitting
 , tar_target(best_cdf_param_set, {
     calibrated_cdf_parameters %>% 
     group_by(bootid, method, penalty) %>% 
@@ -461,17 +470,21 @@ analysis_targets <- tar_plan(
     , error         = "null"
     , format        = "file")
 
-## Join together fits if multiple method or rename if one method
+  ## Build a data structure where fitted models are separated by bootstrap
  , tar_target(fitted_models_for_evaluation_by_bootid, {
      tibble(mod_path = fitted_model_rf_files) %>%
      mutate(bootid = str_extract(mod_path, "(?<=bootid-)\\d+(?=-)") %>% as.numeric()) %>%
      left_join(., folded_data_boot %>% dplyr::select(-folded_data)) %>%
      split_tibble(., "bootid")})
+
+  ## Build a data structure where fitted models are separated by bootstrap
  , tar_target(fitted_models_for_prediction_by_bootid, {
      tibble(mod_path = fitted_model_rf_for_prediction_files) %>%
      mutate(bootid = str_extract(mod_path, "(?<=bootid-)\\d+(?=-)") %>% as.numeric()) %>%
      left_join(., folded_data_boot %>% dplyr::select(-folded_data)) %>%
      split_tibble(., "bootid")})
+
+  ## Build a data structure where fitted models are separated by bootstrap
  , tar_target(fitted_models_for_VI_by_bootid        , {
      tibble(mod_path = fitted_model_rf_for_IV_files) %>%
      mutate(bootid = str_extract(mod_path, "(?<=bootid-)\\d+(?=-)") %>% as.numeric()) %>%
@@ -562,6 +575,8 @@ prediction_targets2 <- tar_plan(
 # , resources          = tar_resources(crew = tar_resources_crew(controller = "heavy_RAM_controller"))
   )
 
+  ## Summarize CDFs, place pixels into clusters, and determine variation in cluster ID among
+   ## bootsraps for a form of uncertainty by pixel
 , tar_target(predicted_clusters, predict_clusters(
     preds            = prepared_predictions_map
   , dat              = Africa_covariate_set
