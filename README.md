@@ -12,6 +12,15 @@
 - Note: the main covariate stack for this project comes from openRVFcast
   (<https://github.com/One-Health-Research-Consulting/open-rvfcast>)
 
+#### Data Notes
+
+- All csv and Rds data needed to run the pipeline is available in
+  `data/`
+- **However**, the 160mb covariate stack .parquet file is not here in
+  this repo. It currently lives in a private drive but will be moved to
+  a publicly accessible location at time of publication. For now message
+  me for these data.
+
 #### Repository Structure and Reproducibility
 
 - `data/` data (empirical and/or saved simulated)
