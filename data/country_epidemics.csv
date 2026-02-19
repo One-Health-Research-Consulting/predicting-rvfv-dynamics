@@ -1,0 +1,185 @@
+Country,Year,Outcome
+AGO,2016,Inter-Epidemic Cases
+BWA,2013,Inter-Epidemic Cases
+BWA,2014,Inter-Epidemic Cases
+BDI,2007,Epidemic
+CMR,2005,Inter-Epidemic Cases
+CMR,2006,Inter-Epidemic Cases
+CMR,2007,Inter-Epidemic Cases
+CMR,2008,Inter-Epidemic Cases
+CMR,2009,Inter-Epidemic Cases
+CMR,2010,Inter-Epidemic Cases
+CMR,2011,Inter-Epidemic Cases
+CMR,2012,Inter-Epidemic Cases
+CAF,1973,Epidemic
+CAF,1974,Epidemic
+CAF,1985,Epidemic
+CAF,2019,Epidemic
+CAF,1974,Inter-Epidemic Cases
+CAF,2010,Inter-Epidemic Cases
+CAF,2011,Inter-Epidemic Cases
+CAF,2012,Inter-Epidemic Cases
+TCD,2001,Inter-Epidemic Cases
+COM,2007,Epidemic
+COM,2011,Inter-Epidemic Cases
+COM,2012,Inter-Epidemic Cases
+DJI,2010,Inter-Epidemic Cases
+DJI,2011,Inter-Epidemic Cases
+EGY,1977,Epidemic
+EGY,1978,Epidemic
+EGY,1979,Epidemic
+EGY,1993,Epidemic
+EGY,1994,Epidemic
+EGY,1997,Epidemic
+EGY,1999,Epidemic
+EGY,2003,Epidemic
+EGY,1981,Inter-Epidemic Cases
+EGY,2009,Inter-Epidemic Cases
+EGY,2010,Inter-Epidemic Cases
+GAB,2005,Inter-Epidemic Cases
+GAB,2006,Inter-Epidemic Cases
+GAB,2007,Inter-Epidemic Cases
+GAB,2008,Inter-Epidemic Cases
+GBM,2002,Inter-Epidemic Cases
+GBM,2017,Inter-Epidemic Cases
+KEN,1997,Epidemic
+KEN,1998,Epidemic
+KEN,2006,Epidemic
+KEN,2007,Epidemic
+KEN,2018,Epidemic
+KEN,2019,Epidemic
+KEN,2020,Epidemic
+KEN,2021,Epidemic
+KEN,1994,Inter-Epidemic Cases
+KEN,1996,Inter-Epidemic Cases
+KEN,1997,Inter-Epidemic Cases
+KEN,2006,Inter-Epidemic Cases
+KEN,2009,Inter-Epidemic Cases
+KEN,2010,Inter-Epidemic Cases
+KEN,2011,Inter-Epidemic Cases
+KEN,2012,Inter-Epidemic Cases
+KEN,2013,Inter-Epidemic Cases
+KEN,2014,Inter-Epidemic Cases
+KEN,2015,Inter-Epidemic Cases
+MDG,1990,Epidemic
+MDG,1991,Epidemic
+MDG,2008,Epidemic
+MDG,2009,Epidemic
+MDG,2021,Epidemic
+MDG,1979,Inter-Epidemic Cases
+MDG,2009,Inter-Epidemic Cases
+MDG,2010,Inter-Epidemic Cases
+MDG,2011,Inter-Epidemic Cases
+MDG,2012,Inter-Epidemic Cases
+MDG,2013,Inter-Epidemic Cases
+MDG,2014,Inter-Epidemic Cases
+MDG,2015,Inter-Epidemic Cases
+MLI,2016,Epidemic
+MLI,2015,Inter-Epidemic Cases
+MLI,2017,Inter-Epidemic Cases
+MRT,1987,Epidemic
+MRT,1998,Epidemic
+MRT,2003,Epidemic
+MRT,2010,Epidemic
+MRT,2011,Epidemic
+MRT,2012,Epidemic
+MRT,2015,Epidemic
+MRT,2020,Epidemic
+MRT,2022,Epidemic
+MRT,2002,Inter-Epidemic Cases
+MYT,2008,Epidemic
+MYT,2009,Epidemic
+MYT,2018,Epidemic
+MYT,2019,Epidemic
+MYT,2011,Inter-Epidemic Cases
+MOZ,2011,Inter-Epidemic Cases
+MOZ,2012,Inter-Epidemic Cases
+MOZ,2013,Inter-Epidemic Cases
+MOZ,2014,Inter-Epidemic Cases
+NER,2016,Epidemic
+NGA,1967,Epidemic
+NGA,1968,Epidemic
+NGA,1969,Epidemic
+NGA,1970,Epidemic
+NGA,2011,Inter-Epidemic Cases
+NGA,2012,Inter-Epidemic Cases
+NGA,2017,Inter-Epidemic Cases
+NGA,2018,Inter-Epidemic Cases
+NGA,2020,Inter-Epidemic Cases
+RWA,2022,Epidemic
+SEN,1983,Epidemic
+SEN,1987,Epidemic
+SEN,1993,Epidemic
+SEN,1998,Epidemic
+SEN,2003,Epidemic
+SEN,2013,Epidemic
+SEN,2014,Epidemic
+SEN,1999,Inter-Epidemic Cases
+SEN,2012,Inter-Epidemic Cases
+SEN,2020,Inter-Epidemic Cases
+SEN,2022,Inter-Epidemic Cases
+SLE,2006,Inter-Epidemic Cases
+SLE,2007,Inter-Epidemic Cases
+SLE,2008,Inter-Epidemic Cases
+SLE,2009,Inter-Epidemic Cases
+SLE,2010,Inter-Epidemic Cases
+SLE,2011,Inter-Epidemic Cases
+SLE,2012,Inter-Epidemic Cases
+SLE,2013,Inter-Epidemic Cases
+SLE,2014,Inter-Epidemic Cases
+SOM,1997,Epidemic
+SOM,2006,Epidemic
+SOM,2007,Epidemic
+ZAF,1999,Epidemic
+ZAF,2008,Epidemic
+ZAF,2009,Epidemic
+ZAF,2010,Epidemic
+ZAF,2011,Epidemic
+ZAF,2018,Epidemic
+ZAF,2012,Inter-Epidemic Cases
+ZAF,2013,Inter-Epidemic Cases
+ZAF,2015,Inter-Epidemic Cases
+ZAF,2016,Inter-Epidemic Cases
+SSD,2017,Epidemic
+SSD,2018,Epidemic
+SSD,2012,Inter-Epidemic Cases
+SSD,2013,Inter-Epidemic Cases
+SDN,1976,Epidemic
+SDN,1977,Epidemic
+SDN,2007,Epidemic
+SDN,2008,Epidemic
+SDN,2009,Epidemic
+SDN,2010,Epidemic
+SDN,2011,Epidemic
+SDN,2012,Epidemic
+SDN,2019,Epidemic
+SDN,2020,Epidemic
+SDN,1981,Inter-Epidemic Cases
+SDN,2015,Inter-Epidemic Cases
+TZA,1947,Epidemic
+TZA,1957,Epidemic
+TZA,1997,Epidemic
+TZA,2006,Epidemic
+TZA,2007,Epidemic
+TZA,2004,Inter-Epidemic Cases
+TZA,2007,Inter-Epidemic Cases
+TZA,2008,Inter-Epidemic Cases
+TZA,2011,Inter-Epidemic Cases
+TZA,2012,Inter-Epidemic Cases
+TZA,2014,Inter-Epidemic Cases
+TZA,2018,Inter-Epidemic Cases
+TZA,2019,Inter-Epidemic Cases
+TUN,2014,Inter-Epidemic Cases
+UGA,1968,Epidemic
+UGA,2016,Epidemic
+UGA,2017,Epidemic
+UGA,2018,Epidemic
+UGA,2019,Epidemic
+UGA,2020,Epidemic
+UGA,2021,Epidemic
+UGA,2022,Epidemic
+UGA,2023,Epidemic
+UGA,2012,Inter-Epidemic Cases
+UGA,2016,Inter-Epidemic Cases
+UGA,2017,Inter-Epidemic Cases
+UGA,2018,Inter-Epidemic Cases
