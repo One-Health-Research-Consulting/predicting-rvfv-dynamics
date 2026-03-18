@@ -371,8 +371,10 @@ analysis_targets <- tar_plan(
     filter(!(smooth_zeros == FALSE & smoothness_adjust > 1)) %>%
     as.data.frame() %>%
     mutate(index = seq(n())) %>%
-    mutate(chunk_up = floor(index / 10) + 1) %>% 
+    mutate(chunk_up = floor(index / 30) + 1) %>% 
     split_tibble(., "chunk_up") %>% unname())
+
+, tar_target(cdf_parameters_DEBUG, cdf_parameters[1])
 
    ## folded data and tuning grid for fine tuning
 , tar_target(folded_data_boot_for_preds, {
@@ -400,12 +402,12 @@ analysis_targets <- tar_plan(
 
   ## Do the cdf construction and PIT calculation for CDF calibration
 , tar_target(calibrated_cdf_parameters, calibrate_cdf_parameters(
-     preds             = fold_level_predictions_for_parallel
-  , cdf_params        = cdf_parameters
+    preds             = fold_level_predictions_for_parallel
+  , cdf_params        = cdf_parameters_DEBUG
   , fitting_scale     = fitting_scale
   , nbins             = 30
   , uni_point_id_name = "raw_id_new"
-  ), pattern          = cross(fold_level_predictions_for_parallel, cdf_parameters))
+  ), pattern          = cross(fold_level_predictions_for_parallel, cdf_parameters_DEBUG))
 
   ## Determine the best set of tuning knobs for cdf fitting
 , tar_target(best_cdf_param_set, {
@@ -520,12 +522,15 @@ prediction_targets <- tar_plan(
 , tar_target(built_cdf_pdf_boot, built_cdf_pdf %>% split_tibble(., "bootid"))
 
   ## Estimates for all training and test data (all empirical data)
-, tar_target(distributional_summaries_all, calculate_distributional_summaries(
-    dat          = model_data_updated
-  , preds        = built_cdf_pdf_boot
-  , known_cats   = FALSE
-  , num_out      = 5
-  , clust_number = "optimal")
+, tar_target(distributional_summaries_all, {
+   fullout <- calculate_distributional_summaries(
+     dat          = model_data_updated
+   , preds        = built_cdf_pdf_boot
+   , known_cats   = FALSE
+   , num_out      = 5
+   , clust_number = "optimal")
+   fullout %>% dplyr::select(bootid, dist_from_lin, )
+}
   , pattern      = map(built_cdf_pdf_boot))
 
   ## For dynamic branching build small "chunks" of covariates that cover all of Africa
@@ -536,7 +541,7 @@ prediction_targets <- tar_plan(
                    mutate(N_as_pred = log(100), Outbreak_Numeric = NA) %>%
                    mutate(y = NA, .after = index) %>%
                    ## irrelevant because this is just an index column and it means nothing for out of sample predictions
-                   mutate(chunk_up = floor(index / 500) + 1, raw_id = 1, .after = index) %>% 
+                   mutate(chunk_up = floor(index / 2500) + 1, raw_id = 1, .after = index) %>% 
                    split_tibble(., "chunk_up") %>% unname()))
 
   ## Estimated groupings for the empirical data, summarized in a few ways
@@ -545,13 +550,6 @@ prediction_targets <- tar_plan(
   , raw_dat  = (partially_cleaned_data %>% filter(dataset == "seroprevalence_data") %>% pull(cleaned_data))[[1]]))
 
 )
-
-## Adjust tar_option_set for the next tar_plan where a different crew controller is used
- ## See https://books.ropensci.org/targets/crew.html#heterogeneous-workers
-#tar_option_set(
-#  controller = crew_controller_group(controller_local)
-#, resources  = tar_resources(crew = tar_resources_crew(controller = "heavy_RAM_controller"))
-#)
 
 ## Second stage of prediction targets where different crew controller is used for heavier RAM useage 
 prediction_targets2 <- tar_plan(
@@ -564,21 +562,31 @@ prediction_targets2 <- tar_plan(
      mutate(bootid = as.numeric(bootid))) %>% 
     left_join(., best_cdf_param_set %>% nest(cdf_params = -bootid))})
 
+  ## Reduce the size of the object to just the few fields needed for the finalized choice for model predictions
+, tar_target(preds_with_fits_boot_adj, {
+   tibble(bootid = names(fitted_models_for_prediction_by_bootid), fitted_models = fitted_models_for_prediction_by_bootid) %>%
+      mutate(bootid = as.numeric(bootid)) %>% 
+    left_join(., best_cdf_param_set %>% nest(cdf_params = -bootid))})
+
+  ## Load the saved preds_with_fits_boot_adj
+, tar_target(preds_with_fits_boot_adj_loaded, readRDS("outputs/preds_with_fits_boot_adj_from_SYCORAX.Rds"))
+
   ## Make predictions for entire map, but do so a chunk at a time and only save the 
    ## summarized output for memory considerations
-, tar_target(prepared_predictions_map, out_of_data_est_wrapper(
-    preds              = preds_with_fits_boot
+, tar_target(prepared_predictions_map, out_of_data_est_wrapper_adj(
+    preds              = preds_with_fits_boot_adj
   , predict_data       = xy_chunked
-  , fitting_scale      = fitting_scale)
-  , pattern            = cross(xy_chunked, preds_with_fits_boot)
+  , fitting_scale      = fitting_scale
+  , outpath            = "outputs/predictions"
+  , overwrite          = FALSE)
+  , pattern            = cross(xy_chunked, preds_with_fits_boot_adj)
   , error              = "null"
-# , resources          = tar_resources(crew = tar_resources_crew(controller = "heavy_RAM_controller"))
-  )
+  , format             = "file")
 
   ## Summarize CDFs, place pixels into clusters, and determine variation in cluster ID among
    ## bootsraps for a form of uncertainty by pixel
 , tar_target(predicted_clusters, predict_clusters(
-    preds            = prepared_predictions_map
+    preds            = prepared_predictions_map %>% dplyr::select(bootid, index, cdf_x)
   , dat              = Africa_covariate_set
   , lwr              = "cdf_10"
   , mid              = "cdf_25"
@@ -609,7 +617,7 @@ diagnosis_targets <- tar_plan(
   ## Calculate PIT from fitted CDFs for test data
 , tar_target(pit_outcomes, generate_pit_metric(
     dat         = splitted_data$outer_test
-  , preds       = built_cdf_pdf_boot
+  , preds       = built_cdf_pdf_boot[1]
   , all_dat     = Africa_covariate_set %>% filter(Species == unique(Species)[1]))
   , pattern     = map(built_cdf_pdf_boot))
 

@@ -23,8 +23,7 @@ predict_model       <- function(fitted_model_tib, predict_data) {
   modfit        <- readRDS(fitted_model_tib[[1]]$mod_path[i])
   
   ## Build the appropriate data for this bootid / fit
-  this_predict_data <- tibble(raw_id = fitted_model_tib[[1]]$raw_ids[[i]]) %>%
-    left_join(predict_data)
+  #this_predict_data <- tibble(raw_id = fitted_model_tib[[1]]$raw_ids[[i]]) %>% left_join(predict_data)
   
   modd <- modfit$full_fitted_workflow[[1]]
   
@@ -43,9 +42,10 @@ predict_model       <- function(fitted_model_tib, predict_data) {
   ## Call ranger directly for quantiles
   pred_q <- predict(
     eng
-  , data      = x_new
-  , type      = "quantiles"
-  , quantiles = quantile.t
+  , data        = x_new
+  , type        = "quantiles"
+  , quantiles   = quantile.t
+  , num.threads = 1
   )
   
   pred_tibble_rf        <- as_tibble(pred_q$predictions)

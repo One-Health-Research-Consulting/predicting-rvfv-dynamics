@@ -28,4 +28,3 @@ suppressWarnings(
     , panel.border = element_rect(colour = "black", fill = NA, size = 1)
     , strip.text.x = element_text(size = 16, colour = "black", face = "bold"))
 )
-

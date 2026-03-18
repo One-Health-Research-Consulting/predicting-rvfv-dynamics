@@ -74,9 +74,9 @@ predict_clusters <- function(preds, dat, lwr, mid, upr,
     )
   
   ## Build the color pallete 
-  base4      <- qualitative_hcl(4, palette = color_pal) 
+  base4      <- colorspace::qualitative_hcl(4, palette = color_pal) 
   unc_levels <- c("1", "2", "3")
-  pal_mat    <- cbind(low  = base4, med  = lighten(base4, amount = soften_mid), high = lighten(base4, amount = soften_high))
+  pal_mat    <- cbind(low  = base4, med  = colorspace::lighten(base4, amount = soften_mid), high = colorspace::lighten(base4, amount = soften_high))
   cats       <- c("1", "2", "3", "4")
   rownames(pal_mat) <- cats
   pal_vec        <- as.vector(pal_mat)
