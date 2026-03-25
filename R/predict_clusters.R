@@ -13,16 +13,13 @@
 #' @param upr_cutoff for all mid values below mid_cutoff_lwr, how to further split values
 #' @param high_cert_cutoff proportion of bootstraps in the same cluster above which the prediction is considered high certainty
 #' @param low_cert_cutoff proportion of bootstraps in the same cluster below which the prediction is considered high UNcertainty
-#' @param color_pal color palette
-#' @param soften_mid how much to reduce the saturation for the mid uncertain regions
-#' @param soften_high how much to reduce the saturation for the high uncertain regions
 #' @return tibble of predictions and a map
 #' @author Morgan Kain
 #' @export
 
 predict_clusters <- function(preds, dat, lwr, mid, upr,
                              mid_cutoff_upr, mid_cutoff_lwr, upr_cutoff,
-                             high_cert_cutoff, low_cert_cutoff, color_pal, soften_mid, soften_high) {
+                             high_cert_cutoff, low_cert_cutoff) {
   
   ## nboot 
   nboot <- n_distinct(preds$bootid)
@@ -39,7 +36,6 @@ predict_clusters <- function(preds, dat, lwr, mid, upr,
    ## the three cdf regions, and calculate uncertainty in group assignment
    ## based on each predicted pixel in the three dimensional rank space
   preds.s <- preds %>% 
-    dplyr::select(bootid, index, cdf_x) %>% unnest(cdf_x) %>%
     mutate(
       cdf_middle  = get(mid) - get(lwr)
     , cdf_upper   = 1 - get(upr)
@@ -66,36 +62,47 @@ predict_clusters <- function(preds, dat, lwr, mid, upr,
     ungroup() %>%
     group_by(index) %>%
     mutate(prop_n = nn / nboot) %>%
+    mutate(grouping_w = weighted.mean(grouping, prop_n)) %>%
+    mutate(has2 = ifelse(any(grouping == 2), 1, 0)) %>%
     filter(prop_n == max(prop_n)) %>%
     left_join(smallset) %>%
     mutate(
       cert_level = ifelse(prop_n >= high_cert_cutoff, 1, 2)
     , cert_level = ifelse(prop_n <= low_cert_cutoff, 3, cert_level)
-    )
+    ) %>%
+    mutate(cat_unc = paste(grouping, cert_level, sep = "_"))
   
   ## Build the color pallete 
-  base4      <- colorspace::qualitative_hcl(4, palette = color_pal) 
+  base5      <- c("seagreen2", "#65A369", "#AA718E", "orchid3", "firebrick3")
+  cats       <- c("Endemic", "Intermediate-Endemic", "Intermediate-Epidemic", "Epidemic - Low", "Epidemic - High")
   unc_levels <- c("1", "2", "3")
-  pal_mat    <- cbind(low  = base4, med  = colorspace::lighten(base4, amount = soften_mid), high = colorspace::lighten(base4, amount = soften_high))
-  cats       <- c("1", "2", "3", "4")
+  
+  pal_mat       <- cbind(low  = base5, med = base5, high = base5)
+  pal_mat[1, 2] <- colorspace::desaturate(pal_mat[1, 2], 0.5)
+  pal_mat[1, 3] <- colorspace::desaturate(pal_mat[1, 3], 0.8)
+  pal_mat[4, 2] <- colorspace::desaturate(pal_mat[4, 2], 0.5)
+  pal_mat[4, 3] <- colorspace::desaturate(pal_mat[4, 3], 0.8)
+  pal_mat[5, 2] <- colorspace::desaturate(pal_mat[5, 2], 0.5)
+  pal_mat[5, 3] <- colorspace::desaturate(pal_mat[5, 3], 0.8)
+  
+  pal_mat[2, 1] <- colorspace::desaturate(pal_mat[2, 1], 0.8)
+  pal_mat[2, 2] <- colorspace::desaturate(pal_mat[2, 2], 0.8)
+  pal_mat[2, 3] <- colorspace::desaturate(pal_mat[2, 3], 0.8)
+  pal_mat[3, 1] <- colorspace::desaturate(pal_mat[3, 1], 0.6)
+  pal_mat[3, 2] <- colorspace::desaturate(pal_mat[3, 2], 0.6)
+  pal_mat[3, 3] <- colorspace::desaturate(pal_mat[3, 3], 0.6)
+  
+  pal_mat[2, 1] <- colorspace::lighten(pal_mat[2, 1], 0.3)
+  pal_mat[2, 2] <- colorspace::lighten(pal_mat[2, 2], 0.3)
+  pal_mat[2, 3] <- colorspace::lighten(pal_mat[2, 3], 0.3)
+  pal_mat[3, 1] <- colorspace::lighten(pal_mat[3, 1], 0.3)
+  pal_mat[3, 2] <- colorspace::lighten(pal_mat[3, 2], 0.3)
+  pal_mat[3, 3] <- colorspace::lighten(pal_mat[3, 3], 0.3)
+  
   rownames(pal_mat) <- cats
+  
   pal_vec        <- as.vector(pal_mat)
   names(pal_vec) <- as.vector(outer(cats, unc_levels, paste, sep = "_"))
-  
-#  "#E16A86" "#FE86A1" "#FFB9C6"
-#  "#909800" "#AAB33F" "#CBD369"
-#  "#00AD9A" "#43C6B2" "#6CE4D1"
-#  "#9183E6" "#AC9FFF" "#CCC5FF"
-  
-  preds.s %<>% mutate(cat_unc = paste(grouping, cert_level, sep = "_"))
-  
-  gg.1 <- preds.s %>% { 
-      ggplot(., aes(lon, lat)) + 
-      geom_tile(aes(fill = cat_unc), colour = NA) + 
-      scale_fill_manual(values = pal_vec, name = "Category × uncertainty") +
-      theme_minimal() +
-      theme(legend.position = "none")
-  }
   
   legend_df <- pal_mat %>% as.data.frame() %>% mutate(Category = rownames(.)) %>% 
     pivot_longer(-Category, names_to = "Uncertainty", values_to = "Color") %>%
@@ -106,13 +113,31 @@ predict_clusters <- function(preds, dat, lwr, mid, upr,
     scale_fill_identity() +
     labs(x = "Uncertainty", y = "Category") +
     theme_minimal() +
-    scale_x_discrete(labels = c("Low", "Medium", "High")) +
-    scale_y_discrete(labels = c("Endemic", "Intermediate", "Epidemic - High", "Epidemic - Low")) +
     ylab("Transmission Regime")
+  
+  ## further adjustment to clusters for intermediate colors
+  adj_pred_clust <- preds.s %>% 
+    ungroup( ) %>% 
+    mutate(grouping = ifelse(grouping == 2, ifelse(grouping_w > 2, 2.5, 1.5), grouping)) %>%
+    mutate(
+      grouping = plyr::mapvalues(
+        grouping
+        , from = c(1.0, 1.5, 2.5, 3.0, 4.0)
+        , to   = c("Endemic", "Intermediate-Endemic", "Intermediate-Epidemic", "Epidemic - High", "Epidemic - Low")
+      ) %>% factor(., levels = c("Endemic", "Intermediate-Endemic", "Intermediate-Epidemic", "Epidemic - High", "Epidemic - Low")) 
+    ) %>% mutate(cat_unc = interaction(grouping, cert_level, sep = "_"))
+  
+gg.1 <- adj_pred_clust %>% { 
+    ggplot(., aes(lon, lat)) + 
+      geom_tile(aes(fill = cat_unc), colour = NA) + 
+      scale_fill_manual(values = pal_vec, name = "Category × uncertainty") +
+      theme_minimal() +
+      theme(legend.position = "none")
+  }
   
   return(
     tibble(
-      predictions = preds.s %>% list()
+      predictions = adj_pred_clust %>% list()
     , map.gg      = gg.1 %>% list()
     , legend.gg   = gg.2 %>% list()
     )

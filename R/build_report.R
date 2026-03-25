@@ -15,7 +15,7 @@
 #' @author Morgan Kain
 #' @export
 
-build_report <- function(distsummary, viacross, corrplot, aoamap, mapplot, valplot, outpath, overwrite) {
+build_report <- function(distsummary, viacross, corrplot, aoamap, predmap, valplot, outpath, overwrite) {
   
   if (file.exists(outpath) & !overwrite) {
     message("Report already saved")
@@ -29,10 +29,9 @@ build_report <- function(distsummary, viacross, corrplot, aoamap, mapplot, valpl
     , viacross$pdp_rf_gg[[1]]
     , corrplot$corrplot[[1]]
     , aoamap$aoa_plot[[1]]
-    , mapplot$map_clustersA[[1]]
-    , mapplot$map_clustersB[[1]]
-    , mapplot$map_lin_mean[[1]]
-    , mapplot$map_lin_max[[1]]
+    ## Will make this custom for presentations and papers, this is fine for stack of figures for "report"
+    , predicted_clusters$map.gg[[1]]
+    , predicted_clusters$legend.gg[[1]]
     , valplot$gg.meanvar[[1]]
     , valplot$gg.PC[[1]]
     , valplot$gg.contour_with_cases[[1]]

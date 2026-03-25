@@ -22,9 +22,6 @@ predict_model       <- function(fitted_model_tib, predict_data) {
   ## Read in this model fit
   modfit        <- readRDS(fitted_model_tib[[1]]$mod_path[i])
   
-  ## Build the appropriate data for this bootid / fit
-  #this_predict_data <- tibble(raw_id = fitted_model_tib[[1]]$raw_ids[[i]]) %>% left_join(predict_data)
-  
   modd <- modfit$full_fitted_workflow[[1]]
   
   quantile.t    <- modfit$quantile

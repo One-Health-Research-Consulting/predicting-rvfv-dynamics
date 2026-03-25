@@ -542,7 +542,8 @@ prediction_targets <- tar_plan(
                    mutate(y = NA, .after = index) %>%
                    ## irrelevant because this is just an index column and it means nothing for out of sample predictions
                    mutate(chunk_up = floor(index / 2500) + 1, raw_id = 1, .after = index) %>% 
-                   split_tibble(., "chunk_up") %>% unname()))
+                   split_tibble(., "chunk_up") %>% unname()) %>%
+               mutate(chunk_id = seq(n())) %>% group_by(chunk_id) %>% tar_group(), iteration = "group")
 
   ## Estimated groupings for the empirical data, summarized in a few ways
 , tar_target(distribution_exploration, explore_estimated_distributions(
@@ -551,42 +552,39 @@ prediction_targets <- tar_plan(
 
 )
 
-## Second stage of prediction targets where different crew controller is used for heavier RAM useage 
+## Setting up a second prediction tar_plan in case we want to add a different crew controller for heavier RAM useage 
 prediction_targets2 <- tar_plan(
 
-  ## Prep data structure for full Africa predictions for parallel processing
-, tar_target(preds_with_fits_boot, {
-    distributional_summaries_all %>% left_join(
-     .
-   , tibble(bootid = names(fitted_models_for_prediction_by_bootid), fitted_models = fitted_models_for_prediction_by_bootid) %>%
-     mutate(bootid = as.numeric(bootid))) %>% 
-    left_join(., best_cdf_param_set %>% nest(cdf_params = -bootid))})
-
   ## Reduce the size of the object to just the few fields needed for the finalized choice for model predictions
-, tar_target(preds_with_fits_boot_adj, {
-   tibble(bootid = names(fitted_models_for_prediction_by_bootid), fitted_models = fitted_models_for_prediction_by_bootid) %>%
+  tar_target(preds_with_fits_boot, {
+    tibble(bootid = names(fitted_models_for_prediction_by_bootid), fitted_models = fitted_models_for_prediction_by_bootid) %>%
       mutate(bootid = as.numeric(bootid)) %>% 
-    left_join(., best_cdf_param_set %>% nest(cdf_params = -bootid))})
-
-  ## Load the saved preds_with_fits_boot_adj
-, tar_target(preds_with_fits_boot_adj_loaded, readRDS("outputs/preds_with_fits_boot_adj_from_SYCORAX.Rds"))
+      left_join(., best_cdf_param_set %>% nest(cdf_params = -bootid)) %>%
+      group_by(bootid) %>% tar_group()}, iteration = "group")
+  
+  ## path to saved predictions
+, tar_target(saved_preds_path, "outputs/predictions")
 
   ## Make predictions for entire map, but do so a chunk at a time and only save the 
    ## summarized output for memory considerations
-, tar_target(prepared_predictions_map, out_of_data_est_wrapper_adj(
-    preds              = preds_with_fits_boot_adj
+, tar_target(prepared_predictions_map_files, out_of_data_est_wrapper(
+    preds              = preds_with_fits_boot
   , predict_data       = xy_chunked
   , fitting_scale      = fitting_scale
-  , outpath            = "outputs/predictions"
+  , outpath            = saved_preds_path
   , overwrite          = FALSE)
-  , pattern            = cross(xy_chunked, preds_with_fits_boot_adj)
+  , pattern            = cross(xy_chunked, preds_with_fits_boot)
   , error              = "null"
   , format             = "file")
 
+  ## Load and join all of the saved predictions for making clusters
+, tar_target(prepared_predictions_map, {purrr::map(prepared_predictions_map_files, .f = function(x) read.csv(x)) %>% bind_rows()})
+
   ## Summarize CDFs, place pixels into clusters, and determine variation in cluster ID among
    ## bootsraps for a form of uncertainty by pixel
+  ## Note: colors and color muting/softening set manually inside of function
 , tar_target(predicted_clusters, predict_clusters(
-    preds            = prepared_predictions_map %>% dplyr::select(bootid, index, cdf_x)
+    preds            = prepared_predictions_map
   , dat              = Africa_covariate_set
   , lwr              = "cdf_10"
   , mid              = "cdf_25"
@@ -595,10 +593,7 @@ prediction_targets2 <- tar_plan(
   , mid_cutoff_lwr   = 0.2
   , upr_cutoff       = 0.5
   , high_cert_cutoff = 0.75
-  , low_cert_cutoff  = 0.25
-  , color_pal        = "Dark 2"
-  , soften_mid       = 0.30
-  , soften_high      = 0.80))
+  , low_cert_cutoff  = 0.25))
 
 )
 
@@ -643,18 +638,8 @@ diagnosis_targets <- tar_plan(
 #### Plot outputs -----------------------------------------------------------------
 plotting_targets <- tar_plan(
   
-  ## Plot map of predicted clusters by modeling method
-   ## NOTE: clusters NUMBERS can differ by method, need to look at shape and
-   ## potentially modify the correspondence between the two methods by hand
-    ## *could* potentially return to this and think about automated unifying
-  tar_target(plotted_map, plot_map(
-    preds      = predictions_map
-  , aoa        = aoa_envelope
-  , dat        = model_data_updated %>% filter(data_type == "training")
-  , cov_levels = c(Species = "Cattle", Outbreak_Numeric = "Between")))
-
  ## Series of validation plots
-, tar_target(validation_figures, plot_validation(prepped_preds))
+  tar_target(validation_figures, plot_validation(prepped_preds))
 
  ## And a crosstalk html widget for fun visualizations, somewhat for ease of data
   ## exploration, but mostly for sharing results
@@ -672,12 +657,14 @@ plotting_targets <- tar_plan(
 write_targets <- tar_plan(
  
   ## Put together a report composed of all of the model evaluation figures 
+   
   tar_target(report, build_report(
     distsummary = distributional_summaries_all
   , viacross    = variable_importance_among
   , corrplot    = plotted_cor
   , aoamap      = AOA_map
-  , mapplot     = plotted_map
+  ## Will make this custom for presentations and papers, this is fine for stack of figures for "report"
+  , predmap     = predicted_clusters
   , valplot     = validation_figures
   , outpath     = "outputs/report.pdf"
   , overwrite   = TRUE)

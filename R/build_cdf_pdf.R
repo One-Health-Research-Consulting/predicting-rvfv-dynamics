@@ -158,7 +158,6 @@ build_cdf_pdf <- function(preds, fitting_scale, smooth_zeros, smoothness_adjust
   
 }
 
-
 build_cdf_pdf_wrapper <- function(preds, ...) {
   
   cdf_pars <- list(...)
@@ -176,5 +175,3 @@ build_cdf_pdf_wrapper <- function(preds, ...) {
   ) %>% mutate(bootid = preds$bootid, .before = 1)
   
 }
-
-

@@ -193,20 +193,14 @@ pred_clust <- predict_clusters(
 
 adj_pred_clust <- pred_clust$predictions[[1]] %>% 
   ungroup( ) %>% 
-  mutate(
-    grouping = ifelse(grouping == 2, ifelse(
-      grouping_w > 2, 2.5, 1.5 
-    ), grouping)
-  ) %>%
+  mutate(grouping = ifelse(grouping == 2, ifelse(grouping_w > 2, 2.5, 1.5), grouping)) %>%
   mutate(
   grouping = plyr::mapvalues(
     grouping
-    , from = c(1.0, 1.5, 2.5, 3.0, 4.0)
-    , to   = c("Endemic", "Intermediate-Endemic", "Intermediate-Epidemic", "Epidemic - High", "Epidemic - Low")
+  , from = c(1.0, 1.5, 2.5, 3.0, 4.0)
+  , to   = c("Endemic", "Intermediate-Endemic", "Intermediate-Epidemic", "Epidemic - High", "Epidemic - Low")
   ) %>% factor(., levels = c("Endemic", "Intermediate-Endemic", "Intermediate-Epidemic", "Epidemic - High", "Epidemic - Low")) 
-) %>% mutate(
-  cat_unc = interaction(grouping, cert_level, sep = "_")
-)
+) %>% mutate(cat_unc = interaction(grouping, cert_level, sep = "_"))
 
 adj_pred_clust %>% group_by(grouping) %>% summarize(n())
 
@@ -305,4 +299,92 @@ result %>% filter(country == "MRT") %>% {
     theme_minimal() +
     theme(legend.position = "none")
 }
+
+
+## Histograms with smoothed cdfs
+
+cdf_to_smooth_pdf <- function(df_one_model, n_grid = 1000) {
+  df_one_model <- df_one_model %>%
+    arrange(x) %>%
+    mutate(
+      x = as.numeric(x),
+      cdf = as.numeric(cdf)
+    ) %>%
+    distinct(x, .keep_all = TRUE)
+  
+  # monotone spline through the CDF
+  sf <- splinefun(
+    x = df_one_model$x,
+    y = df_one_model$cdf,
+    method = "monoH.FC"
+  )
+  
+  x_grid <- seq(0, 1, length.out = n_grid)
+  pdf <- sf(x_grid, deriv = 1)
+  
+  # numerical cleanup for presentation
+  pdf <- pmax(pdf, 0)
+  
+  dx <- x_grid[2] - x_grid[1]
+  area <- sum(pdf) * dx
+  if (area > 0) pdf <- pdf / area
+  
+  tibble(
+    x = x_grid,
+    pdf = pdf
+  )
+}
+
+pred_pdf_smooth <- tf.f.f %>%
+  rename(x = Prediction) %>%
+  group_by(bootid) %>%
+  group_modify(~ cdf_to_smooth_pdf(.x, n_grid = 1000)) %>%
+  ungroup()
+
+model_pdf_smooth <- model_hist_overlay %>%
+  group_by(model) %>%
+  arrange(x_mid, .by_group = TRUE) %>%
+  group_modify(~{
+    fit <- loess(pdf ~ x_mid, data = .x, span = 0.35, degree = 1)
+    out <- .x
+    out$pdf_smooth <- pmax(predict(fit, newdata = out$x_mid), 0)
+    
+    # renormalize
+    dx <- unique(diff(out$x_mid))[1]
+    out$pdf_smooth <- out$pdf_smooth / sum(out$pdf_smooth * dx)
+    out
+  }) %>%
+  ungroup()
+
+ggplot() +
+  geom_histogram(
+    data = df,
+    aes(x = Seroprevalence, y = after_stat(density)),
+    bins = 25,
+    fill = "grey80",
+    color = "white",
+    linewidth = 0.3
+  ) +
+  geom_density(
+    data = df,
+    aes(x = Seroprevalence),
+    color = "red",
+    linewidth = 1.2,
+    adjust = 1.0
+  ) +
+  geom_step(data = model_hist_overlay,
+            aes(x = x_left, y = pdf, group = bootid),
+            color = "black", alpha = 0.5, linewidth = 0.8) +
+  coord_cartesian(xlim = c(0, 1)) +
+  labs(
+    x = "Seroprevalence",
+    y = "Density"
+  ) +
+  theme_bw()
+
+
+
+
+
+
 
