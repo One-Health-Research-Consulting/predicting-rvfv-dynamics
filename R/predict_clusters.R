@@ -36,6 +36,7 @@ predict_clusters <- function(preds, dat, lwr, mid, upr,
    ## the three cdf regions, and calculate uncertainty in group assignment
    ## based on each predicted pixel in the three dimensional rank space
   preds.s <- preds %>% 
+    dplyr::select(bootid, index, cdf_x) %>% unnest(cdf_x) %>%
     mutate(
       cdf_middle  = get(mid) - get(lwr)
     , cdf_upper   = 1 - get(upr)

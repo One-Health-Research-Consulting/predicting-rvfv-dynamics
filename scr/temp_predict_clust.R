@@ -211,6 +211,8 @@ adj_pred_clust %>% {
     theme(legend.position = "none")
 }
 
+adj_pred_clust <- clusters_25_50_0.8_0.2_0.5_0.80_0.65$predictions[[1]]
+
 {
   poly_sf <- africa_regions
   pts_df  <- adj_pred_clust %>% ungroup()

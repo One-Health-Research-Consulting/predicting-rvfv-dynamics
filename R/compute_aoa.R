@@ -13,24 +13,24 @@
 
 compute_aoa <- function(model_fit, training_data, prediction_data.all, threshold_p = 0.95) {
   
-  vi <- model_fit$fit$variable.importance
-  vi <- vi[!(names(vi) %in% c("N_as_pred", "Outbreak_Numeric"))]
+  model_fit <- readRDS(model_fit$mod_path)
+  
+  vi <- model_fit$variable_import[[1]]
+  vi <- vi %>% filter(variable %notin% c("N_as_pred", "Outbreak_Numeric"))
   if (is.null(vi)) stop("Variable importance could not be extracted from the model.")
   ## Some may be negative (due to importance metric choice) which just means less importance than random
-   ## So drop them very close to 0, but not exactly zero to retain it
-  vi <- pmax(vi, 0)
-  vi <- vi + 1e-6
-  vi <- vi / sum(vi)  ## normalize to sum to 1
+  ## So drop them very close to 0, but not exactly zero to retain it
+  vi <- vi %>% mutate(importance = pmax(importance, 0) + 1e-6) %>%
+    mutate(importance = importance / sum(importance)) ## normalize to sum to 1
   
   ## Ensure variable order consistency
-  predictors      <- names(vi)
-  training_data   <- training_data %>% dplyr::select(-N_as_pred, -Outbreak_Numeric) %>% dplyr::select(all_of(predictors))
-  prediction_data <- prediction_data.all %>% dplyr::select(all_of(predictors))
-
+  training_data   <- training_data %>% dplyr::select(-N_as_pred, -Outbreak_Numeric) %>% dplyr::select(all_of(vi$variable))
+  prediction_data <- prediction_data.all %>% dplyr::select(all_of(vi$variable))
+  
   ## Identify numeric and factor variables
   num_fact <- data.frame(
     var  = names(training_data)
-  , type = sapply(training_data, class))
+    , type = sapply(training_data, class))
   
   ## Standardize data (Z-score)
   rec <- recipe(~ ., data = training_data) %>%
@@ -49,7 +49,7 @@ compute_aoa <- function(model_fit, training_data, prediction_data.all, threshold
   dummy_levels <- apply(dummy_names %>% matrix(), 1, FUN = function(x) {
     data.frame(
       var   = x
-    , dummy = colnames(X_train)[grepl(x, colnames(X_train))]
+      , dummy = colnames(X_train)[grepl(x, colnames(X_train))]
     )
   }) %>% do.call("rbind", .) %>%
     rowwise() %>%
@@ -70,7 +70,8 @@ compute_aoa <- function(model_fit, training_data, prediction_data.all, threshold
     group_by(var) %>%
     mutate(n = n()) %>%
     ungroup() %>%
-    mutate(weight = vi[var] / n) %>%
+    left_join(vi %>% rename(var = variable)) %>%
+    mutate(weight = importance / n) %>%
     select(dummy_level, weight)
   
   all_var_vals <- var_map %>% left_join(., dummy_weights) %>% 
@@ -125,7 +126,7 @@ compute_aoa <- function(model_fit, training_data, prediction_data.all, threshold
   p         <- ncol(X_train_w)
   
   ## With Mahalanobis the threshold based on chi-squared quantiles, e.g., with p = 0.95
-   ## this gives a 95% confidence region in the multivariate covariate space
+  ## this gives a 95% confidence region in the multivariate covariate space
   threshold <- qchisq(threshold_p, df = p)
   ## Identify points inside of the AOA
   aoa_flag <- data.frame(distance = mdist) %>% mutate(aoa_flag = ifelse(distance <= threshold, 1, 0))

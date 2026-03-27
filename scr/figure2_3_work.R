@@ -1,5 +1,29 @@
-### Some country figures with estimated pdf curves against raw seroprevalence data made here + in the
- ## file "temp_predict_clust.R"
+############
+### Making prediction maps for paper and presentation
+############
+
+
+##### Start by reading in some cluster maps produced on Sycorax and downloaded in a complete form ------------------
+clusters_25_50_0.8_0.2_0.5_0.90_0.7 <- readRDS("outputs/clusters/clusters_25_50_0.8_0.2_0.5_0.90_0.7.Rds")
+clusters_25_50_0.8_0.2_0.7_0.85_0.7 <- readRDS("outputs/clusters/clusters_25_50_0.8_0.2_0.7_0.85_0.7.Rds")
+clusters_25_50_0.8_0.2_0.5_0.80_0.65 <- readRDS("outputs/clusters/clusters_25_50_0.8_0.2_0.5_0.80_0.65.Rds")
+clusters_50_50_0.8_0.2_0.5_0.90_0.7 <- readRDS("outputs/clusters/clusters_50_50_0.8_0.2_0.5_0.90_0.7.Rds")
+clusters_50_50_0.8_0.2_0.7_0.85_0.7 <- readRDS("outputs/clusters/clusters_50_50_0.8_0.2_0.7_0.85_0.7.Rds")
+
+clusters_25_50_0.8_0.2_0.5_0.90_0.7$map.gg[[1]]
+clusters_25_50_0.8_0.2_0.7_0.85_0.7$map.gg[[1]]
+clusters_25_50_0.8_0.2_0.5_0.80_0.65$map.gg[[1]]
+clusters_50_50_0.8_0.2_0.5_0.90_0.7$map.gg[[1]]
+clusters_50_50_0.8_0.2_0.7_0.85_0.7$map.gg[[1]]
+
+clusters_25_50_0.8_0.2_0.5_0.80_0.65$predictions[[1]] %>% 
+  ungroup() %>%
+  filter(grouping == "Epidemic - High") %>%
+  filter(cert_level == 1)
+
+
+##### Some country figures with estimated pdf curves against raw seroprevalence data made here + in the
+##### file "temp_predict_clust.R" ------------------
 
 out_of_data_est_wrapper_adj <- function(preds, predict_data, fitting_scale, outpath, overwrite) {
   
@@ -50,7 +74,7 @@ cind <- 232706
 cind <- 226841
 tar_load(Africa_covariate_set)
 tar_load(model_data_updated)
-tar_load(preds_with_fits_boot_adj)
+tar_load(preds_with_fits_boot)
 tar_load(partially_cleaned_data)
 
 preds_with_fits_boot_adj <- preds_with_fits_boot_adj %>% filter(bootid < 50)
@@ -154,4 +178,22 @@ result %>% filter(country == "KEN") %>% {
       color = "black",
       linewidth = 1
     )
+}
+
+result %>% filter(country == "GAB") %>% { 
+  ggplot(., aes(lon, lat)) + 
+    geom_tile(aes(fill = cat_unc), colour = NA) + 
+    scale_fill_manual(values = pal_vec, name = "Category × uncertainty") +
+    theme_minimal() +
+    theme(legend.position = "none") +
+    geom_point(data = data.frame(lat = -2, lon = 10), colour = "black", size = 3) +
+    geom_rect(
+      ymin = -2 - 2,
+      ymax = -2 + 2,
+      xmin = 10 - 1,
+      xmax = 10 + 2,
+      fill = NA,
+      color = "black",
+      linewidth = 1
+    ) 
 }

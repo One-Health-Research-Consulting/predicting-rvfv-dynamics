@@ -455,10 +455,13 @@ analysis_targets <- tar_plan(
     , error         = "null"
     , format        = "file")
 
+  ## Fit just the main dataset for VI, not all bootstraps
+, tar_target(selected_best_rf_for_VI, selected_best_rf %>% filter(bootid == 0))
+
   ## Fit with adjusted model for variable importance
 , tar_target(fitted_model_rf_for_VI_files, 
     fit_model_rf(
-      best_set.t    = selected_best_rf
+      best_set.t    = selected_best_rf_for_VI
     , train_data    = splitted_data$outer_train
     , workfl        = NULL
     , purpose       = "VI"
@@ -468,7 +471,7 @@ analysis_targets <- tar_plan(
     , hypergrid_id  = hyperparam_grid$grid_id
     , outpath       = "outputs/fitted_models"
     , overwrite     = FALSE)
-    , pattern       = map(selected_best_rf)
+    , pattern       = map(selected_best_rf_for_VI)
     , error         = "null"
     , format        = "file")
 
@@ -488,10 +491,9 @@ analysis_targets <- tar_plan(
 
   ## Build a data structure where fitted models are separated by bootstrap
  , tar_target(fitted_models_for_VI_by_bootid        , {
-     tibble(mod_path = fitted_model_rf_for_IV_files) %>%
+     tibble(mod_path = fitted_model_rf_for_VI_files) %>%
      mutate(bootid = str_extract(mod_path, "(?<=bootid-)\\d+(?=-)") %>% as.numeric()) %>%
-     left_join(., folded_data_boot %>% dplyr::select(-folded_data)) %>%
-     split_tibble(., "bootid")})
+     left_join(., folded_data_boot %>% dplyr::select(-folded_data))})
 
 )
 
@@ -520,6 +522,7 @@ prediction_targets <- tar_plan(
 
   ## Split by bootid for PIT
 , tar_target(built_cdf_pdf_boot, built_cdf_pdf %>% split_tibble(., "bootid"))
+, tar_target(built_cdf_pdf_for_validation, built_cdf_pdf_boot[[1]])
 
   ## Estimates for all training and test data (all empirical data)
 , tar_target(distributional_summaries_all, {
@@ -592,8 +595,8 @@ prediction_targets2 <- tar_plan(
   , mid_cutoff_upr   = 0.8
   , mid_cutoff_lwr   = 0.2
   , upr_cutoff       = 0.5
-  , high_cert_cutoff = 0.75
-  , low_cert_cutoff  = 0.25))
+  , high_cert_cutoff = 0.85
+  , low_cert_cutoff  = 0.7))
 
 )
 
@@ -603,35 +606,46 @@ diagnosis_targets <- tar_plan(
   
   ## Calculate area of applicability
   tar_target(aoa_envelope, compute_aoa(
-     model_fit           = (fitted_models_for_VI %>% filter(quantile == 0.5) %>% pull(fitted_model))[[1]] 
+     model_fit           = (fitted_models_for_VI_by_bootid %>% filter(grepl("0.5", mod_path)))
    , training_data       = splitted_data$outer_train
    , prediction_data.all = Africa_covariate_set %>% filter(Species == unique(Species)[1])
      ## Being rather conservative here
    , threshold_p         = 0.80))
   
+  ## extract out just the raw data boot for PIT
+, tar_target(cdfs_for_pit, built_cdf_pdf_boot[1])
+  
   ## Calculate PIT from fitted CDFs for test data
 , tar_target(pit_outcomes, generate_pit_metric(
     dat         = splitted_data$outer_test
-  , preds       = built_cdf_pdf_boot[1]
+  , preds       = cdfs_for_pit
   , all_dat     = Africa_covariate_set %>% filter(Species == unique(Species)[1]))
-  , pattern     = map(built_cdf_pdf_boot))
+  , pattern     = map(cdfs_for_pit))
 
   ## Calculate variable importance and partial dependence patterns for the top few variables
 , tar_target(variable_importance, calculate_variable_importance(
-    fitted_model = fitted_models_for_VI
+    fitted_model = fitted_models_for_VI_by_bootid
   , dat          = model_data_updated
-  , num_vars     = 10) 
-  , pattern      = map(fitted_models_for_VI))
+  , num_vars     = 15) 
+  , pattern      = map(fitted_models_for_VI_by_bootid))
 
   ## Comparison of the shapes of the partial dependence plots between methods and among quantiles
 , tar_target(variable_importance_among, compare_vi(variable_importance))
 
+  ## alternative view of predictions with just the main dataset 
+, tar_target(prepared_predictions_map_unboot, prepared_predictions_map %>% filter(bootid == 0))
+
 , ## Summarizing case data into H3 hex regions and adding cases for one form of validation
   tar_target(prepped_preds, prep_preds_for_validation(
-    predictions   = predictions_map[[1]]
+    predictions   = prepared_predictions_map_adj_unboot
+  , covdat        = Africa_covariate_set %>% filter(Species == unique(Species)[1])
   , cases         = (finalized_data %>% filter(dataset == "human_cases") %>% pull(cleaned_data))[[1]]
   , animal_cases  = (finalized_data %>% filter(dataset == "rvf_outbreaks_wahis") %>% pull(raw_data))[[1]]
+  , human_sero    = (finalized_data %>% filter(dataset == "seroprevalence_data") %>% pull(raw_data))[[1]] %>% filter(Species == "Human")
   , path_to_hexes = "data/region_hexes.Rds"))
+
+  ## linear models for comparing predicted CDF means to CDF var 
+  , tar_target(validation_lms, fit_validation_lms(hexpreds = prepped_preds))
 
 )
 
