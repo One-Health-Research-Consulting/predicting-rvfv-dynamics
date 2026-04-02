@@ -1,3 +1,7 @@
+## To make ternary plots:
+## 1) Start in "working_on_boot_comparisons.R", then once for_ternary is made
+## 2) shift to here and in grouping_misc_work.R
+
 set.seed(1)
 
 # install.packages("colorspace")
@@ -109,16 +113,24 @@ for_ternary.uncert <- for_ternary.b %>%
   , least_uncertain = uncert_rank <= 0.20
   )
 
-df <- for_ternary %>% 
+df <- for_ternary.b %>% 
   mutate(
     cdf_upper  = cdf_upper ^ (1)
   , cdf_lower  = cdf_lower ^ (1)
   , cdf_middle = cdf_middle ^ (1)
   ) %>%
   rename(A = cdf_lower, B = cdf_middle, C = cdf_upper) %>%
-  mutate(colss = grDevices::rgb(B, C, A))
+  mutate(colss = tern_lab_mix(df$B, df$A, df$C
+                              , colA = "#46ef83"
+                              , colB = "#c04dbd"
+                              , colC = "#bf111c"
+                              , soften = -1))
 
-df$colss <- tern_lab_mix(df$B, df$A, df$C, soften = -1)
+df$colss <- tern_lab_mix(df$B, df$A, df$C
+                         , colA = "#46ef83"
+                         , colB = "#c04dbd"
+                         , colC = "#bf111c"
+                         , soften = -1)
 
 df2 <- df %>% filter(C > 0.40, A > 0.50)
 df2 <- df %>% filter(B > 0.80)
@@ -143,7 +155,16 @@ ggtern::ggtern(
     R = "Upper CDF"
   ) +
   # Clean look (ggtern theme)
-  ggtern::theme_rgbw() +
+  ggtern::theme_custom(
+    base_size = 12,
+    base_family = "",
+    tern.plot.background = NULL,
+    tern.panel.background = NULL,
+    col.T = "#46ef83",
+    col.L = "#c04dbd",
+    col.R = "#bf111c",
+    col.grid.minor = "white"
+  ) +
   ggplot2::theme(
     plot.title = ggplot2::element_text(face = "bold", hjust = 0.5),
     plot.subtitle = ggplot2::element_text(hjust = 0.5),
@@ -190,7 +211,16 @@ least_uncert <- for_ternary.uncert %>% arrange(uncert_rank) %>% dplyr::slice(1:6
       R = "Upper CDF"
     ) +
     # Clean look (ggtern theme)
-    ggtern::theme_rgbw() +
+    ggtern::theme_custom(
+      base_size = 12,
+      base_family = "",
+      tern.plot.background = NULL,
+      tern.panel.background = NULL,
+      col.T = "#46ef83",
+      col.L = "#c04dbd",
+      col.R = "#bf111c",
+      col.grid.minor = "white"
+    ) +
     ggplot2::theme(
       plot.title = ggplot2::element_text(face = "bold", hjust = 0.5),
       plot.subtitle = ggplot2::element_text(hjust = 0.5),
@@ -257,7 +287,16 @@ indexid <- predout %>%
       R = "Upper CDF"
     ) +
     # Clean look (ggtern theme)
-    ggtern::theme_rgbw() +
+    ggtern::theme_custom(
+      base_size = 12,
+      base_family = "",
+   #   tern.plot.background = "white",
+      tern.panel.background = "white",
+      col.T = "#46ef83",
+      col.L = "#c04dbd",
+      col.R = "#bf111c",
+      col.grid.minor = "white",
+    ) +
     ggplot2::theme(
       plot.title = ggplot2::element_text(face = "bold", hjust = 0.5),
       plot.subtitle = ggplot2::element_text(hjust = 0.5),

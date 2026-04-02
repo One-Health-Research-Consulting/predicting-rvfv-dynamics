@@ -1,7 +1,14 @@
 ## Load into build_cdf_pdf.R with w/e fit, can find a reasonable example wherever
 
-i = i + 1
+## set preds = prepared_predictions_evaluation[1, ]
+## Use 
+## i = 193
+## i = 73
+## i = 133
 
+i = i + 1
+uni_point_id
+{
 dat_to_fit <- preds.t %>% 
   filter(!!sym(uni_point_id_name) == uni_point_id[i]) %>%
   ungroup() %>%
@@ -65,7 +72,7 @@ cdf_u      <- fv.up %>% plogis()
 
 ## Get the cdf on natural, natural scale
 newDF <- data.frame(
-  Method      = unique(dat_to_fit$Method)
+    Method      = unique(dat_to_fit$Method)
   , point_id    = uni_point_id[i]
   , Prediction  = predvec
   , cdf         = cdfvec
@@ -79,7 +86,7 @@ newDF <- data.frame(
     , pdf = ifelse(is.na(pdf), cdf, pdf)
   ) %>% dplyr::select(-lp)
 
-newDF %>% {
+gg.p <- newDF %>% {
   ggplot(., aes(Prediction, cdf)) + 
     geom_ribbon(aes(ymin = lwr, ymax = upr), alpha = 0.3) +
     geom_line() +
@@ -89,6 +96,10 @@ newDF %>% {
     xlab("Seroprevalence") +
     ylab("CDF")
 }
+
+i
+}
+gg.p
 
 newDF.31          <- newDF
 dat_to_fit.raw.31 <- dat_to_fit.raw
@@ -100,15 +111,21 @@ newDF.94          <- newDF
 dat_to_fit.raw.94 <- dat_to_fit.raw
 
 newDF.f <- rbind(
-  newDF.31 %>% mutate(i = "Example 1 -- Little RVF")
-, newDF.42 %>% mutate(i = "Example 2 -- Epidemic Like")
-, newDF.94 %>% mutate(i = "Example 3 -- Endemic Like")
+  newDF.94 %>% mutate(i = "Example 1
+Endemic-Like")
+, newDF.42 %>% mutate(i = "Example 2
+Epidemic-Like, Low Seroprevalence Mean")
+, newDF.31 %>% mutate(i = "Example 3
+Epidemic-Like, High Seroprevalence Mean")
 )
 
 dat_to_fit.raw.f <- rbind(
-    dat_to_fit.raw.31 %>% mutate(i = "Example 1 -- Little RVF")
-  , dat_to_fit.raw.42 %>% mutate(i = "Example 2 -- Epidemic Like")
-  , dat_to_fit.raw.94 %>% mutate(i = "Example 3 -- Endemic Like")
+    dat_to_fit.raw.94 %>% mutate(i = "Example 1
+Endemic-Like")
+  , dat_to_fit.raw.42 %>% mutate(i = "Example 2
+Epidemic-Like, Low Seroprevalence Mean")
+  , dat_to_fit.raw.31 %>% mutate(i = "Example 3
+Epidemic-Like, High Seroprevalence Mean")
 )
 
 ### S6
@@ -154,8 +171,14 @@ newDF.f %>% {
     geom_ribbon(aes(ymin = lwr, ymax = upr, fill = i), alpha = 0.3) +
     geom_line(aes(colour = i)) +
     geom_point(data = dat_to_fit.raw.f, aes(x, y, colour = i)) +
-    scale_colour_brewer(palette = "Dark2", name = "Example") +
-    scale_fill_brewer(palette = "Dark2", name = "Example") +
+#    scale_colour_brewer(palette = "Dark2", name = "Example") +
+#    scale_fill_brewer(palette = "Dark2", name = "Example") +
+    scale_colour_manual(values = c(
+      '#46ef83', '#c04dbd', '#bf111c'
+    ), name = "Example") +
+    scale_fill_manual(values = c(
+      '#46ef83', '#c04dbd', '#bf111c'
+    ), name = "Example") +
     xlab("Seroprevalence") +
     ylab("CDF") +
     geom_rect(
@@ -180,4 +203,23 @@ newDF.f %>% {
     , axis.text.y = element_text(size = 10))
 }
 
-
+newDF.f %>% {
+  ggplot(., aes(Prediction, cdf)) + 
+    geom_ribbon(aes(ymin = lwr, ymax = upr, fill = i), alpha = 0.3) +
+    geom_line(aes(colour = i)) +
+    geom_point(data = dat_to_fit.raw.f, aes(x, y, colour = i)) +
+    #    scale_colour_brewer(palette = "Dark2", name = "Example") +
+    #    scale_fill_brewer(palette = "Dark2", name = "Example") +
+    scale_colour_manual(values = c(
+      '#46ef83', '#c04dbd', '#bf111c'
+    ), name = "Example") +
+    scale_fill_manual(values = c(
+      '#46ef83', '#c04dbd', '#bf111c'
+    ), name = "Example") +
+    xlab("Seroprevalence") +
+    ylab("CDF") +
+    theme(
+      strip.text.x = element_text(size = 10)
+      , axis.text.x = element_text(size = 10)
+      , axis.text.y = element_text(size = 10))
+}
