@@ -30,6 +30,7 @@
   for presentations and writeups
 - `docs/` place for documentation
 - `outputs/` contains output data files and figures
+- `presentations/` place to house slide decks associated with this work
 - `renv`/\` package control stuff
 - This project uses the `targets` package to create its analysis
   pipeline. The steps are defined in the `_targets.R` file and the
