@@ -3,24 +3,21 @@
 ################################################################################
 
 ## Notes ---------------------------------------------------------------------------
-## Due to a number of issues with tune::tune_grid() and the custom pinball metric,
- ## targets, and dynamic branching, the current workflow is a bit confusingly built.
- ## That being said, it may actually make sense to keep the downstream (computationally
- ## heavy) work of tuning, fitting, and predicting for RF and GBM separate, because
- ## after more work it may make more sense to only continue with one strategy or the
- ## other.
 
-## Current ToDo -------------------------------------------------------------------
+## 1) For further description about each target see docs/REMIT_Code_Walkthrough.docx
 
-## Notes / Previous Commits / Possible ToDos --------------------------------------
+## 2) Due to a series of issues in using tune::tune_grid() and the custom pinball metric,
+ ## targets, and dynamic branching, the current workflow is built without full
+ ## reliance on the tidymodels ecosystem 
 
-## 1) For simulation data and model dev see commit prior to October 7, code has 
+## 3) For simulation data and model dev see commit prior to October 7, 2025 code has 
  ## diverged from that simulated data structure.
-  ## *Should probably have a simulation branch*
+ ## *Should probably have a simulation branch*
 
-## 2) For multi-method fits see commit prior to Dec 8. Not hard to recover this code
- ## if we want to go back to multiple methods.
-  ## *Should probably have a branch*
+## 4) For multi-method fits see commit prior to December 8, 2025. 
+ ## Not hard to recover this code if we want to go back to multiple methods.
+ ## *Should probably have a branch*
+
 
 #### Setup  -----------------------------------------------------------------------
 
@@ -450,7 +447,7 @@ analysis_targets <- tar_plan(
     , error         = "null"
     , format        = "file")
 
-  ## Fit just the main dataset for VI, not all bootstraps
+  ## Extract out just the model fitted to the main dataset for VI, not all bootstraps
 , tar_target(selected_best_rf_for_VI, selected_best_rf %>% filter(bootid == 0))
 
   ## Fit with adjusted model for variable importance
@@ -517,7 +514,6 @@ prediction_targets <- tar_plan(
 
   ## Split by bootid for PIT
 , tar_target(built_cdf_pdf_boot, built_cdf_pdf %>% split_tibble(., "bootid"))
-, tar_target(built_cdf_pdf_for_validation, built_cdf_pdf_boot[[1]])
 
   ## Estimates for all training and test data (all empirical data)
 , tar_target(distributional_summaries_all, {
