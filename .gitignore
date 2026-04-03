@@ -5,3 +5,7 @@
 .DS_Store
 _targets/
 scr/
+outputs/
+data/non_pipeline/
+data_gadm/
+seroprevalence_targets/
