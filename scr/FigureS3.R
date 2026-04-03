@@ -1,5 +1,38 @@
 ## Load into build_cdf_pdf.R with w/e fit, can find a reasonable example wherever
 
+tar_load(prepared_predictions_evaluation)
+tar_load(fitting_scale)
+
+preds             = prepared_predictions_evaluation[1, ]
+fitting_scale     = fitting_scale
+uni_point_id_name = "raw_id_new"
+debugging         = FALSE
+
+smooth_zeros      = preds$smooth_zeros
+smoothness_adjust = preds$smoothness_adjust
+sero_at_zero      = preds$sero_at_zero
+second_sero       = preds$second_sero
+start_k           = preds$start_k
+
+preds             = preds %>% dplyr::select(chunk)
+
+## Range on the logit scale over which to predict quantiles
+new_preds  <- c(sero_at_zero, seq(second_sero, 0.999, by = 0.001)) %>% qlogis()
+
+this_chunk <- preds$chunk[[1]]
+
+## First part of subsetting down to the specific predictions for fitting cdf
+preds.t <- this_chunk %>% 
+  filter(Method == "rf") %>%
+  group_by(Method, Quantile) %>% 
+  mutate(Quantile = sapply(Quantile, FUN = function(x){
+    a <- strsplit(x, split = "")[[1]]
+    a[c(-1, -length(a))] %>% paste(., collapse = "") 
+  }) %>% as.numeric()) %>% 
+  ungroup(Quantile)
+
+uni_point_id <- unique(preds.t %>% pull(get(uni_point_id_name)))  
+
 ## set preds = prepared_predictions_evaluation[1, ]
 ## Use 
 ## i = 193

@@ -12,10 +12,6 @@
 
 ## Current ToDo -------------------------------------------------------------------
 
-## 1) Pipeline rewrite for bootstrapped data completed through to evaluation
-## 2) Need to adjust making full africa predictions and everything downstream
- ## as well as all downstream targets associated with IV
-
 ## Notes / Previous Commits / Possible ToDos --------------------------------------
 
 ## 1) For simulation data and model dev see commit prior to October 7, code has 
@@ -374,8 +370,6 @@ analysis_targets <- tar_plan(
     mutate(chunk_up = floor(index / 30) + 1) %>% 
     split_tibble(., "chunk_up") %>% unname())
 
-, tar_target(cdf_parameters_DEBUG, cdf_parameters[1])
-
    ## folded data and tuning grid for fine tuning
 , tar_target(folded_data_boot_for_preds, {
     folded_data_boot_unpacked %>% 
@@ -403,11 +397,11 @@ analysis_targets <- tar_plan(
   ## Do the cdf construction and PIT calculation for CDF calibration
 , tar_target(calibrated_cdf_parameters, calibrate_cdf_parameters(
     preds             = fold_level_predictions_for_parallel
-  , cdf_params        = cdf_parameters_DEBUG
+  , cdf_params        = cdf_parameters
   , fitting_scale     = fitting_scale
   , nbins             = 30
-  , uni_point_id_name = "raw_id_new"
-  ), pattern          = cross(fold_level_predictions_for_parallel, cdf_parameters_DEBUG))
+  , uni_point_id_name = "raw_id_new")
+  , pattern           = cross(fold_level_predictions_for_parallel, cdf_parameters))
 
   ## Determine the best set of tuning knobs for cdf fitting
 , tar_target(best_cdf_param_set, {
@@ -419,7 +413,8 @@ analysis_targets <- tar_plan(
     summarize(mean_ord = mean(ord)) %>% 
     arrange(mean_ord) %>% 
     group_by(bootid) %>% 
-    dplyr::slice(1) %>% dplyr::select(-mean_ord)})
+    dplyr::slice(1) %>% 
+    dplyr::select(-mean_ord)})
 
   ## Fit with the best. Need the best parameter sets and the prepared workflows for each quantile
 , tar_target(fitted_model_rf_files, 
@@ -504,8 +499,8 @@ prediction_targets <- tar_plan(
   ## Make predictions for the full dataset, but make note if they are test or not
   tar_target(model_preds_evaluation, predict_model(
     fitted_model_tib = fitted_models_for_evaluation_by_bootid
-  , predict_data     = model_data_updated
-  ), pattern         = map(fitted_models_for_evaluation_by_bootid))
+  , predict_data     = model_data_updated)
+  , pattern          = map(fitted_models_for_evaluation_by_bootid))
   
   ## Break up for dynamic branching
 , tar_target(prepared_predictions_evaluation, {
@@ -518,7 +513,7 @@ prediction_targets <- tar_plan(
   , fitting_scale     = fitting_scale
   , uni_point_id_name = "raw_id_new"
   , debugging         = FALSE)
-  , pattern          = map(prepared_predictions_evaluation))
+  , pattern           = map(prepared_predictions_evaluation))
 
   ## Split by bootid for PIT
 , tar_target(built_cdf_pdf_boot, built_cdf_pdf %>% split_tibble(., "bootid"))
@@ -532,21 +527,20 @@ prediction_targets <- tar_plan(
    , known_cats   = FALSE
    , num_out      = 5
    , clust_number = "optimal")
-   fullout %>% dplyr::select(bootid, dist_from_lin, )
-}
+   fullout %>% dplyr::select(bootid, dist_from_lin, ) }
   , pattern      = map(built_cdf_pdf_boot))
 
   ## For dynamic branching build small "chunks" of covariates that cover all of Africa
-, tar_target(xy_chunked, tibble(
-                 chunk = Africa_covariate_set %>%
-                  # filter(lat <= -22, lon <= 40) %>%
-                   mutate(Species = factor(Species, levels = levels(model_data_updated$Species))) %>%
-                   mutate(N_as_pred = log(100), Outbreak_Numeric = NA) %>%
-                   mutate(y = NA, .after = index) %>%
-                   ## irrelevant because this is just an index column and it means nothing for out of sample predictions
-                   mutate(chunk_up = floor(index / 2500) + 1, raw_id = 1, .after = index) %>% 
-                   split_tibble(., "chunk_up") %>% unname()) %>%
-               mutate(chunk_id = seq(n())) %>% group_by(chunk_id) %>% tar_group(), iteration = "group")
+, tar_target(xy_chunked
+   , tibble(
+      chunk = Africa_covariate_set %>%
+        mutate(Species = factor(Species, levels = levels(model_data_updated$Species))) %>%
+        mutate(N_as_pred = log(100), Outbreak_Numeric = NA) %>%
+        mutate(y = NA, .after = index) %>%
+        ## irrelevant because this is just an index column and it means nothing for out of sample predictions
+        mutate(chunk_up = floor(index / 2500) + 1, raw_id = 1, .after = index) %>% 
+        split_tibble(., "chunk_up") %>% unname()) %>%
+        mutate(chunk_id = seq(n())) %>% group_by(chunk_id) %>% tar_group(), iteration = "group")
 
   ## Estimated groupings for the empirical data, summarized in a few ways
 , tar_target(distribution_exploration, explore_estimated_distributions(
@@ -671,7 +665,6 @@ plotting_targets <- tar_plan(
 write_targets <- tar_plan(
  
   ## Put together a report composed of all of the model evaluation figures 
-   
   tar_target(report, build_report(
     distsummary = distributional_summaries_all
   , viacross    = variable_importance_among

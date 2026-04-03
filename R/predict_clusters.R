@@ -145,3 +145,76 @@ gg.1 <- adj_pred_clust %>% {
   )
   
 }
+
+predict_clusters_just_plot <- function(preds, aoa) {
+  
+  preds %<>% left_join(aoa %>% dplyr::select(index, aoa_flag))
+  
+  ## Build the color pallete 
+  base5      <- c("seagreen2", "#65A369", "#AA718E", "orchid3", "firebrick3")
+  cats       <- c("Endemic", "Intermediate-Endemic", "Intermediate-Epidemic", "Epidemic - Low", "Epidemic - High")
+  unc_levels <- c("1", "2", "3")
+  
+  pal_mat       <- cbind(low  = base5, med = base5, high = base5)
+  pal_mat[1, 2] <- colorspace::desaturate(pal_mat[1, 2], 0.5)
+  pal_mat[1, 3] <- colorspace::desaturate(pal_mat[1, 3], 0.8)
+  pal_mat[4, 2] <- colorspace::desaturate(pal_mat[4, 2], 0.5)
+  pal_mat[4, 3] <- colorspace::desaturate(pal_mat[4, 3], 0.8)
+  pal_mat[5, 2] <- colorspace::desaturate(pal_mat[5, 2], 0.5)
+  pal_mat[5, 3] <- colorspace::desaturate(pal_mat[5, 3], 0.8)
+  
+  pal_mat[2, 1] <- colorspace::desaturate(pal_mat[2, 1], 0.8)
+  pal_mat[2, 2] <- colorspace::desaturate(pal_mat[2, 2], 0.8)
+  pal_mat[2, 3] <- colorspace::desaturate(pal_mat[2, 3], 0.8)
+  pal_mat[3, 1] <- colorspace::desaturate(pal_mat[3, 1], 0.6)
+  pal_mat[3, 2] <- colorspace::desaturate(pal_mat[3, 2], 0.6)
+  pal_mat[3, 3] <- colorspace::desaturate(pal_mat[3, 3], 0.6)
+  
+  pal_mat[2, 1] <- colorspace::lighten(pal_mat[2, 1], 0.3)
+  pal_mat[2, 2] <- colorspace::lighten(pal_mat[2, 2], 0.3)
+  pal_mat[2, 3] <- colorspace::lighten(pal_mat[2, 3], 0.3)
+  pal_mat[3, 1] <- colorspace::lighten(pal_mat[3, 1], 0.3)
+  pal_mat[3, 2] <- colorspace::lighten(pal_mat[3, 2], 0.3)
+  pal_mat[3, 3] <- colorspace::lighten(pal_mat[3, 3], 0.3)
+  
+  rownames(pal_mat) <- cats
+  
+  pal_vec        <- as.vector(pal_mat)
+  names(pal_vec) <- as.vector(outer(cats, unc_levels, paste, sep = "_"))
+  
+  legend_df <- pal_mat %>% as.data.frame() %>% mutate(Category = rownames(.)) %>% 
+    pivot_longer(-Category, names_to = "Uncertainty", values_to = "Color") %>%
+    mutate(Uncertainty = factor(Uncertainty, levels = c("low", "med", "high")))
+  
+  gg.2 <- ggplot(legend_df, aes(x = Uncertainty, y = Category, fill = Color)) +
+    geom_tile() +
+    scale_fill_identity() +
+    labs(x = "Uncertainty", y = "Category") +
+    theme_minimal() +
+    ylab("Transmission Regime")
+  
+  preds %<>% 
+    mutate(
+      cat_unc = as.character(cat_unc)
+    , aoa_flag = as.character(aoa_flag)
+    , cat_unc = ifelse(aoa_flag == 0, "Outside of AOA", cat_unc))
+  
+  pal_vec2 <- c(pal_vec, c("Outside of AOA" = "#000000"))
+  
+  gg.1 <- preds %>% { 
+    ggplot(., aes(lon, lat)) + 
+      geom_tile(aes(fill = cat_unc), colour = NA) + 
+      scale_fill_manual(values = pal_vec2, name = "Category × uncertainty") +
+      theme_minimal() +
+      theme(legend.position = "none") +
+      xlab("Longitude") + ylab("Latitude")
+  }
+  
+  return(
+    tibble(
+        map.gg      = gg.1 %>% list()
+      , legend.gg   = gg.2 %>% list()
+    )
+  )
+  
+}
