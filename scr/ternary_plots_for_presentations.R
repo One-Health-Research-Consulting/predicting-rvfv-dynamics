@@ -1,6 +1,13 @@
 tar_load(Africa_covariate_set)
 tar_load(built_cdf_pdf)
 tar_load(prepared_predictions_map)
+predclust      <- readRDS("outputs/saved_from_sycorax/clusters_25_50_0.8_0.2_0.5_0.80_0.65.Rds")
+
+## Figure out a 1) very high certainty pixel; 2) a very intermediate pixel; 3) a very low certainty pixel
+
+## Endemic       -- 8203 -- predclust$predictions[[1]] %>% filter(cat_unc == "Endemic_1") %>% arrange(desc(prop_n)) 
+## Intermediate  -- 14 -- predclust$predictions[[1]] %>% filter(cat_unc == "Endemic_1") %>% arrange(desc(prop_n)) 
+## Low Certainty -- 227645 -- predclust$predictions[[1]] %>% arrange(prop_n)
 
 {
   emp_cdfs <- built_cdf_pdf %>% 
@@ -130,6 +137,51 @@ poly_area <- function(x, y) {
 {
   ggtern::ggtern(
     data = df %>% filter(bootid == 1),
+    mapping = ggtern::aes(x = A, y = B, z = C)  # IMPORTANT: ggtern::aes()
+  ) +
+    # Points colored by group (color scale is ggplot2)
+    ggplot2::geom_point(
+      #mapping = ggplot2::aes(color = group),  # standard aes() ok here
+      ggplot2::aes(color = colss),
+      size = 1.8,
+      alpha = 1
+    ) +
+    ggplot2::scale_color_identity() +
+    # Ternary axis labels
+    ggplot2::labs(
+      T = "Middle CDF",
+      L = "Lower CDF",
+      R = "Upper CDF"
+    ) +
+    # Clean look (ggtern theme)
+    ggtern::theme_custom(
+      base_size = 12,
+      base_family = "",
+      tern.plot.background = "white",
+      tern.panel.background = "white",
+      col.T = "#46ef83",
+      col.L = "#c04dbd",
+      col.R = "#bf111c",
+      col.grid.minor = "white"
+    ) +
+    ggplot2::theme(
+      plot.title = ggplot2::element_text(face = "bold", hjust = 0.5),
+      plot.subtitle = ggplot2::element_text(hjust = 0.5),
+      # ternary grid lines
+      tern.panel.grid.major = ggplot2::element_line(linewidth = 0.25),
+      tern.panel.grid.minor = ggplot2::element_line(linewidth = 0.12),
+      
+      # triangle border + ticks
+      tern.axis.line  = ggplot2::element_line(linewidth = 0.30),
+      tern.axis.ticks = ggplot2::element_line(linewidth = 0.25),
+      legend.box = "vertical"
+    ) 
+}
+
+## For the points for a given index to show uncertainty
+{
+  ggtern::ggtern(
+    data = df %>% filter(index == 8203),
     mapping = ggtern::aes(x = A, y = B, z = C)  # IMPORTANT: ggtern::aes()
   ) +
     # Points colored by group (color scale is ggplot2)

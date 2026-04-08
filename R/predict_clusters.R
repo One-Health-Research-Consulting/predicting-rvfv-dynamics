@@ -53,10 +53,10 @@ predict_clusters <- function(preds, dat, lwr, mid, upr,
     ungroup() %>%
     pivot_wider(names_from = name, values_from = rank_order) %>%
      mutate(
-      grouping = ifelse(cdf_middle >= mid_cutoff_upr, 1, 0)
-    , grouping = ifelse(cdf_middle < mid_cutoff_upr & cdf_middle >= mid_cutoff_lwr, 2, grouping)
-    , grouping = ifelse(cdf_middle < mid_cutoff_lwr & cdf_upper >= upr_cutoff, 3, grouping)
-    , grouping = ifelse(cdf_middle < mid_cutoff_lwr & cdf_upper < upr_cutoff, 4, grouping)
+      grouping = ifelse(cdf_middle >= mid_cutoff_upr, 1, 0) ## Endemic
+    , grouping = ifelse(cdf_middle < mid_cutoff_upr & cdf_middle >= mid_cutoff_lwr, 2, grouping) ## Intermediate
+    , grouping = ifelse(cdf_middle < mid_cutoff_lwr & cdf_upper >= upr_cutoff, 3, grouping) ## Epidemic High Mean
+    , grouping = ifelse(cdf_middle < mid_cutoff_lwr & cdf_upper < upr_cutoff, 4, grouping)  ## Epidemic Low Mean
     ) %>%
     group_by(index, grouping) %>%
     summarize(nn = n()) %>%

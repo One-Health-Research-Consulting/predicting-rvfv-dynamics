@@ -131,7 +131,7 @@ model_hist_overlay <- tf.f.226841.s %>%
   }) %>%
   ungroup()
 
-df <- partially_cleaned_data$raw_data[[6]] %>% 
+df <- partially_cleaned_data$raw_data[[5]] %>% 
   filter(Country == "Kenya") %>%
   filter(Species != "Human") %>%
   filter(
