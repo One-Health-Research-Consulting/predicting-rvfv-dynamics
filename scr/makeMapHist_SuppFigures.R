@@ -251,7 +251,7 @@ makeMapHist_SuppFigures     <- function(mapdat, modfits, allcdfs, centerpoints, 
 
 
 ###### Load stuff ----------------------------------------------------------------------------
-predclust      <- readRDS("outputs/clusters_25_50_0.8_0.2_0.5_0.80_0.65.Rds")
+predclust      <- readRDS("outputs/saved_from_sycorax/clusters_25_50_0.8_0.2_0.5_0.80_0.65.Rds")
 adj_pred_clust <- predclust$predictions[[1]]
 tar_load(Africa_covariate_set)
 tar_load(africa_regions)

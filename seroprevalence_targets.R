@@ -491,7 +491,7 @@ analysis_targets <- tar_plan(
 
 
 #### Make predictions from the fitted models ----------------------------------------
-prediction_targets <- tar_plan(
+prediction_setup_targets <- tar_plan(
   
   ## Make predictions for the full dataset, but make note if they are test or not
   tar_target(model_preds_evaluation, predict_model(
@@ -543,20 +543,21 @@ prediction_targets <- tar_plan(
     dist_sum = clusters_rf
   , raw_dat  = (partially_cleaned_data %>% filter(dataset == "seroprevalence_data") %>% pull(cleaned_data))[[1]]))
 
+## Reduce the size of the object to just the few fields needed for the finalized choice for model predictions
+, tar_target(preds_with_fits_boot, {
+  tibble(bootid = names(fitted_models_for_prediction_by_bootid), fitted_models = fitted_models_for_prediction_by_bootid) %>%
+    mutate(bootid = as.numeric(bootid)) %>% 
+    left_join(., best_cdf_param_set %>% nest(cdf_params = -bootid)) %>%
+    group_by(bootid) %>% tar_group()}, iteration = "group")
+
 )
 
-## Setting up a second prediction tar_plan in case we want to add a different crew controller for heavier RAM useage 
-prediction_targets2 <- tar_plan(
+## First option for getting the full-Africa predictions -- do everything in one long step
+ ## NOTE !! IMPORTANT !! this option doesn't produce the saved files of the full CDFs, just the summarized versions
+prediction_targetsA <- tar_plan(
 
-  ## Reduce the size of the object to just the few fields needed for the finalized choice for model predictions
-  tar_target(preds_with_fits_boot, {
-    tibble(bootid = names(fitted_models_for_prediction_by_bootid), fitted_models = fitted_models_for_prediction_by_bootid) %>%
-      mutate(bootid = as.numeric(bootid)) %>% 
-      left_join(., best_cdf_param_set %>% nest(cdf_params = -bootid)) %>%
-      group_by(bootid) %>% tar_group()}, iteration = "group")
-  
   ## path to saved predictions
-, tar_target(saved_preds_path, "outputs/predictions")
+  tar_target(saved_preds_path, "outputs/predictions")
 
   ## Make predictions for entire map, but do so a chunk at a time and only save the 
    ## summarized output for memory considerations
@@ -570,13 +571,85 @@ prediction_targets2 <- tar_plan(
   , error              = "null"
   , format             = "file")
 
-  ## Load and join all of the saved predictions for making clusters
+ ## Load and join all of the saved predictions for making clusters
 , tar_target(prepared_predictions_map, {purrr::map(prepared_predictions_map_files, .f = function(x) read.csv(x)) %>% bind_rows()})
+
+)
+
+## Second option for getting the full-Africa predictions -- multiple smaller steps with intermediate output
+prediction_targetsA_alt <- tar_plan(
+ 
+  ## Set up an alternative XY grid
+  tar_target(xy_chunked_alt, {
+    expand.grid(
+      chunksval = seq(nrow(xy_chunked))
+    , bootsval  = seq(nrow(preds_with_fits_boot_adj))
+    ) %>% mutate(index = seq(n()), chunk_up = floor(index / nco) + 1, .after = index) %>% 
+      split_tibble(., "chunk_up") %>% unname()
+  })
+  
+, tar_target(raw_predictions, out_of_data_est_wrapper_alt(
+    xy_chunked               = xy_chunked_alt
+  , preds_with_fits_boot_adj = preds_with_fits_boot_adj
+  , overwrite                = FALSE)
+  , pattern                  = map(xy_chunked_alt)
+  , error                    = "null"
+  , format                   = "file")
+  
+  ## NOTE!! WARNING!! Alt hacky strategy to reference first step fits done elsewhere, load them and do the cdf fitting here
+   ## !!! Step out of targets to build the files in "outputs/predictions_raw2" and then step back into targets when they are made
+   ## NOTE!! To get these files see scr/preds_sep_fiorst_step.R
+, tar_target(raw_files_list, {
+    fff <- paste("outputs/predictions_raw", list.files("outputs/predictions_raw"), sep = "/")
+    fff2 <- tibble(fpath = fff) %>% 
+      rowwise() %>%
+      mutate(bootid = strsplit(fpath, "boot_")[[1]][2], chunkid = strsplit(fpath, "chunk_")[[1]][2]) %>%
+      mutate(bootid = strsplit(bootid, "_")[[1]][1], chunkid = strsplit(chunkid, ".parquet")[[1]][1]) %>%
+      mutate(bootid = as.numeric(bootid), chunkid = as.numeric(chunkid)) %>%
+      ungroup() %>%
+      left_join(., preds_with_fits_boot_adj %>% dplyr::select(bootid, cdf_params)) %>%
+      rowwise() %>%
+      tar_group()
+    return(fff2)
+  }, iteration = "group")
+  
+  ## Resort how predictions are stored for making CDFs
+  , tar_target(raw_files_list_organized, organize_for_CDFs(all_preds = raw_files_list))
+  , tar_target(raw_files_list_organized.preds, raw_files_list_organized[[1]])
+  , tar_target(raw_files_list_organized.cdfpars, raw_files_list_organized[[2]])
+  
+  ## cdf fits from these saved raw quantile fits
+  , tar_target(cleaned_predictions, predict_model_all_B(
+    preds_tib      = raw_files_list_organized.preds
+    , cdf_params     = raw_files_list_organized.cdfpars
+    , fitting_scale  = "prob"
+    , outpath1       = "outputs/predictions_final2/"
+    , outpath2       = "outputs/complete_predicted_cdfs/"
+    , overwrite      = FALSE)
+    , pattern        = map(raw_files_list_organized.preds)
+    , error          = "null"
+    , format         = "file")
+  
+  ## prepared_predictions_map from the saved files
+  , tar_target(prepared_predictions_map_adj, {
+    ppm <- cleaned_predictions
+    ppm <- purrr::map(seq_along(ppm), .f = function(z) { read_parquet(ppm[z]) })
+    ppm <- bind_rows(ppm)
+    ppm <- ppm %>% 
+      dplyr::select(bootid, index, contains("cdf")) %>%
+      nest(cdf_x = contains("cdf"))
+    return(ppm)
+  })
+   
+)
+
+## Get the clusters
+prediction_targetsB <- tar_plan(
 
   ## Summarize CDFs, place pixels into clusters, and determine variation in cluster ID among
    ## bootsraps for a form of uncertainty by pixel
   ## Note: colors and color muting/softening set manually inside of function
-, tar_target(predicted_clusters, predict_clusters(
+  tar_target(predicted_clusters, predict_clusters(
     preds            = prepared_predictions_map
   , dat              = Africa_covariate_set
   , lwr              = "cdf_10"
@@ -683,8 +756,10 @@ list(
 , data_processing_targets
 , analysis_prep_targets
 , analysis_targets
-, prediction_targets
-, prediction_targets2
+, prediction_setup_targets
+, prediction_targetsA
+, prediction_targetsA_alt
+, prediction_targetsB
 , diagnosis_targets
 , plotting_targets
 , write_targets

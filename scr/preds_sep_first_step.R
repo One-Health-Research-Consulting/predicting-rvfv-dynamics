@@ -1,7 +1,7 @@
-####
-## Given issues with computation on our compute machine (Sycroax), this is an
-## alternative script to get the predictions across all of Africa
-####
+#####
+## Do the first step of getting the full-Africa predictions by making the predictions from the model
+## Step outside of targets then step back into targets if mirai being a real hassle
+#####
 
 source("packages.R")
 library(parallel)
@@ -86,7 +86,7 @@ run_one_cross       <- function(k, subb, xy_chunked, preds_with_fits_boot_adj) {
     fitted_model_tib = boot_row
     , predict_data     = xy_row
     , chunkid          = subb$chunksval[[k]]
-    , outpath          = "outputs/predictions_raw2/"
+    , outpath          = "outputs/predictions_raw/"
     , overwrite        = FALSE
   )
   

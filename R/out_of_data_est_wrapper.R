@@ -67,7 +67,7 @@ out_of_data_est_wrapper <- function(preds, predict_data, fitting_scale, outpath,
     , uni_point_id_name = "index"
     , debugging         = FALSE)
   
-  cdf_spots <- c(0.01, 0.05, 0.10, 0.25, 0.50, 0.60, 0.70, 0.80, 0.90, 0.95)
+  cdf_spots <- c(0.01, 0.05, 0.10, 0.20, 0.25, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 0.95)
   cdf_names <- paste("cdf_", cdf_spots*100, sep = "")
   
   all_cdf_info <- purrr::map(1:nrow(map_cdfs), .f = function(i) {
@@ -101,6 +101,12 @@ out_of_data_est_wrapper <- function(preds, predict_data, fitting_scale, outpath,
   return(save_filename)
   
 }
+
+
+## Alternatives for making predictions in a stepwise manner if computation giving issues for
+ ## doing everything at once
+
+
 
 wasserstein_l2 <- function(f1, f2, dx) {
   sqrt(sum((f1 - f2)^2) * dx)
