@@ -2,15 +2,17 @@
 #' across multiple steps instead of all in one step using out_of_data_est_wrapper
 
 ## Functions for step one
-predict_model_all_A         <- function(fitted_model_tib, predict_data, chunkid, outpath, overwrite) {
+predict_model_all_A         <- function(fitted_model_tib, xy_piece, predict_data, outpath, overwrite) {
+  
+  predict_data <- predict_data[[1]]
   
   ## Set filenames
   save_filename <- paste(
-    outpath
+      outpath
     , "boot_"
-    , fitted_model_tib$bootid[1]
+    , xy_piece$bootsval
     , "_chunk_"
-    , chunkid
+    ,  xy_piece$chunksval
     , ".parquet"
     , sep = "")
   
@@ -42,7 +44,7 @@ predict_model_all_A         <- function(fitted_model_tib, predict_data, chunkid,
     
     cleanedvals <- tibble(
       bootid     = fitted_model_tib$bootid[1]
-      , Prediction = pred_q$predictions[, 1]
+    , Prediction = pred_q$predictions[, 1]
     ) %>% bind_cols(predict_data %>% dplyr::select(point_id, index, Species_weight), .) %>%
       group_by(index) %>%
       mutate(Prediction_S = weighted.mean(Prediction, Species_weight), .after = Prediction) %>%
@@ -67,21 +69,27 @@ predict_model_all_A         <- function(fitted_model_tib, predict_data, chunkid,
   return(save_filename)
   
 }
-out_of_data_est_wrapper_alt <- function(xy_chunked, preds_with_fits_boot_adj) {
+out_of_data_est_wrapper_alt <- function(xy_piece, xy_chunked, outpath) {
   
-  i <- subb$chunksval[[k]]
-  j <- subb$bootsval[[k]]
+  xy_row   <- xy_piece$chunk[[1]]
+  boot_row <- xy_piece$fitted_models[[1]]
   
-  xy_row   <- xy_chunked[i, ]$chunk[[1]]
-  boot_row <- preds_with_fits_boot_adj[j, ]$fitted_models[[1]]
+  # nrow(xy_row)
+  all_saved_paths <- purrr::map(1:4, .f = function(k) {
+    
+    print(k)
+    
+    predict_model_all_A(
+        fitted_model_tib = boot_row
+      , xy_piece         = xy_row[k, ]
+      , predict_data     = xy_chunked %>% filter(chunk_id == xy_row[k, ]$chunksval) %>% pull(chunk)
+      , outpath          = outpath
+      , overwrite        = FALSE
+    )
+    
+  })
   
-  predict_model_all_A(
-    fitted_model_tib = boot_row
-    , predict_data     = xy_row
-    , chunkid          = subb$chunksval[[k]]
-    , outpath          = "outputs/predictions_raw/"
-    , overwrite        = FALSE
-  )
+  return(all_saved_paths %>% unlist())
   
 }
 
@@ -118,14 +126,13 @@ predict_model_all_B     <- function(preds_tib, cdf_params, fitting_scale, outpat
     mutate(id_by_boot = interaction(index, bootid, sep = "-"))
   
   map_cdfs   <- build_cdf_pdf_alt(
-    preds             = tibble(chunk = preds_tib %>% list())
+      preds             = tibble(chunk = preds_tib %>% list())
     , fitting_scale     = fitting_scale
     , cdfp              = cdfp
     , uni_point_id_name = "id_by_boot"
     , save_filename1    = save_filename1
     , save_filename2    = save_filename2
     , debugging         = FALSE)
-  
   
   return(map_cdfs)
   
