@@ -10,10 +10,8 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <!-- GeoRaster (COG support) -->
-  <script src="https://unpkg.com/georaster@2.1.2/dist/georaster.browser.bundle.min.js"></script>
-  <script src="https://unpkg.com/georaster-layer-for-leaflet@3.10.0/dist/georaster-layer-for-leaflet.min.js"></script>
-
-  <!-- DuckDB-Wasm (imported as ESM in script below) -->
+  <script src="https://cdn.jsdelivr.net/npm/georaster@1.6.0/dist/georaster.browser.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/georaster-layer-for-leaflet@3.10.0/dist/georaster-layer-for-leaflet.min.js"></script>
 
   <!-- Observable Plot + D3 (dependency) -->
   <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
@@ -243,7 +241,12 @@ async function initDuckDB() {
   const DUCKDB_BUNDLES = duckdb.getJsDelivrBundles();
   const bundle = await duckdb.selectBundle(DUCKDB_BUNDLES);
 
-  const worker = new Worker(bundle.mainWorker);
+  // Fetch the worker script and create a same-origin Blob URL to avoid CORS restrictions
+  const workerScript = await fetch(bundle.mainWorker).then(r => r.text());
+  const workerBlob = new Blob([workerScript], { type: "application/javascript" });
+  const workerUrl = URL.createObjectURL(workerBlob);
+  const worker = new Worker(workerUrl);
+
   const logger = new duckdb.ConsoleLogger();
   db = new duckdb.AsyncDuckDB(logger, worker);
   await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
@@ -303,18 +306,26 @@ async function switchLayer(index) {
 
   const tiffUrl = dataUrl(lyr.filename);
 
-  // Parse the COG using georaster
+  // Fetch and parse the GeoTIFF
   const response = await fetch(tiffUrl);
   const arrayBuffer = await response.arrayBuffer();
   const georaster = await parseGeoraster(arrayBuffer);
+
+  console.log("GeoTIFF loaded:", lyr.filename,
+    "extent:", [georaster.xmin, georaster.xmax, georaster.ymin, georaster.ymax],
+    "size:", georaster.width, "x", georaster.height, "bands:", georaster.numberOfRasters);
 
   // Because the GeoTIFF is already RGB (3 bands), we render it directly.
   currentGeoLayer = new GeoRasterLayer({
     georaster,
     opacity: 0.85,
-    resolution: 256,
+    resolution: 64,
+    debugLevel: 0,
   });
   currentGeoLayer.addTo(map);
+
+  // Fit the map to the raster bounds
+  map.fitBounds(currentGeoLayer.getBounds());
 
   hideStatus();
 }
