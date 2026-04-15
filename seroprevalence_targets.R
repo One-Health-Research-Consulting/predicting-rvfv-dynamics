@@ -234,7 +234,7 @@ analysis_prep_targets <- tar_plan(
    ## recreate the folds
 , tar_target(folded_data_boot, bootstrap_data(
     dat      = train_data_with_fold_id
-  , num_boot = 6))
+  , num_boot = 0))
 
   ## And folds completely unpacked across bootstraps for parallel processing
 , tar_target(folded_data_boot_unpacked, folded_data_boot %>% dplyr::select(-raw_ids) %>% unnest(folded_data))
@@ -263,7 +263,9 @@ analysis_prep_targets <- tar_plan(
     rf_tune_pars = rf_tune_pars
   , grid_path    = "data/hypergrid"
   , overwrite    = FALSE
-  , seed         = 1227322))
+ # , seed         = 1227322
+  , seed         = 78261782
+  ))
 
   ## Prep work to build the structures needed for parameter tuning
 , tar_target(prepared_tuning, prepare_for_tuning(
@@ -314,7 +316,7 @@ analysis_targets <- tar_plan(
    ## best overall fitted cdf
 , tar_target(second_grid_rf, build_fine_grid(
     coarse_tune = tuned_model_rf
-  , grid_size   = 8) %>% 
+  , grid_size   = 15) %>% 
     rowwise() %>%
     mutate(sample.fraction = min(sample.fraction, 0.98)) %>%
     ungroup() %>%
@@ -552,25 +554,21 @@ prediction_setup_targets <- tar_plan(
 
 )
 
-## Second option for getting the full-Africa predictions -- multiple smaller steps with intermediate output
+##### Get the full-Africa predictions using two smaller steps with intermediate output ----------------------
 prediction_targetsA <- tar_plan(
  
   ## Set up a master boot by xy_chunk id lookup to send jobs to workers for making the quantile
    ## predictions from the fitted models
   tar_target(xy_chunked_alt, {
-    tibble(
-      bootid = seq(nrow(preds_with_fits_boot))
-    , chunk  = expand.grid(
-          chunksval = seq(nrow(xy_chunked))
-        , bootsval  = seq(nrow(preds_with_fits_boot))
-      ) %>% mutate(index = seq(n())) %>% split_tibble(., "bootsval")
-    ) %>% left_join(., preds_with_fits_boot)
-  })
+    tibble(bootid = unique(preds_with_fits_boot$bootid)) %>%
+      cross_join(., tibble(chunksval = seq(nrow(xy_chunked)))) %>%
+      rowwise() %>% tar_group()}, iteration = "group")
   
   ## make the predictions and save parquet files
 , tar_target(raw_predictions, out_of_data_est_wrapper_alt(
     xy_piece   = xy_chunked_alt
   , xy_chunked = xy_chunked
+  , mod_preds  = preds_with_fits_boot
   , outpath    = "outputs/predictions_raw/"
   , overwrite  = FALSE)
   , pattern    = map(xy_chunked_alt)
@@ -593,7 +591,7 @@ prediction_targetsA <- tar_plan(
   ## Resort how predictions are stored for making CDFs
   , tar_target(raw_files_list_organized, organize_for_CDFs(
      all_preds   = raw_files_list
-  ,  chunklength = 500
+  ,  chunklength = 3000
   ))
   , tar_target(raw_files_list_organized.preds, raw_files_list_organized[[1]])
   , tar_target(raw_files_list_organized.cdfpars, raw_files_list_organized[[2]])
@@ -610,8 +608,8 @@ prediction_targetsA <- tar_plan(
     , error          = "null"
     , format         = "file")
   
-  ## prepared_predictions_map from the saved files
-  , tar_target(prepared_predictions_map_adj, {
+  ## Create the tibble for making clusters from the saved files of the CDFs
+, tar_target(prepared_predictions_map_adj, {
     ppm <- cleaned_predictions$summarized_predictions
     ppm <- purrr::map(seq_along(ppm), .f = function(z) { read_parquet(ppm[z]) })
     ppm <- bind_rows(ppm)
@@ -620,10 +618,18 @@ prediction_targetsA <- tar_plan(
       nest(cdf_x = contains("cdf"))
     return(ppm)
   })
+
+  ## Organize the full CDFs into an array for map visual
+, tar_target(full_CDF_array, {
+    ppm <- cleaned_predictions$full_cdfs
+    ppm <- purrr::map(seq_along(ppm), .f = function(z) { read_parquet(ppm[z]) })
+    ppm <- bind_rows(ppm)
+    return(ppm)
+  })
    
 )
 
-## Get the clusters
+#### Transform CDFs into transmission regimes -------------------------------------------------
 prediction_targetsB <- tar_plan(
 
   ## Summarize CDFs, place pixels into clusters, and determine variation in cluster ID among
@@ -642,7 +648,6 @@ prediction_targetsB <- tar_plan(
   , low_cert_cutoff  = 0.7))
 
 )
-
 
 #### Model diagnostics --------------------------------------------------------------
 diagnosis_targets <- tar_plan(

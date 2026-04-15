@@ -10,7 +10,7 @@ predict_model_all_A         <- function(fitted_model_tib, xy_piece, predict_data
   save_filename <- paste(
       outpath
     , "boot_"
-    , xy_piece$bootsval
+    , xy_piece$bootid
     , "_chunk_"
     ,  xy_piece$chunksval
     , ".parquet"
@@ -69,27 +69,21 @@ predict_model_all_A         <- function(fitted_model_tib, xy_piece, predict_data
   return(save_filename)
   
 }
-out_of_data_est_wrapper_alt <- function(xy_piece, xy_chunked, outpath) {
+out_of_data_est_wrapper_alt <- function(xy_piece, xy_chunked, mod_preds, outpath, overwrite) {
   
-  xy_row   <- xy_piece$chunk[[1]]
-  boot_row <- xy_piece$fitted_models[[1]]
+  xy_row    <- xy_piece$chunksval
+  boot_mods <- (mod_preds %>% filter(bootid == xy_piece$bootid) %>% pull(fitted_models))[[1]]
   
-  # nrow(xy_row)
-  all_saved_paths <- purrr::map(1:4, .f = function(k) {
-    
-    print(k)
-    
-    predict_model_all_A(
-        fitted_model_tib = boot_row
-      , xy_piece         = xy_row[k, ]
-      , predict_data     = xy_chunked %>% filter(chunk_id == xy_row[k, ]$chunksval) %>% pull(chunk)
+  predpath <- predict_model_all_A(
+        fitted_model_tib = boot_mods
+      , xy_piece         = xy_piece
+      , predict_data     = xy_chunked %>% filter(chunk_id == xy_row) %>% pull(chunk)
       , outpath          = outpath
-      , overwrite        = FALSE
+      , overwrite        = overwrite
     )
     
-  })
   
-  return(all_saved_paths %>% unlist())
+  return(predpath)
   
 }
 
@@ -276,7 +270,7 @@ build_cdf_pdf_alt       <- function(preds, fitting_scale, cdfp, uni_point_id_nam
     group_by(bootid, index, id_by_boot) %>% 
     summarize(
       dist_from_lin_ord_mean = mean(cdf - Prediction)
-      , dist_from_lin_ord_max  = max(cdf - Prediction)
+    , dist_from_lin_ord_max  = max(cdf - Prediction)
     )
   
   cdf_moments <- newDF.f %>% 
