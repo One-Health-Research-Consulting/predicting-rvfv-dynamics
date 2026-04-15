@@ -94,15 +94,19 @@ predict_model_all_B     <- function(preds_tib, cdf_params, fitting_scale, outpat
   
   ## Set filenames
   save_filename1 <- paste(
-    outpath1
-    , "chunk_"
+      outpath1
+    , "bootid_"
+    , preds_tib$bootid[1]
+    , "_chunk_"
     , preds_tib$chunk_up[1]
     , ".parquet"
     , sep = "")
   
   save_filename2 <- paste(
-    outpath2
-    , "chunk_"
+      outpath2
+    , "bootid_"
+    , preds_tib$bootid[1]
+    , "_chunk_"
     , preds_tib$chunk_up[1]
     , ".parquet"
     , sep = "")
@@ -290,7 +294,8 @@ build_cdf_pdf_alt       <- function(preds, fitting_scale, cdfp, uni_point_id_nam
   write_parquet(cdf_vals, save_filename1, compression = "gzip", compression_level = 5)
   
   ## create the whole cdf 
-  newDF.f2 <- newDF.f %>% dplyr::select(-id_by_boot) %>% 
+  newDF.f2 <- newDF.f %>% 
+    dplyr::select(-id_by_boot) %>% 
     pivot_wider(names_from = bootid, values_from = cdf)
   
   ## save the whole pdf
@@ -299,7 +304,7 @@ build_cdf_pdf_alt       <- function(preds, fitting_scale, cdfp, uni_point_id_nam
   return(
     c(
       summarized_predictions = save_filename1
-      , full_cdfs              = save_filename2
+    , full_cdfs              = save_filename2
     )
   )
   

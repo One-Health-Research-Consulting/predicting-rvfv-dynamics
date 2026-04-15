@@ -146,6 +146,116 @@ gg.1 <- adj_pred_clust %>% {
   
 }
 
+## Similar to above function, but use the full CDF
+predict_clusters_from_full <- function(
+    preds, dat
+  , lwr, mid, upr
+  , rank_lwr, rank_mid, rank_upr
+  ) {
+  
+  lwr_dens <- preds %>% group_by(index) %>% filter(Prediction == lwr[2]) %>% 
+    dplyr::select(-Prediction) %>% ungroup() %>%
+    mutate(density = "lwr", .after = "index") 
+  mid_dens <- preds %>% group_by(index) %>% filter(Prediction >= mid[1], Prediction <= mid[2]) %>%
+    filter(Prediction %in% c(min(Prediction), max(Prediction))) %>%
+    arrange(Prediction, .by_group = TRUE) %>%
+    summarize(across(matches("^\\d+$"), ~ .x[2] - .x[1])) %>%
+    mutate(density = "mid", .after = "index")
+  upr_dens <- preds %>% group_by(index) %>% filter(Prediction >= upr[1], Prediction <= upr[2]) %>%
+    filter(Prediction %in% c(min(Prediction), max(Prediction))) %>%
+    arrange(Prediction, .by_group = TRUE) %>%
+    summarize(across(matches("^\\d+$"), ~ .x[2] - .x[1])) %>%
+    mutate(density = "upr", .after = "index")
+  
+  lwr_dens_rank <- lwr_dens %>% mutate(across(matches("^\\d+$"), rank)) %>%
+    mutate(across(matches("^\\d+$"), ~./n()))
+  mid_dens_rank <- mid_dens %>% mutate(across(matches("^\\d+$"), rank)) %>%
+    mutate(across(matches("^\\d+$"), ~./n()))
+  upr_dens_rank <- upr_dens %>% mutate(across(matches("^\\d+$"), rank)) %>%
+    mutate(across(matches("^\\d+$"), ~./n()))
+  
+  ## Just extract out the lat lon for each index
+  smallset <- dat %>% 
+    group_by(index) %>% 
+    dplyr::slice(1) %>% 
+    ungroup() %>%
+    filter(index %in% unique(preds$index)) %>%
+    dplyr::select(index, lon, lat)
+  
+  ## loop over the bootstraps to get the groupings
+   ## NOTE: Specific criteria used here
+  bootnames   <- names(preds)[-c(1:2)]
+  all_indices <- tibble(index = unique(preds$index))
+  
+  predicted_clusters <- purrr::map(seq_along(bootnames), .f = function(i) {
+    
+    lwr_meets_criteria <- lwr_dens %>% 
+      dplyr::select(index, density, !!bootnames[i]) %>%
+      filter(get(bootnames[i]) > 0.40) %>%
+      mutate(!!bootnames[i] := 1) %>%
+      rename(lwr = !!bootnames[i]) %>%
+      dplyr::select(-density)
+    mid_meets_criteria <- mid_dens %>% 
+      dplyr::select(index, density, !!bootnames[i]) %>%
+      filter(get(bootnames[i]) > 0.25) %>%
+      mutate(!!bootnames[i] := 3) %>%
+      rename(mid = !!bootnames[i]) %>%
+      dplyr::select(-density)
+    upr_meets_criteria <- upr_dens %>% 
+      dplyr::select(index, density, !!bootnames[i]) %>%
+      filter(get(bootnames[i]) > 0.10) %>%
+      mutate(!!bootnames[i] := 2) %>%
+      rename(upr = !!bootnames[i]) %>%
+      dplyr::select(-density)
+    
+    raw_groups <- all_indices %>%
+      left_join(lwr_meets_criteria) %>%
+      left_join(mid_meets_criteria) %>%
+      left_join(upr_meets_criteria) %>%
+      mutate(grouping = pmax(lwr, mid, upr, na.rm = TRUE)) %>%
+      mutate(grouping = ifelse(is.na(grouping), 4, grouping))
+    
+    lwr_rank_meets_criteria <- lwr_dens_rank %>% 
+      dplyr::select(index, density, !!bootnames[i]) %>%
+      filter(get(bootnames[i]) > 0.80) %>%
+      mutate(!!bootnames[i] := 1) %>%
+      rename(lwr = !!bootnames[i]) %>%
+      dplyr::select(-density)
+    mid_rank_meets_criteria <- mid_dens_rank %>% 
+      dplyr::select(index, density, !!bootnames[i]) %>%
+      filter(get(bootnames[i]) > 0.80) %>%
+      mutate(!!bootnames[i] := 3) %>%
+      rename(mid = !!bootnames[i]) %>%
+      dplyr::select(-density)
+    upr_rank_meets_criteria <- upr_dens_rank %>% 
+      dplyr::select(index, density, !!bootnames[i]) %>%
+      filter(get(bootnames[i]) > 0.80) %>%
+      mutate(!!bootnames[i] := 2) %>%
+      rename(upr = !!bootnames[i]) %>%
+      dplyr::select(-density)
+      
+    rank_groups <- all_indices %>%
+      left_join(lwr_rank_meets_criteria) %>%
+      left_join(mid_rank_meets_criteria) %>%
+      left_join(upr_rank_meets_criteria) %>%
+      mutate(grouping = pmax(lwr, mid, upr, na.rm = TRUE)) %>%
+      mutate(grouping = ifelse(is.na(grouping), 4, grouping)) 
+    
+    return(
+      tibble(
+        bootid      = bootnames[i]
+      , raw_groups  = raw_groups %>% list()
+      , rank_groups = rank_groups %>% list()
+      )
+    )
+    
+  }) %>%
+    bind_rows()
+  
+  return(predicted_clusters)
+  
+}
+
 predict_clusters_just_plot <- function(preds, aoa) {
   
   preds %<>% left_join(aoa %>% dplyr::select(index, aoa_flag))

@@ -596,35 +596,49 @@ prediction_targetsA <- tar_plan(
   , tar_target(raw_files_list_organized.preds, raw_files_list_organized[[1]])
   , tar_target(raw_files_list_organized.cdfpars, raw_files_list_organized[[2]])
   
+  ## some paths
+  , tar_target(predictions_outpath, "outputs/predictions_final/")
+  , tar_target(cdfs_outpath, "outputs/complete_predicted_cdfs/")
+
   ## cdf fits from these saved raw quantile fits
   , tar_target(cleaned_predictions, predict_model_all_B(
       preds_tib      = raw_files_list_organized.preds
     , cdf_params     = raw_files_list_organized.cdfpars
     , fitting_scale  = "prob"
-    , outpath1       = "outputs/predictions_final/"
-    , outpath2       = "outputs/complete_predicted_cdfs/"
+    , outpath1       = predictions_outpath
+    , outpath2       = cdfs_outpath
     , overwrite      = FALSE)
     , pattern        = map(raw_files_list_organized.preds)
     , error          = "null"
     , format         = "file")
   
   ## Create the tibble for making clusters from the saved files of the CDFs
-, tar_target(prepared_predictions_map_adj, {
-    ppm <- cleaned_predictions$summarized_predictions
-    ppm <- purrr::map(seq_along(ppm), .f = function(z) { read_parquet(ppm[z]) })
-    ppm <- bind_rows(ppm)
-    ppm <- ppm %>% 
-      dplyr::select(bootid, index, contains("cdf")) %>%
+, tar_target(prepared_predictions_map, {
+    cp <- cleaned_predictions[grepl(predictions_outpath, cleaned_predictions)]
+  
+  purrr::map(seq_along(cp), .f = function(z) {
+    read_parquet(cp[z]) %>% 
+      dplyr::select(bootid, index, contains("cdf")
+                    , dist_from_lin_ord_mean, dist_from_lin_ord_max
+                    ) %>% 
       nest(cdf_x = contains("cdf"))
-    return(ppm)
+  }) %>% bind_rows()
+  
   })
 
   ## Organize the full CDFs into an array for map visual
 , tar_target(full_CDF_array, {
-    ppm <- cleaned_predictions$full_cdfs
-    ppm <- purrr::map(seq_along(ppm), .f = function(z) { read_parquet(ppm[z]) })
-    ppm <- bind_rows(ppm)
-    return(ppm)
+  
+    cp <- cleaned_predictions[grepl(cdfs_outpath, cleaned_predictions)]
+    
+    finer_grid <- seq(0, 1, by = 0.01)
+  
+    purrr::map(seq_along(cp), .f = function(z) {
+      read_parquet(cp[z]) %>% 
+        mutate(Prediction = round(Prediction, 3)) %>%
+        filter(Prediction %in% finer_grid)
+    }) %>% bind_rows()
+    
   })
    
 )
@@ -635,8 +649,8 @@ prediction_targetsB <- tar_plan(
   ## Summarize CDFs, place pixels into clusters, and determine variation in cluster ID among
    ## bootsraps for a form of uncertainty by pixel
   ## Note: colors and color muting/softening set manually inside of function
-  tar_target(predicted_clusters, predict_clusters(
-    preds            = prepared_predictions_map_adj
+  tar_target(predicted_clusters_cutoffs, predict_clusters(
+    preds            = prepared_predictions_map
   , dat              = Africa_covariate_set
   , lwr              = "cdf_10"
   , mid              = "cdf_25"
@@ -646,6 +660,25 @@ prediction_targetsB <- tar_plan(
   , upr_cutoff       = 0.5
   , high_cert_cutoff = 0.85
   , low_cert_cutoff  = 0.7))
+  
+  ## Do clustering based on the full CDFs for more complete customization
+   ## NOTE: For other criteria for grouping pixels into regimes see inside the function
+   ## WARNING!! Not yet set up to deal with uncertainty. Building for just the "raw"
+   ## data for now for the map app to share
+, tar_target(predicted_clusters_cutoffs, predict_clusters_from_full(
+    preds            = full_CDF_array
+  , dat              = Africa_covariate_set
+  , lwr              = c(0, 0.03)
+  , mid              = c(0.18, 0.35)
+  , upr              = c(0.50, 1)
+  , rank_lwr         = 0.2
+  , rank_mid         = 0.1
+  , rank_upr         = 0.1))
+  
+  ## Also, do some algorithmic-based clustering 
+, tar_target(predicted_clusters_cdf_grouping, {
+  
+  })
 
 )
 
@@ -685,7 +718,7 @@ diagnosis_targets <- tar_plan(
 
 , ## Summarizing case data into H3 hex regions and adding cases for one form of validation
   tar_target(prepped_preds, prep_preds_for_validation(
-    predictions   = prepared_predictions_map_adj_unboot
+    predictions   = prepared_predictions_map_unboot
   , covdat        = Africa_covariate_set %>% filter(Species == unique(Species)[1])
   , cases         = (finalized_data %>% filter(dataset == "human_cases") %>% pull(cleaned_data))[[1]]
   , animal_cases  = (finalized_data %>% filter(dataset == "rvf_outbreaks_wahis") %>% pull(raw_data))[[1]]
