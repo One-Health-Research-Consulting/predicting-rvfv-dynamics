@@ -150,7 +150,8 @@ gg.1 <- adj_pred_clust %>% {
 predict_clusters_from_full <- function(
     preds, dat
   , lwr, mid, upr
-  , rank_lwr, rank_mid, rank_upr
+  , lwr_dl, lwr_dh, mid_d, upr_d
+  , lwr_rl, lwr_rh, mid_r, upr_r
   ) {
   
   lwr_dens <- preds %>% group_by(index) %>% filter(Prediction == lwr[2]) %>% 
@@ -182,76 +183,79 @@ predict_clusters_from_full <- function(
     filter(index %in% unique(preds$index)) %>%
     dplyr::select(index, lon, lat)
   
-  ## loop over the bootstraps to get the groupings
-   ## NOTE: Specific criteria used here
   bootnames   <- names(preds)[-c(1:2)]
   all_indices <- tibble(index = unique(preds$index))
+  breaks      <- seq(0, 1, by = 0.025)
   
+  ## loop over the bootstraps to get the groupings
+  ## NOTE: Specific criteria used here
   predicted_clusters <- purrr::map(seq_along(bootnames), .f = function(i) {
     
-    lwr_meets_criteria <- lwr_dens %>% 
-      dplyr::select(index, density, !!bootnames[i]) %>%
-      filter(get(bootnames[i]) > 0.40) %>%
-      mutate(!!bootnames[i] := 1) %>%
-      rename(lwr = !!bootnames[i]) %>%
-      dplyr::select(-density)
-    mid_meets_criteria <- mid_dens %>% 
-      dplyr::select(index, density, !!bootnames[i]) %>%
-      filter(get(bootnames[i]) > 0.25) %>%
-      mutate(!!bootnames[i] := 3) %>%
-      rename(mid = !!bootnames[i]) %>%
-      dplyr::select(-density)
-    upr_meets_criteria <- upr_dens %>% 
-      dplyr::select(index, density, !!bootnames[i]) %>%
-      filter(get(bootnames[i]) > 0.10) %>%
-      mutate(!!bootnames[i] := 2) %>%
-      rename(upr = !!bootnames[i]) %>%
-      dplyr::select(-density)
+    convert_to_disc_pdf <- preds %>% 
+      dplyr::select(index, Prediction, !!bootnames[i]) %>%
+      rename(x = Prediction, cdf = !!bootnames[i]) %>%
+      group_by(index) %>%
+      do({
+        cdf_at_breaks <- approx(.$x, .$cdf, xout = breaks, rule = 2)$y
+        tibble(
+            model = bootnames[i]
+          , x_left = breaks[-length(breaks)]
+          , x_right = breaks[-1]
+          , x_mid = (breaks[-length(breaks)] + breaks[-1]) / 2
+          , pdf = diff(cdf_at_breaks) / diff(breaks)
+        )
+      }) %>%
+      ungroup() %>% 
+      dplyr::select(index, x_mid, pdf)
     
-    raw_groups <- all_indices %>%
-      left_join(lwr_meets_criteria) %>%
-      left_join(mid_meets_criteria) %>%
-      left_join(upr_meets_criteria) %>%
-      mutate(grouping = pmax(lwr, mid, upr, na.rm = TRUE)) %>%
-      mutate(grouping = ifelse(is.na(grouping), 4, grouping))
+    mode_at_0 <- convert_to_disc_pdf %>% 
+      group_by(index) %>%
+      filter(pdf == max(pdf)) %>%
+      ungroup() %>%
+      mutate(mode_at_0 = ifelse(x_mid == min(x_mid), 1, 0)) %>%
+      dplyr::select(index, mode_at_0)
     
-    lwr_rank_meets_criteria <- lwr_dens_rank %>% 
-      dplyr::select(index, density, !!bootnames[i]) %>%
-      filter(get(bootnames[i]) > 0.80) %>%
-      mutate(!!bootnames[i] := 1) %>%
-      rename(lwr = !!bootnames[i]) %>%
-      dplyr::select(-density)
-    mid_rank_meets_criteria <- mid_dens_rank %>% 
-      dplyr::select(index, density, !!bootnames[i]) %>%
-      filter(get(bootnames[i]) > 0.80) %>%
-      mutate(!!bootnames[i] := 3) %>%
-      rename(mid = !!bootnames[i]) %>%
-      dplyr::select(-density)
-    upr_rank_meets_criteria <- upr_dens_rank %>% 
-      dplyr::select(index, density, !!bootnames[i]) %>%
-      filter(get(bootnames[i]) > 0.80) %>%
-      mutate(!!bootnames[i] := 2) %>%
-      rename(upr = !!bootnames[i]) %>%
-      dplyr::select(-density)
-      
-    rank_groups <- all_indices %>%
-      left_join(lwr_rank_meets_criteria) %>%
-      left_join(mid_rank_meets_criteria) %>%
-      left_join(upr_rank_meets_criteria) %>%
-      mutate(grouping = pmax(lwr, mid, upr, na.rm = TRUE)) %>%
-      mutate(grouping = ifelse(is.na(grouping), 4, grouping)) 
+    raw_groups <- lwr_dens %>% dplyr::select(index, density, !!bootnames[i]) %>% 
+      rbind(mid_dens %>% dplyr::select(index, density, !!bootnames[i])) %>% 
+      rbind(upr_dens %>% dplyr::select(index, density, !!bootnames[i])) %>%
+      group_by(index) %>%
+      pivot_wider(names_from = density, values_from = !!bootnames[i]) %>%
+      left_join(., mode_at_0) %>%
+      mutate(
+        grouping = ifelse(mid >= mid_d & mode_at_0 == 0, 4, ifelse(mid >= mid_d & mode_at_0 != 0, 3, 5)) ## Endemic or Intermediate
+      , grouping = ifelse(mid < mid_d & lwr >= lwr_dl & upr <= upr_d, 1, grouping) ## Epidemic-Low
+      , grouping = ifelse(mid < mid_d & lwr >= lwr_dh & upr >= upr_d, 2, grouping) ## Epidemic-High
+      ) %>% 
+      dplyr::select(-c(lwr, mid, upr)) %>%
+      ungroup() %>%
+      mutate(grouping = factor(grouping, levels = c(1, 2, 3, 4, 5)))
     
+    rank_groups <- lwr_dens_rank %>% dplyr::select(index, density, !!bootnames[i]) %>%
+      rbind(mid_dens_rank %>% dplyr::select(index, density, !!bootnames[i])) %>% 
+      rbind(upr_dens_rank %>% dplyr::select(index, density, !!bootnames[i])) %>%
+      group_by(index) %>%
+      pivot_wider(names_from = density, values_from = !!bootnames[i]) %>%
+      left_join(., mode_at_0) %>%
+      mutate(
+        grouping = ifelse(mid >= mid_r & mode_at_0 == 0, 4, ifelse(mid >= mid_r & mode_at_0 != 0, 3, 5)) ## Endemic or Intermediate
+      , grouping = ifelse(mid < mid_r & lwr >= lwr_rl & upr <= upr_r, 1, grouping) ## Epidemic-Low
+      , grouping = ifelse(mid < mid_r & lwr >= lwr_rh & upr >= upr_r, 2, grouping) ## Epidemic-High
+      ) %>% 
+      dplyr::select(-c(lwr, mid, upr)) %>%
+      ungroup() %>%
+      mutate(grouping = factor(grouping, levels = c(1, 2, 3, 4, 5)))
+
     return(
       tibble(
         bootid      = bootnames[i]
-      , raw_groups  = raw_groups %>% list()
-      , rank_groups = rank_groups %>% list()
+      , raw_groups  = raw_groups %>% left_join(., smallset) %>% list()
+      , rank_groups = rank_groups %>% left_join(., smallset) %>% list()
       )
     )
     
   }) %>%
     bind_rows()
-  
+    
   return(predicted_clusters)
   
 }

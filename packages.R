@@ -57,4 +57,6 @@ library(h3jsr)
 library(RANN)
 library(matrixStats)
 library(spdep)
-
+library(jsonlite)
+library(terra)
+library(scales)

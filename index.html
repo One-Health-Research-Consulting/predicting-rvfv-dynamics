@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>REMIT Transmission Regimes Visualizer</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- GeoRaster as plain scripts -->
+  <script src="https://unpkg.com/georaster@1.6.0/dist/georaster.browser.bundle.min.js"></script>
+  <script src="https://unpkg.com/georaster-layer-for-leaflet@3.10.0/dist/georaster-layer-for-leaflet.min.js"></script>
+
+  <!-- D3 + Observable Plot -->
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      background: #111827;
+      color: #e5e7eb;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      grid-template-rows: auto 1fr auto;
+      height: 100vh;
+    }
+    header {
+      grid-column: 1 / -1;
+      background: #16213e;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+    .sidebar {
+      border-left: 1px solid #334155;
+      background: #0f172a;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .panel {
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .plot-area {
+      min-height: 220px;
+      overflow: hidden;
+      color: #cbd5e1;
+      font-size: 13px;
+    }
+    .plot-area svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+    .info.legend {
+      pointer-events: auto;
+    }
+    .status {
+      grid-column: 1 / -1;
+      background: #1d4ed8;
+      color: white;
+      padding: 8px 12px;
+      font-size: 14px;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    select, button {
+      padding: 6px 10px;
+      font-size: 14px;
+    }
+    .small, pre {
+      font-size: 12px;
+      color: #dbeafe;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      margin: 0;
+    }
+    .leaflet-container canvas {
+  image-rendering: pixelated;
+}
+
+.leaflet-tile,
+.leaflet-pane canvas {
+  outline: 1px solid transparent;
+}
+
+.leaflet-overlay-pane canvas {
+  background: transparent !important;
+}
+    #coord-info {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>REMIT Transmission Regimes Visualizer</div>
+      <div>
+        <label for="layer-select">Layer:</label>
+        <select id="layer-select">
+          <option>HTML loaded</option>
+        </select>
+        <button id="mode-toggle">Mode: Click</button>
+      </div>
+    </header>
+
+    <div id="map"></div>
+
+    <div class="sidebar">
+      <div class="panel">
+        <div id="coord-info">Click a pixel on the map to view data.</div>
+      </div>
+      
+      <div class="panel">
+        <h3>Layer Description</h3>
+        <p id="layer-description" class="small">HTML loaded.</p>
+      </div>
+
+      <div class="panel">
+        <h3>Predicted Seroprevalence Distribution</h3>
+        <div id="histogram-plot" class="plot-area">No pixel selected.</div>
+
+      <div class="panel">
+        <h3>DuckDB Check</h3>
+        <pre id="duckdb-check">Not started.</pre>
+      </div>
+
+      <div class="panel">
+        <h3>Boot Trace</h3>
+        <pre id="boot-trace">HTML rendered.
+</pre>
+      </div>
+    </div>
+
+    <div class="status" id="status">HTML rendered.</div>
+  </div>
+
+  <script type="module">
+    const statusEl = document.getElementById("status");
+    const selectEl = document.getElementById("layer-select");
+    const descEl = document.getElementById("layer-description");
+    const duckdbCheckEl = document.getElementById("duckdb-check");
+    const bootTraceEl = document.getElementById("boot-trace");
+    const coordEl = document.getElementById("coord-info");
+    const histEl = document.getElementById("histogram-plot");
+    const modeBtn = document.getElementById("mode-toggle");
+
+    function trace(msg) {
+      console.log(msg);
+      bootTraceEl.textContent += msg + "\n";
+      statusEl.textContent = msg;
+    }
+
+    function formatError(err) {
+      if (!err) return "Unknown error";
+      if (err instanceof Error) return `${err.name}: ${err.message}`;
+      return String(err);
+    }
+
+    trace("Module script started.");
+
+    const CONFIG = {
+      dataPrefix: "www",
+      manifestFile: "layers.json",
+      parquetFile: "data.parquet",
+      indexRasterFile: "pixel_index.tif"
+    };
+
+    function dataUrl(filename) {
+      return new URL(`${CONFIG.dataPrefix}/${filename}`, window.location.href).href;
+    }
+    
+    function hexToRgb(hex) {
+  const clean = hex.replace("#", "");
+  const bigint = parseInt(clean, 16);
+  return {
+    r: (bigint >> 16) & 255,
+    g: (bigint >> 8) & 255,
+    b: bigint & 255
+  };
+}
+
+    function interpolateColor(value, min, max, stops) {
+  if (value == null || Number.isNaN(value)) return null;
+  if (max <= min) return `rgb(${stops[0].r},${stops[0].g},${stops[0].b})`;
+
+  const t = Math.max(0, Math.min(1, (value - min) / (max - min)));
+  const scaled = t * (stops.length - 1);
+  const i = Math.floor(scaled);
+  const j = Math.min(i + 1, stops.length - 1);
+  const f = scaled - i;
+
+  const r = Math.round(stops[i].r + f * (stops[j].r - stops[i].r));
+  const g = Math.round(stops[i].g + f * (stops[j].g - stops[i].g));
+  const b = Math.round(stops[i].b + f * (stops[j].b - stops[i].b));
+
+  return `rgb(${r},${g},${b})`;
+}
+
+    function formatLegendNumber(x) {
+  if (x == null || Number.isNaN(x)) return "";
+  if (Math.abs(x) >= 100 || Math.abs(x) < 0.01) return x.toExponential(2);
+  return x.toFixed(2);
+}
+
+    function ensureLegendControl() {
+  if (legendControl) return;
+
+  legendControl = L.control({ position: "bottomright" });
+
+  legendControl.onAdd = function () {
+    const div = L.DomUtil.create("div", "info legend");
+    div.style.background = "rgba(15, 23, 42, 0.92)";
+    div.style.color = "#e5e7eb";
+    div.style.padding = "10px 12px";
+    div.style.border = "1px solid #334155";
+    div.style.borderRadius = "8px";
+    div.style.boxShadow = "0 2px 8px rgba(0,0,0,0.35)";
+    div.style.lineHeight = "1.4";
+    div.style.fontSize = "12px";
+    div.style.minWidth = "140px";
+    div.id = "map-legend";
+    return div;
+  };
+
+  legendControl.addTo(map);
+}
+
+    function updateContinuousLegend(layerName, minVal, maxVal) {
+  ensureLegendControl();
+  const el = document.getElementById("map-legend");
+
+  const stops = [
+    "#440154",
+    "#3b528b",
+    "#21918c",
+    "#5ec962",
+    "#fde725"
+  ];
+
+  const labels = [];
+  for (let i = 0; i < stops.length; i++) {
+    const t = i / (stops.length - 1);
+    const value = minVal + t * (maxVal - minVal);
+    labels.push(
+      `<div style="display:flex; align-items:center; margin-top:4px;">
+         <span style="display:inline-block; width:14px; height:14px; margin-right:8px; background:${stops[i]}; border:1px solid #475569;"></span>
+         <span>${formatLegendNumber(value)}</span>
+       </div>`
+    );
+  }
+
+  el.innerHTML = `
+    <div style="font-weight:600; margin-bottom:6px;">${layerName}</div>
+    ${labels.join("")}
+  `;
+}
+
+    function updateCategoricalLegend(layerName, categories) {
+  ensureLegendControl();
+  const el = document.getElementById("map-legend");
+
+  const keys = Object.keys(categories || {}).sort((a, b) => Number(a) - Number(b));
+
+  const items = keys.map((key) => {
+    const entry = categories[key];
+    return `
+      <div style="display:flex; align-items:center; margin-top:4px;">
+        <span style="display:inline-block; width:14px; height:14px; margin-right:8px; background:${entry.color}; border:1px solid #475569;"></span>
+        <span>${entry.label ?? key}</span>
+      </div>
+    `;
+  });
+
+  el.innerHTML = `
+    <div style="font-weight:600; margin-bottom:6px;">${layerName}</div>
+    ${items.join("")}
+  `;
+}
+
+    const parseGeoraster = window.parseGeoraster;
+    const GeoRasterLayer = window.GeoRasterLayer;
+
+    const map = L.map("map", {
+      center: [2, 20],
+      zoom: 4
+    });
+
+L.tileLayer(
+  "https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png",
+  {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    subdomains: "abcd",
+    maxZoom: 20
+  }
+).addTo(map);
+
+    trace("Leaflet map initialized.");
+
+    const crosshairIcon = L.divIcon({
+      className: "",
+      html: `<svg width="20" height="20" viewBox="-10 -10 20 20">
+        <line x1="-8" y1="0" x2="8" y2="0" stroke="#fff" stroke-width="1.5" opacity="0.8"/>
+        <line x1="0" y1="-8" x2="0" y2="8" stroke="#fff" stroke-width="1.5" opacity="0.8"/>
+      </svg>`,
+      iconSize: [20, 20],
+      iconAnchor: [10, 10]
+    });
+
+    let layers = [];
+    let currentGeoLayer = null;
+    let currentLayerIndex = 0;
+    let crosshairMarker = null;
+    
+    let indexGeoraster = null;
+    
+    let legendControl = null;
+
+    let duckdb = null;
+    let db = null;
+    let conn = null;
+
+    let interactionMode = "click";
+    let lastHoverKey = null;
+    let hoverQueryPending = false;
+    
+    let countryBordersLayer = null;
+
+    async function loadManifest() {
+      const url = dataUrl(CONFIG.manifestFile);
+      trace(`Fetching manifest: ${url}`);
+
+      const resp = await fetch(url);
+      trace(`Manifest response: ${resp.status} ${resp.statusText}`);
+
+      if (!resp.ok) {
+        throw new Error(`Manifest fetch failed: ${resp.status} ${resp.statusText}`);
+      }
+
+      layers = await resp.json();
+      trace(`Manifest parsed. Layer count: ${layers.length}`);
+
+      selectEl.innerHTML = "";
+      layers.forEach((lyr, i) => {
+        const opt = document.createElement("option");
+        opt.value = String(i);
+        opt.textContent = lyr.name ?? `Layer ${i + 1}`;
+        selectEl.appendChild(opt);
+      });
+
+      selectEl.addEventListener("change", async () => {
+        try {
+          currentLayerIndex = Number(selectEl.value);
+          await switchLayer(currentLayerIndex);
+        } catch (err) {
+          const msg = formatError(err);
+          trace(`Layer switch error: ${msg}`);
+          descEl.textContent = `Layer error: ${msg}`;
+        }
+      });
+
+      descEl.textContent = layers[0]?.description ?? "No description";
+      trace("Manifest UI updated.");
+    }
+
+    async function switchLayer(index) {
+      const lyr = layers[index];
+      if (!lyr) throw new Error(`No layer found at index ${index}`);
+
+      if (typeof parseGeoraster !== "function") {
+        throw new Error("window.parseGeoraster is not available");
+      }
+      if (typeof GeoRasterLayer !== "function") {
+        throw new Error("window.GeoRasterLayer is not available");
+      }
+
+      descEl.textContent = lyr.description ?? "No description";
+      trace(`Loading TIFF: ${lyr.filename}`);
+
+      if (currentGeoLayer) {
+        map.removeLayer(currentGeoLayer);
+        currentGeoLayer = null;
+      }
+
+      const response = await fetch(dataUrl(lyr.filename));
+      trace(`TIFF response: ${response.status} ${response.statusText}`);
+
+      if (!response.ok) {
+        throw new Error(`TIFF fetch failed: ${response.status} ${response.statusText}`);
+      }
+
+      const arrayBuffer = await response.arrayBuffer();
+      trace(`TIFF bytes: ${arrayBuffer.byteLength}`);
+
+const georaster = await parseGeoraster(arrayBuffer);
+trace("GeoTIFF parsed.");
+
+const noDataValue = georaster.noDataValue;
+
+if ((lyr.layer_type || "continuous") === "categorical") {
+  const categories = lyr.categories || {};
+
+  currentGeoLayer = new GeoRasterLayer({
+    georaster,
+    opacity: 0.50,
+    resolution: 512,
+    updateWhenIdle: true,
+    keepBuffer: 2,
+    pixelValuesToColorFn: (values) => {
+      const v = values[0];
+
+      if (v == null || Number.isNaN(v)) return null;
+      if (noDataValue != null && v === noDataValue) return null;
+
+      const key = String(Math.round(v));
+      const entry = categories[key];
+
+      if (!entry || !entry.color) return null;
+      return entry.color;
+    }
+  });
+  
+  updateCategoricalLegend(lyr.name ?? "Legend", lyr.categories || {});
+  
+} else {
+  const palette = [
+    hexToRgb("#440154"),
+    hexToRgb("#3b528b"),
+    hexToRgb("#21918c"),
+    hexToRgb("#5ec962"),
+    hexToRgb("#fde725")
+  ];
+
+  currentGeoLayer = new GeoRasterLayer({
+    georaster,
+    opacity: 0.50,
+    resolution: 512,
+    updateWhenIdle: true,
+    keepBuffer: 2,
+    pixelValuesToColorFn: (values) => {
+      const v = values[0];
+
+      if (v == null || Number.isNaN(v)) return null;
+      if (noDataValue != null && v === noDataValue) return null;
+
+      return interpolateColor(v, georaster.mins[0], georaster.maxs[0], palette);
+    }
+  });
+  
+  const minVal = georaster.mins?.[0];
+  const maxVal = georaster.maxs?.[0];
+  updateContinuousLegend(lyr.name ?? "Legend", minVal, maxVal);
+  
+}
+
+  currentGeoLayer.addTo(map);
+  
+  if (countryBordersLayer) {
+  countryBordersLayer.bringToFront();
+}
+if (crosshairMarker) {
+  crosshairMarker.bringToFront();
+}
+      
+      setTimeout(() => {
+  try {
+    currentGeoLayer.redraw();
+  } catch (e) {
+    console.warn(e);
+  }
+}, 0);
+
+      try {
+        const bounds = currentGeoLayer.getBounds();
+        if (bounds && bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [20, 20] });
+        }
+      } catch (err) {
+        console.warn(err);
+      }
+
+      trace(`TIFF layer loaded: ${lyr.filename}`);
+    }
+    
+    async function loadIndexRaster() {
+  if (typeof parseGeoraster !== "function") {
+    throw new Error("window.parseGeoraster is not available");
+  }
+
+  const url = dataUrl(CONFIG.indexRasterFile);
+  trace(`Loading hidden index raster: ${url}`);
+
+  const response = await fetch(url);
+  trace(`Index raster response: ${response.status} ${response.statusText}`);
+
+  if (!response.ok) {
+    throw new Error(`Index raster fetch failed: ${response.status} ${response.statusText}`);
+  }
+
+  const arrayBuffer = await response.arrayBuffer();
+  trace(`Index raster bytes: ${arrayBuffer.byteLength}`);
+
+  indexGeoraster = await parseGeoraster(arrayBuffer);
+  trace("Index raster parsed.");
+}
+
+    async function initDuckDB() {
+      trace("About to import DuckDB module...");
+      duckdbCheckEl.textContent = "Importing DuckDB from jsDelivr +esm";
+
+      try {
+        duckdb = await import("https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm");
+      } catch (err) {
+        duckdbCheckEl.textContent = `DuckDB import failed:\n${formatError(err)}`;
+        throw new Error(`DuckDB import failed: ${formatError(err)}`);
+      }
+
+      trace("DuckDB module imported.");
+
+      const bundles = duckdb.getJsDelivrBundles();
+      const bundle = await duckdb.selectBundle(bundles);
+
+      duckdbCheckEl.textContent =
+        "DuckDB module imported.\n" +
+        `selected worker: ${bundle.mainWorker}\n` +
+        `selected wasm: ${bundle.mainModule}\n`;
+
+      trace(`Selected worker: ${bundle.mainWorker}`);
+      trace(`Selected wasm: ${bundle.mainModule}`);
+
+      trace("Creating blob worker wrapper...");
+      const workerSource = `importScripts("${bundle.mainWorker}");`;
+      const workerBlob = new Blob([workerSource], { type: "text/javascript" });
+      const workerUrl = URL.createObjectURL(workerBlob);
+
+      trace("Creating DuckDB worker...");
+      const worker = new Worker(workerUrl);
+
+      worker.onerror = (e) => {
+        console.error("DuckDB worker error:", e);
+        duckdbCheckEl.textContent += `\nworker.onerror: ${e.message || "unknown worker error"}\n`;
+      };
+
+      worker.onmessageerror = (e) => {
+        console.error("DuckDB worker message error:", e);
+        duckdbCheckEl.textContent += `\nworker.onmessageerror fired\n`;
+      };
+
+      trace("Creating AsyncDuckDB...");
+      const logger = new duckdb.ConsoleLogger();
+      db = new duckdb.AsyncDuckDB(logger, worker);
+
+      trace("Instantiating DuckDB...");
+      await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
+
+      trace("Connecting to DuckDB...");
+      conn = await db.connect();
+
+      trace("Loading httpfs...");
+      await conn.query("INSTALL httpfs; LOAD httpfs;");
+
+      const parquetUrl = dataUrl(CONFIG.parquetFile);
+      trace(`Reading parquet: ${parquetUrl}`);
+
+      await conn.query(`
+        CREATE OR REPLACE VIEW pixel_data AS
+        SELECT * FROM read_parquet('${parquetUrl}')
+      `);
+
+      trace("Parquet view created.");
+
+      const preview = await conn.query("SELECT * FROM pixel_data LIMIT 5");
+      const rows = preview.toArray();
+      duckdbCheckEl.textContent = JSON.stringify(rows, null, 2);
+
+      trace("DuckDB preview complete.");
+    }
+
+    async function queryPixelByIndex(index) {
+  if (!conn) {
+    throw new Error("DuckDB connection not initialized");
+  }
+
+  const sql = `
+    SELECT index, bin, val
+    FROM pixel_data
+    WHERE index = ${index}
+    ORDER BY bin
+  `;
+  console.log(sql);
+
+  const result = await conn.query(sql);
+
+  return result.toArray().map(row => ({
+    index: Number(row.index),
+    bin: Number(row.bin),
+    val: Number(row.val)
+  }));
+}
+
+    async function loadCountryBorders() {
+  trace("Loading country borders...");
+  const response = await fetch(dataUrl("countries.geojson"));
+  trace(`Country borders response: ${response.status} ${response.statusText}`);
+
+  if (!response.ok) {
+    throw new Error(`Country borders fetch failed: ${response.status} ${response.statusText}`);
+  }
+
+  const geojson = await response.json();
+
+  countryBordersLayer = L.geoJSON(geojson, {
+    style: {
+      color: "#9ca3af",
+      weight: 1.5,
+      opacity: 0.9,
+      fill: false
+    },
+    interactive: false
+  });
+
+  countryBordersLayer.addTo(map);
+  trace("Country borders loaded.");
+}
+
+    function renderHistogram(data) {
+  histEl.innerHTML = "";
+
+  if (!data.length) {
+    histEl.textContent = "No data for this pixel.";
+    return;
+  }
+
+  const chart = Plot.plot({
+    style: { background: "transparent", color: "#e5e7eb", fontSize: 11 },
+    width: 360,
+    height: 240,
+    marginLeft: 55,
+    marginBottom: 45,
+    x: { label: "Seroprevalence" },
+    y: { label: "Density", grid: true },
+    marks: [
+      Plot.barY(data, {
+        x: "bin",
+        y: "val",
+        fill: "#4cc9f0",
+        tip: true
+      }),
+      Plot.ruleY([0])
+    ]
+  });
+
+  histEl.appendChild(chart);
+}
+
+    function getRasterCellFromLatLng(georaster, lat, lon) {
+  if (!georaster) {
+    throw new Error("Index georaster is not loaded");
+  }
+
+  const xmin = georaster.xmin;
+  const xmax = georaster.xmax;
+  const ymin = georaster.ymin;
+  const ymax = georaster.ymax;
+  const pixelWidth = georaster.pixelWidth;
+  const pixelHeight = georaster.pixelHeight;
+  const width = georaster.width;
+  const height = georaster.height;
+
+  if (lon < xmin || lon > xmax || lat < ymin || lat > ymax) {
+    return null;
+  }
+
+  const col = Math.floor((lon - xmin) / pixelWidth);
+  const row = Math.floor((ymax - lat) / pixelHeight);
+
+  if (col < 0 || col >= width || row < 0 || row >= height) {
+    return null;
+  }
+
+  return { row, col };
+}
+
+    function getPixelIndexAtLatLng(lat, lon) {
+  const cell = getRasterCellFromLatLng(indexGeoraster, lat, lon);
+  if (!cell) return null;
+
+  const band1 = indexGeoraster.values[0];
+  const rawValue = band1[cell.row][cell.col];
+
+  if (rawValue == null || Number.isNaN(rawValue)) {
+    return null;
+  }
+
+  return {
+    index: Math.round(rawValue),
+    row: cell.row,
+    col: cell.col
+  };
+}
+
+    function getCellCenterLatLng(georaster, row, col) {
+  const lon = georaster.xmin + (col + 0.5) * georaster.pixelWidth;
+  const lat = georaster.ymax - (row + 0.5) * georaster.pixelHeight;
+  return { lat, lon };
+}
+
+    async function updatePlots(lat, lon) {
+  if (!indexGeoraster) {
+    throw new Error("Index raster not loaded");
+  }
+
+  const hit = getPixelIndexAtLatLng(lat, lon);
+
+  if (!hit) {
+    coordEl.textContent = `Clicked: (${lat.toFixed(5)}, ${lon.toFixed(5)}) | No index pixel found`;
+    histEl.textContent = "No data for this pixel.";
+    return;
+  }
+
+  const center = getCellCenterLatLng(indexGeoraster, hit.row, hit.col);
+
+  coordEl.textContent =
+    `Clicked: (${lat.toFixed(5)}, ${lon.toFixed(5)}) | Pixel index: ${hit.index}`;
+
+  if (crosshairMarker) {
+    map.removeLayer(crosshairMarker);
+  }
+
+  crosshairMarker = L.marker([center.lat, center.lon], {
+    icon: crosshairIcon
+  }).addTo(map);
+
+  trace(`Querying pixel index: ${hit.index}`);
+
+  const rows = await queryPixelByIndex(hit.index);
+  trace(`Returned ${rows.length} histogram rows for index ${hit.index}`);
+
+  if (!rows.length) {
+    histEl.textContent = `No histogram rows found for index ${hit.index}.`;
+    return;
+  }
+
+  renderHistogram(rows);
+}
+
+    modeBtn.addEventListener("click", () => {
+      interactionMode = interactionMode === "click" ? "hover" : "click";
+      modeBtn.textContent = `Mode: ${interactionMode === "click" ? "Click" : "Hover"}`;
+    });
+
+    map.on("click", async (e) => {
+  try {
+    await updatePlots(e.latlng.lat, e.latlng.lng);
+  } catch (err) {
+    const msg = formatError(err);
+    trace(`Click error: ${msg}`);
+    histEl.textContent = `Histogram error: ${msg}`;
+  }
+});
+
+    map.on("mousemove", async (e) => {
+  if (interactionMode !== "hover") return;
+
+  const key = `${e.latlng.lat.toFixed(5)},${e.latlng.lng.toFixed(5)}`;
+
+  if (key === lastHoverKey) return;
+  if (hoverQueryPending) return;
+
+  lastHoverKey = key;
+  hoverQueryPending = true;
+
+  try {
+    await updatePlots(e.latlng.lat, e.latlng.lng);
+  } catch (err) {
+    const msg = formatError(err);
+    trace(`Hover error: ${msg}`);
+  } finally {
+    hoverQueryPending = false;
+  }
+});
+
+    (async function boot() {
+      try {
+        trace("Boot started.");
+        await loadManifest();
+        await switchLayer(0);
+     //   await loadCountryBorders();
+        await loadIndexRaster();
+        await initDuckDB();
+        trace("Stage 4 fully loaded.");
+      } catch (err) {
+        const msg = formatError(err);
+        console.error(err);
+        trace(`BOOT FAILED: ${msg}`);
+        descEl.textContent = `Startup error: ${msg}`;
+      }
+    })();
+  </script>
+</body>
+</html>

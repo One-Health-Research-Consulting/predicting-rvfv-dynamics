@@ -10,7 +10,7 @@ library(scales)
 out_dir <- "www"
 
 tar_load(prepared_predictions_map)
-tar_load(predicted_clusters)
+tar_load(predicted_clusters_cutoffs_from_full)
 tar_load(Africa_covariate_set)
 tar_load(africa_regions)
 
@@ -59,11 +59,11 @@ mapdat %<>% filter(!is.na(country), country %notin% c("COM"))
 ## Join in the two options for groupings
 mapdat %<>% left_join(
   .
-, predicted_clusters_from_full$raw_groups[[1]] %>% dplyr::select(index, grouping) %>%
+, predicted_clusters_cutoffs_from_full$raw_groups[[1]] %>% dplyr::select(index, grouping) %>%
   rename(raw_group = grouping)
 ) %>% left_join(
   .
-, predicted_clusters_from_full$rank_groups[[1]] %>% dplyr::select(index, grouping) %>%
+, predicted_clusters_cutoffs_from_full$rank_groups[[1]] %>% dplyr::select(index, grouping) %>%
   rename(rank_group = grouping)
 )
 
@@ -186,43 +186,79 @@ layers_manifest <- list(
   list(
     name = "CDF mean",
     filename = "cdf_mean.tif",
-    description = "Per-pixel posterior mean (cdf_mean).",
+    description = "Mean of predicted CDF (average RVF seroprevalence).",
     layer_type = "continuous"
   ),
   list(
     name = "CDF variance",
     filename = "cdf_var.tif",
-    description = "Per-pixel posterior variance (cdf_var).",
+    description = "Variance of predicted CDF (variation in RVF seroprevalence).",
     layer_type = "continuous"
   ),
   list(
     name = "CDF Distance from Uniform",
     filename = "cdf_distance_from_uniform.tif",
-    description = "Regimes based on raw seroprevalence cutoffs.",
+    description = "Difference in PDF from Uniform. 
+       Bluer values = more uniform = more intermediate values
+       Yellower values = less uniform = more 0s or bimodality = more extreme values",
     layer_type = "continuous"
-  ),
-  list(
-    name = "Grouping from density cutoffs",
-    filename = "cdf_cutoff_based.tif",
-    description = "Regimes based on raw CDF-based seroprevalence cutoffs.",
-    layer_type = "categorical",
-    categories = list(
-      "1" = list(label = "Epidemic-Low", color = "#CD69C9"),
-      "2" = list(label = "Epidemic-High", color = "#CD2626"),
-      "3" = list(label = "Endemic", color = "#65A369"),
-      "4" = list(label = "Intermediate", color = "#AAAAAA")
-    )
   ),
   list(
     name = "Grouping from rank cutoffs",
     filename = "cdf_rank_based.tif",
-    description = "Regimes based on ranks of seroprevalence cutoffs.",
+    description = "Regimes based on ranks of seroprevalence cutoffs.
+        Epidemic-Low: 
+      Top 10% of pixels between 0-3% Seroprev
+      !Top 10% of pixels >50% Seroprev
+      !Top 10% of pixels between 18-35% Seroprev
+    Epidemic-High:
+      Top 30% of pixels between 0-3% Seroprev
+      Top 20% of pixels >50% Seroprev
+      !Top 10% of pixels between 18-35% Seroprev
+    Endemic-0_mode:
+      Top 10% of pixels between 18-35% Seroprev
+      Mode at 0 Seroprev
+    Endemic-non0_mode:
+      Top 10% of pixels between 18-35% Seroprev
+      Mode > 0 Seroprev
+    Intermediate: 
+      All other pixels",
     layer_type = "categorical",
     categories = list(
       "1" = list(label = "Epidemic-Low", color = "#CD69C9"),
       "2" = list(label = "Epidemic-High", color = "#CD2626"),
-      "3" = list(label = "Endemic", color = "#65A369"),
-      "4" = list(label = "Intermediate", color = "#AAAAAA")
+      "3" = list(label = "Endemic-0_mode", color = "#65A369"),
+      "4" = list(label = "Endemic-non0_mode", color = "#01F369"),
+      "5" = list(label = "Intermediate", color = "#AAAAAA")
+    )
+  ),
+  list(
+    name = "Grouping from density cutoffs",
+    filename = "cdf_cutoff_based.tif",
+    description = "Regimes based on raw CDF-based seroprevalence cutoffs.
+    Epidemic-Low: 
+      >50% density between 0-3% Seroprev
+      <10% density above 50% Seroprev
+      <25% density between 18-35% Seroprev
+    Epidemic-High:
+      >30% density between 0-3% Seroprev
+      >10% density above 50% Seroprev
+      <25% density between 18-35% Seroprev
+    Endemic-0_mode:
+      >25% density between 18-35% Seroprev
+      Mode at 0 Seroprev
+    Endemic-non0_mode:
+      >25% density between 18-35% Seroprev
+      Mode > 0 Seroprev
+    Intermediate: 
+      All other pixels",
+    layer_type = "categorical",
+    categories = list(
+      "1" = list(label = "Epidemic-Low", color = "#CD69C9"),
+      "2" = list(label = "Epidemic-High", color = "#CD2626"),
+      "3" = list(label = "Endemic-0_mode", color = "#65A369"),
+      "4" = list(label = "Endemic-non0_mode", color = "#01F369"),
+      "5" = list(label = "Intermediate", color = "#AAAAAA")
     )
   )
 )
