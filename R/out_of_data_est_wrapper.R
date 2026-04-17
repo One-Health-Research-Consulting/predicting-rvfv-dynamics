@@ -1,26 +1,60 @@
-#' Wrapper to classify the predicted cdf shapes for grid cells without y data
-#'
-#'
-#' @title out_of_data_est_wrapper
+#' Series of functions that are needed to make the full-Africa predictions
+#' across multiple steps instead of all in one step using out_of_data_est_wrapper
 
-#' @param preds Relative to the above function, contains all of the arguments through fitting scale
-#' @param predict_data covaraites sets from outside of the main data for true out of sample prediction (without validation)
-#' @param fitting_scale fitting_scale
-#' @return Tibble of fine-grained predictions across full quantiles
+#' Outer wrapper that calls the needed functions to do the first step of getting full-africa predictions.
+#' This step gets the qauntile predictions from the fitted models
+#' @title out_of_data_est_wrapper
+#' @param xy_piece index tibble to determine what section of xy_chunked to fit in this parallel process
+#' @param xy_chunked all pixels we need to make predictions for
+#' @param mod_preds model predictions (target preds_with_fits_boot)
+#' @param outpath where to save output parquet files
+#' @param overwrite whether to overwrite parquet files or not
+#' @return path to saved parquet files
 #' @author Morgan Kain
 #' @export
 
-out_of_data_est_wrapper <- function(preds, predict_data, fitting_scale, outpath, overwrite) {
+out_of_data_est_wrapper <- function(xy_piece, xy_chunked, mod_preds, outpath, overwrite) {
+  
+  xy_row    <- xy_piece$chunksval
+  boot_mods <- (mod_preds %>% filter(bootid == xy_piece$bootid) %>% pull(fitted_models))[[1]]
+  
+  predpath <- predict_model_all_A(
+    fitted_model_tib = boot_mods
+    , xy_piece         = xy_piece
+    , predict_data     = xy_chunked %>% filter(chunk_id == xy_row) %>% pull(chunk)
+    , outpath          = outpath
+    , overwrite        = overwrite
+  )
+  
+  
+  return(predpath)
+  
+}
+
+
+#' Description
+#' @title predict_model_all_A
+#' @param fitted_model_tib path to fitted models 
+#' @param xy_piece index tibble to determine what section of xy_chunked to fit in this parallel process
+#' @param predict_data subset pixels for this set of predictions
+#' @param outpath where to save output parquet files
+#' @param overwrite whether to overwrite parquet files or not
+#' @return path to saved parquet files
+#' @author Morgan Kain
+#' @export
+
+predict_model_all_A <- function(fitted_model_tib, xy_piece, predict_data, outpath, overwrite) {
+  
+  predict_data <- predict_data[[1]]
   
   ## Set filenames
   save_filename <- paste(
-      outpath
-    , "/"
-    , "predictions_"
-    , preds$bootid
-    , "_"
-    , predict_data$chunk_id
-    , ".csv"
+    outpath
+    , "boot_"
+    , xy_piece$bootid
+    , "_chunk_"
+    ,  xy_piece$chunksval
+    , ".parquet"
     , sep = "")
   
   ## Check if saved file exists and not overwrite
@@ -29,148 +63,109 @@ out_of_data_est_wrapper <- function(preds, predict_data, fitting_scale, outpath,
     return(save_filename)
   }
   
-  model_fits <- preds$fitted_models[[1]]
+  ## Add in irrelevant id cols if missing to "master" data
+  if ("block_id" %notin% names(predict_data)) { predict_data  %<>% mutate(block_id = NA) }
+  if ("lon" %notin% names(predict_data)) { predict_data  %<>% mutate(lon = NA) }
+  if ("lat" %notin% names(predict_data)) { predict_data  %<>% mutate(lat = NA) }
   
-  ## First build the predictions
-  prepared_predictions <- purrr::map(1:nrow(model_fits), .f = function(i) {
-    tfit        <- list(model_fits[i, ])
-    names(tfit) <- preds$bootid
-    tp          <- predict_model(fitted_model_tib = tfit, predict_data = predict_data$chunk[[1]])
-    tp
-  }) %>% bind_rows() 
-  
-  ## Next do the weighting of the quantiles based on species abundance
-  prepared_predictions %<>% 
-    group_by(index, Quantile) %>% 
-    mutate(Prediction_S = weighted.mean(Prediction, Species_weight), .after = Prediction) %>%
-    filter(Species == unique(Species)[1]) %>% 
-    ungroup() %>%
-    mutate(Species = "All", Species_weight = 1)
-  
-  ## Recording all quantiles
-  all_quants    <- prepared_predictions %>% dplyr::select(Method, point_id, index, Quantile, Prediction) 
-  
-  quants_tibble <- tibble(all_quantiles = c(all_quants %>% pivot_wider(values_from = Prediction, names_from = Quantile) %>% list()))
-  
-  ## cdf_params for this boot
-  cdfp <- preds$cdf_params[[1]]
-  
-  ## Then calculate the cdfs for all of these points
-  map_cdfs   <- build_cdf_pdf(
-    preds             = tibble(chunk = prepared_predictions %>% list())
-    , fitting_scale     = fitting_scale
-    , smooth_zeros      = cdfp$smooth_zeros
-    , smoothness_adjust = cdfp$smoothness_adjust
-    , sero_at_zero      = cdfp$sero_at_zero
-    , second_sero       = cdfp$second_sero
-    , start_k           = cdfp$start_k
-    , uni_point_id_name = "index"
-    , debugging         = FALSE)
-  
-  cdf_spots <- c(0.01, 0.05, 0.10, 0.20, 0.25, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 0.95)
-  cdf_names <- paste("cdf_", cdf_spots*100, sep = "")
-  
-  all_cdf_info <- purrr::map(1:nrow(map_cdfs), .f = function(i) {
+  all_preds <- purrr::map(1:nrow(fitted_model_tib), .f = function(j) {
     
-    tcdf     <- map_cdfs[i, ]$cdfs[[1]] %>% mutate(Prediction = round(Prediction, 3))
+    ## Read in this model fit
+    modfit        <- readRDS(fitted_model_tib$mod_path[j])
+    modd          <- modfit$full_fitted_workflow[[1]]
+    quantile.t    <- modfit$quantile
+    quantile_name <- paste("Q", paste(quantile.t*100, "%", sep = ""), sep = "")
     
-    dist_from_lin_ord_mean <- (tcdf$cdf - tcdf$Prediction) %>% mean()
-    dist_from_lin_ord_max  <- (tcdf$cdf - tcdf$Prediction) %>% max()
+    ## Prepare to predict on the new data with the model recipe extracted from the 
+    ## full model fitted workflow
+    rec_prep <- extract_recipe(modd) 
+    x_new    <- bake(rec_prep, new_data = predict_data)
+    eng      <- extract_fit_engine(modd)  ## Get the ranger engine
+    pred_q   <- predict(eng, data = x_new, type = "quantiles", quantiles = quantile.t, num.threads = 1) ## Call ranger directly for quantiles
     
-    cdf_moments            <- get_cdf_moments(tcdf$Prediction, tcdf$cdf)
+    cleanedvals <- tibble(
+      bootid     = fitted_model_tib$bootid[1]
+      , Prediction = pred_q$predictions[, 1]
+    ) %>% bind_cols(predict_data %>% dplyr::select(point_id, index, Species_weight), .) %>%
+      group_by(index) %>%
+      mutate(Prediction_S = weighted.mean(Prediction, Species_weight), .after = Prediction) %>%
+      group_by(index) %>%
+      dplyr::slice(1) %>%
+      ungroup() %>%
+      dplyr::select(Prediction_S) %>%
+      rename(!!quantile_name := Prediction_S)
     
-    cdf_vals  <- tcdf %>% filter(Prediction %in% cdf_spots) %>% pull(cdf)
+    cleanedvals
     
-    ## Pull all of the summaries of the CDF together
-    tcomp.f.f <- tibble(index = tcdf$index[1]) %>% 
-      mutate(
-        dist_from_lin_mean = dist_from_lin_ord_mean
-        , dist_from_lin_max  = dist_from_lin_ord_max
-        ## Seroprevalence values at different CDF values
-        , !!!setNames(as.list(cdf_vals), cdf_names)
-      ) %>% bind_cols(., cdf_moments)
-    
-    tcomp.f.f
-    
-  }) %>% 
-    bind_rows() %>%
-    mutate(bootid = preds$bootid, .before = 1)
+  })
   
-  write.csv(all_cdf_info, save_filename)
+  all_preds %<>% bind_cols()
+  
+  all_preds %<>% 
+    mutate(bootid = fitted_model_tib$bootid[1], .before = 1) %>%
+    bind_cols(predict_data %>% group_by(index) %>% dplyr::slice(1) %>% ungroup() %>% dplyr::select(point_id, index), .)
+  
+  write_parquet(all_preds, save_filename, compression = "gzip", compression_level = 5)
   
   return(save_filename)
   
 }
 
 
-## Alternatives for making predictions in a stepwise manner if computation giving issues for
- ## doing everything at once
-
-
-
-wasserstein_l2 <- function(f1, f2, dx) {
-  sqrt(sum((f1 - f2)^2) * dx)
-}
-
-#' Join all-Africa data with the predictions
-#'
-#'
-#' @title join_data_to_predictions_map
-
-#' @param pred_map prepared_predictions_map target
-#' @param pcas the estimated PCs; pcas target
-#' @param cov_set full dataset for prediction; Africa_covariate_set target
-#' @param join_col "point_id" if following current pipeline
-#' @param species species for which to make full-Africa predictions
-#' @return Tibble of cluster predictions joined with Africa covariates
+#' Description
+#' @title predict_model_all_B
+#' @param preds_tib target raw_files_list_organized.preds
+#' @param cdf_params target raw_files_list_organized.cdfpars
+#' @param fitting_scale target fitting_scale
+#' @param outpath1 path to save summarized cdfs
+#' @param outpath2 path to save full cdfs
+#' @param overwrite whether to overwrite parquet files or not
+#' @return path to saved parquet files
 #' @author Morgan Kain
 #' @export
 
-join_data_to_predictions_map <- function(pred_map, pcas, cov_set, join_col, species) {
+predict_model_all_B <- function(preds_tib, cdf_params, fitting_scale, outpath1, outpath2, overwrite) {
   
-  if (species == "All") {
-    cov_set %<>% 
-      dplyr::select(-Species_weight) %>%
-      filter(Species == unique(Species)[1]) %>%
-      mutate(Species = plyr::mapvalues(Species, from = unique(Species), to = "All"))
-  } 
+  preds_tib <- preds_tib[[1]]
   
-  dist_pred_summaries.j <- pred_map$dist_pred_summaries %>% bind_rows()
-  pcastj                <- (pcas %>% filter(est_type == "separated") %>% pull(scores))[[1]] %>% dplyr::select(PC1, PC2, PC3, point_id)
-  dist_pred_summaries   <- dist_pred_summaries.j %>% 
-    rename(!!join_col := point_id) %>% 
-    left_join(., cov_set, by = join_col) %>%
-    left_join(., pcastj, by = join_col)
+  ## Set filenames
+  save_filename1 <- paste(
+    outpath1
+    , "chunk_"
+    , preds_tib$chunk_up[1]
+    , ".parquet"
+    , sep = "")
   
-  dist_pred_summaries %<>% 
-    group_by(Method) %>%
-    mutate(sing_dist = sing_dist/max(sing_dist)) %>%
-    ungroup() %>%
-    relocate(contains("PC"), .before = "dist_from_lin_mean")
+  save_filename2 <- paste(
+    outpath2
+    , "chunk_"
+    , preds_tib$chunk_up[1]
+    , ".parquet"
+    , sep = "")
   
-  all.map <- pred_map %>% 
-    filter(est_type == "separated") %>%
-    pull(all_cdf_dists) %>%
-    do.call("rbind", .) %>%
-    dplyr::select(-c(lwrn, uprn)) %>%
-    mutate(
-      mid = abs(mid)
-    , mid = min(mid) / mid
-    , clust = dat_clust[which(mid == 1)]
-    ) %>% filter(dat_clust != clust) %>% 
-    mutate(rel_dist_to_second = 1 - mid[which(mid == max(mid))]) %>% 
-    dplyr::select(-dat_clust, -mid) %>%
-    distinct() %>%
-    ungroup() %>%
-    left_join(., cov_set) %>%
-    left_join(., (pcas %>% filter(est_type == "separated") %>% pull(scores))[[1]])
+  ## Check if saved file exists and not overwrite
+  if (file.exists(save_filename1) & !overwrite) {
+    message("file already exists and can be loaded, skipping processing")
+    return(c(summarized_predictions = save_filename1, full_cdfs = save_filename2))
+  }
   
-  return(
-    list(
-      pred_map            = dist_pred_summaries
-    , pred_map_clust_dist = all.map
-    )
-  )
+  cdfp <- cdf_params %>% unnest(cdf_params)
+  
+  preds_tib %<>% dplyr::select(-chunk_up) %>% 
+    pivot_longer(-c(point_id, raw_id, index, bootid), names_to = "Quantile", values_to = "Prediction") %>%
+    mutate(id_by_boot = interaction(index, bootid, sep = "-"))
+  
+  map_cdfs   <- build_cdf_pdf_alt(
+    preds             = tibble(chunk = preds_tib %>% list())
+    , fitting_scale     = fitting_scale
+    , cdfp              = cdfp
+    , uni_point_id_name = "id_by_boot"
+    , save_filename1    = save_filename1
+    , save_filename2    = save_filename2
+    , debugging         = FALSE)
+  
+  return(map_cdfs)
   
 }
+
 

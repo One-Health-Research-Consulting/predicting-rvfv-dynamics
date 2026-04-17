@@ -565,7 +565,7 @@ prediction_targets <- tar_plan(
       rowwise() %>% tar_group()}, iteration = "group")
   
   ## make the predictions and save parquet files
-, tar_target(raw_predictions, out_of_data_est_wrapper_alt(
+, tar_target(raw_predictions, out_of_data_est_wrapper(
     xy_piece   = xy_chunked_alt
   , xy_chunked = xy_chunked
   , mod_preds  = preds_with_fits_boot
@@ -648,14 +648,14 @@ prediction_targets <- tar_plan(
   , lwr    = c(0, 0.03)
   , mid    = c(0.18, 0.35)
   , upr    = c(0.50, 1)
-  , lwr_dl = 0.50 ## minimum density 0-3 for low mean
-  , lwr_dh = 0.30 ## minimum density 0-3 for high mean
-  , mid_d  = 0.25 ## minimum density 18-35 for endemic
-  , upr_d  = 0.10 ## minimum density 50% + for high mean
-  , lwr_rl = 0.90 ## top 10% 0-3 for low mean epidemic 
-  , lwr_rh = 0.70 ## top 30% 0-3 for high mean epidemic
-  , mid_r  = 0.90 ## top 10% 18-35 
-  , upr_r  = 0.80 ## top 20% 50% seroprev for high mean epid
+  , lwr_dl = 0.50 ## minimum density lwr for low mean
+  , lwr_dh = 0.30 ## minimum density lwr for high mean
+  , mid_d  = 0.25 ## minimum density mid for endemic
+  , upr_d  = 0.10 ## minimum density upr for high mean
+  , lwr_rl = 0.90 ## top 1-X for lwr for low mean epidemic 
+  , lwr_rh = 0.70 ## top 1-X for lwr for high mean epidemic
+  , mid_r  = 0.90 ## top 1-X for mid for endemic
+  , upr_r  = 0.80 ## top 1-X for upr for high mean epidemic
 ))
    
 )
