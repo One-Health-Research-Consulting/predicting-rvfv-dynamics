@@ -30,8 +30,9 @@ build_report <- function(distsummary, viacross, corrplot, aoamap, predmap, valpl
     , corrplot$corrplot[[1]]
     , aoamap$aoa_plot[[1]]
     ## Will make this custom for presentations and papers, this is fine for stack of figures for "report"
-    , predicted_clusters$map.gg[[1]]
-    , predicted_clusters$legend.gg[[1]]
+    , predicted_clusters$gg.raw[[1]]
+    , predicted_clusters$gg.rank[[1]]
+    , predicted_clusters$gg.legend[[1]]
     , valplot$gg.meanvar[[1]]
     , valplot$gg.PC[[1]]
     , valplot$gg.contour_with_cases[[1]]

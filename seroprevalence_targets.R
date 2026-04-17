@@ -263,9 +263,7 @@ analysis_prep_targets <- tar_plan(
     rf_tune_pars = rf_tune_pars
   , grid_path    = "data/hypergrid"
   , overwrite    = FALSE
- # , seed         = 1227322
-  , seed         = 78261782
-  ))
+  , seed         = 78261782))
 
   ## Prep work to build the structures needed for parameter tuning
 , tar_target(prepared_tuning, prepare_for_tuning(
@@ -351,7 +349,7 @@ analysis_targets <- tar_plan(
    ## set with no withheld data
 , tar_target(selected_best_rf, {
    best.t <- select_best(loss_measures = tuned_model_rf_fine)
-   best.t %>% left_join(., folded_data_boot %>% dplyr::select(-folded_data))})
+   best.t %>% left_join(., folded_data_boot %>% dplyr::select(-folded_data)) })
 
   ## Of all tuning with all lambda, just extract out lambda_selected
 , tar_target(best_for_prediction, selected_best_rf %>% filter(lambda == lambda_selected))
@@ -470,21 +468,21 @@ analysis_targets <- tar_plan(
     , format        = "file")
 
   ## Build a data structure where fitted models are separated by bootstrap
- , tar_target(fitted_models_for_evaluation_by_bootid, {
+, tar_target(fitted_models_for_evaluation_by_bootid, {
      tibble(mod_path = fitted_model_rf_files) %>%
      mutate(bootid = str_extract(mod_path, "(?<=bootid-)\\d+(?=-)") %>% as.numeric()) %>%
      left_join(., folded_data_boot %>% dplyr::select(-folded_data)) %>%
      split_tibble(., "bootid")})
 
   ## Build a data structure where fitted models are separated by bootstrap
- , tar_target(fitted_models_for_prediction_by_bootid, {
+, tar_target(fitted_models_for_prediction_by_bootid, {
      tibble(mod_path = fitted_model_rf_for_prediction_files) %>%
      mutate(bootid = str_extract(mod_path, "(?<=bootid-)\\d+(?=-)") %>% as.numeric()) %>%
      left_join(., folded_data_boot %>% dplyr::select(-folded_data)) %>%
      split_tibble(., "bootid")})
 
   ## Build a data structure where fitted models are separated by bootstrap
- , tar_target(fitted_models_for_VI_by_bootid        , {
+, tar_target(fitted_models_for_VI_by_bootid        , {
      tibble(mod_path = fitted_model_rf_for_VI_files) %>%
      mutate(bootid = str_extract(mod_path, "(?<=bootid-)\\d+(?=-)") %>% as.numeric()) %>%
      left_join(., folded_data_boot %>% dplyr::select(-folded_data))})
@@ -585,78 +583,66 @@ prediction_targets <- tar_plan(
       ungroup() %>%
       left_join(., preds_with_fits_boot %>% dplyr::select(bootid, cdf_params)) %>%
       rowwise() %>%
-      tar_group()
-  }, iteration = "group")
+      tar_group() }, iteration = "group")
   
   ## Resort how predictions are stored for making CDFs
-  , tar_target(raw_files_list_organized, organize_for_CDFs(
-     all_preds   = raw_files_list
-  ,  chunklength = 3000
-  ))
-  , tar_target(raw_files_list_organized.preds, raw_files_list_organized[[1]])
-  , tar_target(raw_files_list_organized.cdfpars, raw_files_list_organized[[2]])
+, tar_target(raw_files_list_organized, organize_for_CDFs(all_preds = raw_files_list, chunklength = 3000))
+, tar_target(raw_files_list_organized.preds  , raw_files_list_organized[[1]])
+, tar_target(raw_files_list_organized.cdfpars, raw_files_list_organized[[2]])
   
   ## some paths
-  , tar_target(predictions_outpath, "outputs/predictions_final/")
-  , tar_target(cdfs_outpath, "outputs/complete_predicted_cdfs/")
+, tar_target(predictions_outpath, "outputs/predictions_final/")
+, tar_target(cdfs_outpath       , "outputs/complete_predicted_cdfs/")
 
   ## cdf fits from these saved raw quantile fits
-  , tar_target(cleaned_predictions, predict_model_all_B(
-      preds_tib      = raw_files_list_organized.preds
-    , cdf_params     = raw_files_list_organized.cdfpars
-    , fitting_scale  = "prob"
-    , outpath1       = predictions_outpath
-    , outpath2       = cdfs_outpath
-    , overwrite      = TRUE)
-    , pattern        = map(raw_files_list_organized.preds)
-    , error          = "null"
-    , format         = "file")
+, tar_target(cleaned_predictions, predict_model_all_B(
+    preds_tib      = raw_files_list_organized.preds
+  , cdf_params     = raw_files_list_organized.cdfpars
+  , fitting_scale  = "prob"
+  , outpath1       = predictions_outpath
+  , outpath2       = cdfs_outpath
+  , overwrite      = TRUE)
+  , pattern        = map(raw_files_list_organized.preds)
+  , error          = "null"
+  , format         = "file")
   
   ## Create the tibble for making clusters from the saved files of the CDFs
 , tar_target(prepared_predictions_map, {
     cp <- cleaned_predictions[grepl(predictions_outpath, cleaned_predictions)]
-  
-  purrr::map(seq_along(cp), .f = function(z) {
-    read_parquet(cp[z]) %>% 
-      dplyr::select(bootid, index, contains("cdf")
-                    , dist_from_lin_ord_mean, dist_from_lin_ord_max
-                    ) %>% 
+    purrr::map(seq_along(cp), .f = function(z) {
+      read_parquet(cp[z]) %>% 
+      dplyr::select(bootid, index, contains("cdf"), dist_from_lin_ord_mean, dist_from_lin_ord_max) %>% 
       nest(cdf_x = contains("cdf"))
-  }) %>% bind_rows()
-  
-  })
+   }) %>% bind_rows() })
 
   ## Organize the full CDFs into an array for map visual
 , tar_target(full_CDF_array, {
-  
-    cp <- cleaned_predictions[grepl(cdfs_outpath, cleaned_predictions)]
-    
+    cp         <- cleaned_predictions[grepl(cdfs_outpath, cleaned_predictions)]
     finer_grid <- seq(0, 1, by = 0.01)
-  
     purrr::map(seq_along(cp), .f = function(z) {
       read_parquet(cp[z]) %>% 
         mutate(Prediction = round(Prediction, 3)) %>%
         filter(Prediction %in% finer_grid)
-    }) %>% bind_rows()
-    
-  })
+    }) %>% bind_rows() })
 
 ## Do clustering based on the full CDFs for more complete customization
-, tar_target(predicted_clusters, predict_clusters_from_full(
-  preds  = full_CDF_array
+, tar_target(predicted_clusters, predict_clusters(
+    preds  = full_CDF_array
   , dat    = Africa_covariate_set
   , lwr    = c(0, 0.03)
   , mid    = c(0.18, 0.35)
   , upr    = c(0.50, 1)
-  , lwr_dl = 0.50 ## minimum density lwr for low mean
-  , lwr_dh = 0.30 ## minimum density lwr for high mean
-  , mid_d  = 0.25 ## minimum density mid for endemic
-  , upr_d  = 0.10 ## minimum density upr for high mean
-  , lwr_rl = 0.90 ## top 1-X for lwr for low mean epidemic 
-  , lwr_rh = 0.70 ## top 1-X for lwr for high mean epidemic
-  , mid_r  = 0.90 ## top 1-X for mid for endemic
-  , upr_r  = 0.80 ## top 1-X for upr for high mean epidemic
-))
+  , lwr_dl = 0.50   ## minimum density lwr for low mean
+  , lwr_dh = 0.30   ## minimum density lwr for high mean
+  , mid_d  = 0.25   ## minimum density mid for endemic
+  , upr_d  = 0.10   ## minimum density upr for high mean
+  , lwr_rl = 0.90   ## top 1-X for lwr for low mean epidemic 
+  , lwr_rh = 0.70   ## top 1-X for lwr for high mean epidemic
+  , mid_r  = 0.90   ## top 1-X for mid for endemic
+  , upr_r  = 0.80   ## top 1-X for upr for high mean epidemic
+  , high_cert_cutoff = 0.80
+  , mid_cert_cutoff  = 0.65
+  , low_cert_cutoff  = 0.50)) 
    
 )
 
@@ -694,8 +680,8 @@ diagnosis_targets <- tar_plan(
   ## alternative view of predictions with just the main dataset 
 , tar_target(prepared_predictions_map_unboot, prepared_predictions_map %>% filter(bootid == 0))
 
-, ## Summarizing case data into H3 hex regions and adding cases for one form of validation
-  tar_target(prepped_preds, prep_preds_for_validation(
+  ## Summarizing case data into H3 hex regions and adding cases for one form of validation
+, tar_target(prepped_preds, prep_preds_for_validation(
     predictions   = prepared_predictions_map_unboot
   , covdat        = Africa_covariate_set %>% filter(Species == unique(Species)[1])
   , cases         = (finalized_data %>% filter(dataset == "human_cases") %>% pull(cleaned_data))[[1]]
@@ -704,7 +690,7 @@ diagnosis_targets <- tar_plan(
   , path_to_hexes = "data/region_hexes.Rds"))
 
   ## linear models for comparing predicted CDF means to CDF var 
-  , tar_target(validation_lms, fit_validation_lms(hexpreds = prepped_preds))
+, tar_target(validation_lms, fit_validation_lms(hexpreds = prepped_preds))
 
 )
 
@@ -724,16 +710,6 @@ plotting_targets <- tar_plan(
   , overwrite = TRUE)
   , error     = "null"
   , format    = "file")
-
- ## And a crosstalk html widget for fun visualizations, somewhat for ease of data
-  ## exploration, but mostly for sharing results
-, tar_target(crosstalk_figure, create_crosstalk_figure(
-    prepped_preds = prepped_preds
-  , axis_one      = "cdf_mean"
-  , axis_two      = "cdf_80"
-  , map_color_var = "cdf_var"
-  , case_type     = "human"
-  , outpath       = "outputs/html_widget/rvf_crosstalk_explorer.html"))
 
 )
 

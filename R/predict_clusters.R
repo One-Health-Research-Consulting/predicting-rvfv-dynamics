@@ -17,6 +17,7 @@
 #' @param mid_r similar to argument above but for pixel rank and not raw density within given seroprevalence range
 #' @param upr_r similar to argument above but for pixel rank and not raw density within given seroprevalence range
 #' @param high_cert_cutoff proportion of bootstraps in the same cluster above which the prediction is considered high certainty
+#' @param mid_cert_cutoff proportion of bootstraps in the same cluster above which the prediction is considered mid certainty
 #' @param low_cert_cutoff proportion of bootstraps in the same cluster below which the prediction is considered high UNcertainty
 #' @return tibble of predictions and a map
 #' @author Morgan Kain
@@ -27,7 +28,7 @@ predict_clusters <- function(
   , lwr, mid, upr
   , lwr_dl, lwr_dh, mid_d, upr_d
   , lwr_rl, lwr_rh, mid_r, upr_r
-  , high_cert_cutoff, low_cert_cutoff
+  , high_cert_cutoff, mid_cert_cutoff, low_cert_cutoff
   ) {
   
   lwr_dens <- preds %>% group_by(index) %>% filter(Prediction == lwr[2]) %>% 
@@ -104,7 +105,8 @@ predict_clusters <- function(
       ) %>% 
       dplyr::select(-c(lwr, mid, upr)) %>%
       ungroup() %>%
-      mutate(grouping = factor(grouping, levels = c(1, 2, 3, 4, 5)))
+      mutate(grouping = factor(grouping, levels = c(1, 2, 3, 4, 5))) %>%
+      mutate(bootid = bootnames[i], .before = 1)
     
     rank_groups <- lwr_dens_rank %>% dplyr::select(index, density, !!bootnames[i]) %>%
       rbind(mid_dens_rank %>% dplyr::select(index, density, !!bootnames[i])) %>% 
@@ -119,20 +121,134 @@ predict_clusters <- function(
       ) %>% 
       dplyr::select(-c(lwr, mid, upr)) %>%
       ungroup() %>%
-      mutate(grouping = factor(grouping, levels = c(1, 2, 3, 4, 5)))
+      mutate(grouping = factor(grouping, levels = c(1, 2, 3, 4, 5))) %>%
+      mutate(bootid = bootnames[i], .before = 1)
 
     return(
       tibble(
         bootid      = bootnames[i]
-      , raw_groups  = raw_groups %>% left_join(., smallset) %>% list()
+      , raw_groups  = raw_groups  %>% left_join(., smallset) %>% list()
       , rank_groups = rank_groups %>% left_join(., smallset) %>% list()
       )
     )
     
   }) %>%
     bind_rows()
+  
+  nboot <- nrow(predicted_clusters)
+  
+  base5      <- c("seagreen2", "#65A369", "#AAAAAA", "orchid3", "firebrick3")
+  cats       <- c("Endemic-Strong", "Endemic", "Uncertain", "Epidemic-Low", "Epidemic-High")
+  unc_levels <- c("1", "2", "3")
+  
+  raw_preds_with_uncer <- predicted_clusters %>%
+    dplyr::select(raw_groups) %>%
+    unnest(raw_groups) %>%
+    group_by(index, grouping) %>%
+    summarize(nn = n()) %>%
+    ungroup() %>%
+    group_by(index) %>%
+    mutate(prop_n = nn / nboot) %>%
+    filter(prop_n == max(prop_n)) %>%
+    left_join(smallset) %>%
+    mutate(
+      cert_level = ifelse(prop_n >= high_cert_cutoff, 1, 2)
+    , cert_level = ifelse(prop_n <= mid_cert_cutoff, 3, cert_level)
+    , cert_level = ifelse(prop_n < low_cert_cutoff, 4, cert_level)
+    ) %>%
+    ungroup() %>%
+    mutate(grouping = ifelse(cert_level == 4, 5, grouping)) %>%
+    mutate(
+      grouping = plyr::mapvalues(
+        grouping
+        , from = c(1, 2, 3, 4, 5)
+        , to   = c("Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong", "Uncertain")
+      ) %>% factor(., levels = c("Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong", "Uncertain"))) %>% 
+    mutate(cat_unc = interaction(grouping, cert_level, sep = "_"))
+  
+  rank_preds_with_uncer <- predicted_clusters %>%
+    dplyr::select(rank_groups) %>%
+    unnest(rank_groups) %>%
+    group_by(index, grouping) %>%
+    summarize(nn = n()) %>%
+    ungroup() %>%
+    group_by(index) %>%
+    mutate(prop_n = nn / nboot) %>%
+    filter(prop_n == max(prop_n)) %>%
+    left_join(smallset) %>%
+    mutate(
+      cert_level = ifelse(prop_n >= high_cert_cutoff, 1, 2)
+    , cert_level = ifelse(prop_n <= mid_cert_cutoff, 3, cert_level)
+    , cert_level = ifelse(prop_n < low_cert_cutoff, 4, cert_level)
+    ) %>%
+    ungroup() %>%
+    mutate(grouping = ifelse(cert_level == 4, 5, grouping)) %>%
+    mutate(
+      grouping = plyr::mapvalues(
+        grouping
+      , from = c(1, 2, 3, 4, 5)
+      , to   = c("Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong", "Uncertain")
+      ) %>% factor(., levels = c("Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong", "Uncertain"))) %>% 
+    mutate(cat_unc = interaction(grouping, cert_level, sep = "_"))
+  
+  pal_mat       <- cbind(low  = base5, med = base5, high = base5)
+  pal_mat[1, 2] <- colorspace::desaturate(pal_mat[1, 2], 0.5)
+  pal_mat[1, 3] <- colorspace::desaturate(pal_mat[1, 3], 0.8)
+  pal_mat[2, 2] <- colorspace::desaturate(pal_mat[1, 2], 0.5)
+  pal_mat[2, 3] <- colorspace::desaturate(pal_mat[1, 3], 0.8)
+  pal_mat[4, 2] <- colorspace::desaturate(pal_mat[4, 2], 0.5)
+  pal_mat[4, 3] <- colorspace::desaturate(pal_mat[4, 3], 0.8)
+  pal_mat[5, 2] <- colorspace::desaturate(pal_mat[5, 2], 0.5)
+  pal_mat[5, 3] <- colorspace::desaturate(pal_mat[5, 3], 0.8)
+  
+  pal_mat[3, 1] <- colorspace::desaturate(pal_mat[3, 1], 0.6)
+  pal_mat[3, 2] <- colorspace::desaturate(pal_mat[3, 2], 0.6)
+  pal_mat[3, 3] <- colorspace::desaturate(pal_mat[3, 3], 0.6)
+  pal_mat[3, 1] <- colorspace::lighten(pal_mat[3, 1], 0.3)
+  pal_mat[3, 2] <- colorspace::lighten(pal_mat[3, 2], 0.3)
+  pal_mat[3, 3] <- colorspace::lighten(pal_mat[3, 3], 0.3)
+  
+  rownames(pal_mat) <- cats
+  
+  pal_vec        <- as.vector(pal_mat)
+  names(pal_vec) <- as.vector(outer(cats, unc_levels, paste, sep = "_"))
+  
+  legend_df <- pal_mat %>% as.data.frame() %>% mutate(Category = rownames(.)) %>% 
+    pivot_longer(-Category, names_to = "Uncertainty", values_to = "Color") %>%
+    mutate(Uncertainty = factor(Uncertainty, levels = c("low", "med", "high")))
+  
+  gg.2 <- ggplot(legend_df, aes(x = Uncertainty, y = Category, fill = Color)) +
+    geom_tile() +
+    scale_fill_identity() +
+    labs(x = "Uncertainty", y = "Category") +
+    theme_minimal() +
+    ylab("Transmission Regime")
+  
+  gg.1A <- raw_preds_with_uncer %>% { 
+    ggplot(., aes(lon, lat)) + 
+      geom_tile(aes(fill = cat_unc), colour = NA) + 
+      scale_fill_manual(values = pal_vec, name = "Category × uncertainty") +
+      theme_minimal() +
+      theme(legend.position = "none")
+  }
     
-  return(predicted_clusters)
+  gg.1B <- rank_preds_with_uncer %>% { 
+    ggplot(., aes(lon, lat)) + 
+      geom_tile(aes(fill = cat_unc), colour = NA) + 
+      scale_fill_manual(values = pal_vec, name = "Category × uncertainty") +
+      theme_minimal() +
+      theme(legend.position = "none")
+  }
+  
+  return(
+    tibble(
+      raw_preds_with_uncer  = raw_preds_with_uncer %>% list()
+    , rank_preds_with_uncer = rank_preds_with_uncer %>% list()
+    , gg.legend             = gg.2 %>% list()
+    , gg.raw                = gg.1A %>% list()
+    , gg.rank               = gg.1B %>% list()
+    )
+  )
   
 }
 
