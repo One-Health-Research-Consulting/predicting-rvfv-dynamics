@@ -32,6 +32,8 @@
 - `outputs/` contains output data files and figures
 - `presentations/` place to house slide decks associated with this work
 - `renv`/\` package control stuff
+- `www`/\` files for the app index.html (see notes on the “Prediction
+  Viewer” in docs/REMIT_Code_Walkthrough.docx)
 - This project uses the `targets` package to create its analysis
   pipeline. The steps are defined in the `_targets.R` file and the
   workflow can be executed by running `targets::tar_make()`.

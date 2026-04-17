@@ -234,7 +234,7 @@ analysis_prep_targets <- tar_plan(
    ## recreate the folds
 , tar_target(folded_data_boot, bootstrap_data(
     dat      = train_data_with_fold_id
-  , num_boot = 0))
+  , num_boot = 2))
 
   ## And folds completely unpacked across bootstraps for parallel processing
 , tar_target(folded_data_boot_unpacked, folded_data_boot %>% dplyr::select(-raw_ids) %>% unnest(folded_data))
@@ -555,7 +555,7 @@ prediction_setup_targets <- tar_plan(
 )
 
 ##### Get the full-Africa predictions using two smaller steps with intermediate output ----------------------
-prediction_targetsA <- tar_plan(
+prediction_targets <- tar_plan(
  
   ## Set up a master boot by xy_chunk id lookup to send jobs to workers for making the quantile
    ## predictions from the fitted models
@@ -607,7 +607,7 @@ prediction_targetsA <- tar_plan(
     , fitting_scale  = "prob"
     , outpath1       = predictions_outpath
     , outpath2       = cdfs_outpath
-    , overwrite      = FALSE)
+    , overwrite      = TRUE)
     , pattern        = map(raw_files_list_organized.preds)
     , error          = "null"
     , format         = "file")
@@ -640,33 +640,10 @@ prediction_targetsA <- tar_plan(
     }) %>% bind_rows()
     
   })
-   
-)
 
-#### Transform CDFs into transmission regimes -------------------------------------------------
-prediction_targetsB <- tar_plan(
-
-  ## Summarize CDFs, place pixels into clusters, and determine variation in cluster ID among
-   ## bootsraps for a form of uncertainty by pixel
-  ## Note: colors and color muting/softening set manually inside of function
-  tar_target(predicted_clusters_cutoffs, predict_clusters(
-    preds            = prepared_predictions_map
-  , dat              = Africa_covariate_set
-  , lwr              = "cdf_10"
-  , mid              = "cdf_25"
-  , upr              = "cdf_50"
-  , mid_cutoff_upr   = 0.8
-  , mid_cutoff_lwr   = 0.2
-  , upr_cutoff       = 0.5
-  , high_cert_cutoff = 0.85
-  , low_cert_cutoff  = 0.7))
-  
-  ## Do clustering based on the full CDFs for more complete customization
-   ## NOTE: For other criteria for grouping pixels into regimes see inside the function
-   ## WARNING!! Not yet set up to deal with uncertainty. Building for just the "raw"
-   ## data for now for the map app to share
-, tar_target(predicted_clusters_cutoffs_from_full, predict_clusters_from_full(
-    preds  = full_CDF_array
+## Do clustering based on the full CDFs for more complete customization
+, tar_target(predicted_clusters, predict_clusters_from_full(
+  preds  = full_CDF_array
   , dat    = Africa_covariate_set
   , lwr    = c(0, 0.03)
   , mid    = c(0.18, 0.35)
@@ -679,8 +656,8 @@ prediction_targetsB <- tar_plan(
   , lwr_rh = 0.70 ## top 30% 0-3 for high mean epidemic
   , mid_r  = 0.90 ## top 10% 18-35 
   , upr_r  = 0.80 ## top 20% 50% seroprev for high mean epid
-  ))
-  
+))
+   
 )
 
 #### Model diagnostics --------------------------------------------------------------
@@ -740,7 +717,7 @@ plotting_targets <- tar_plan(
  ## Build and save the components for the html interactive map
 , tar_target(built_app_components, build_app_components(
     mapdat    = prepared_predictions_map
-  , clusts    = predicted_clusters_cutoffs_from_full
+  , clusts    = predicted_clusters
   , allcdfs   = full_CDF_array
   , allpixels = Africa_covariate_set
   , regions   = africa_regions
@@ -787,8 +764,7 @@ list(
 , analysis_prep_targets
 , analysis_targets
 , prediction_setup_targets
-, prediction_targetsA
-, prediction_targetsB
+, prediction_targets
 , diagnosis_targets
 , plotting_targets
 , write_targets
