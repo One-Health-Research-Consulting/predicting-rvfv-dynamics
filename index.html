@@ -476,9 +476,7 @@ if ((lyr.layer_type || "continuous") === "categorical") {
   if (countryBordersLayer) {
   countryBordersLayer.bringToFront();
 }
-if (crosshairMarker) {
-  crosshairMarker.bringToFront();
-}
+
       
       setTimeout(() => {
   try {
@@ -745,9 +743,10 @@ if (crosshairMarker) {
     map.removeLayer(crosshairMarker);
   }
 
-  crosshairMarker = L.marker([center.lat, center.lon], {
-    icon: crosshairIcon
-  }).addTo(map);
+crosshairMarker = L.marker([center.lat, center.lon], {
+  icon: crosshairIcon,
+  zIndexOffset: 1000
+}).addTo(map);
 
   trace(`Querying pixel index: ${hit.index}`);
 
@@ -803,7 +802,7 @@ if (crosshairMarker) {
         trace("Boot started.");
         await loadManifest();
         await switchLayer(0);
-     //   await loadCountryBorders();
+        await loadCountryBorders();
         await loadIndexRaster();
         await initDuckDB();
         trace("Stage 4 fully loaded.");
