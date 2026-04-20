@@ -81,7 +81,6 @@ compare_vi <- function(variable_importance) {
         , axis.text.y = element_text(size = 10)
         , strip.text.x = element_text(size = 7)
         ) +
-        facet_wrap(~Method, scales = "free_x") +
         xlab("Importance Measure") 
     }
   
