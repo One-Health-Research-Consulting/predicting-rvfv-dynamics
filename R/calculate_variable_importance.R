@@ -14,6 +14,9 @@
 
 calculate_variable_importance   <- function(fitted_model, dat, num_vars) {
   
+  ## Read in the model
+  fitted_model <- fitted_model$mod_path %>% readRDS()
+  
   ## Variable Importance
   VIP     <- vip::vip(fitted_model$fitted_model[[1]], num_features = num_vars)
   imp_tbl <- vip::vi(fitted_model$fitted_model[[1]]) %>% dplyr::arrange(., desc(Importance))
@@ -27,8 +30,11 @@ calculate_variable_importance   <- function(fitted_model, dat, num_vars) {
 
   vartt <- imp_tbl[1:num_vars, 1]$Variable
   
-  for (i in seq_along(vartt)) {
-    p1 <- pdp::partial(
+  p1.f <- purrr::map(seq_along(vartt), .f = function(i) {
+    
+    print(i)
+    
+    pdp::partial(
         object          = parsnip::extract_fit_engine(fitted_model$fitted_model[[1]])
       , pred.var        = vartt[i]
       , pred.fun        = predfun
@@ -41,24 +47,13 @@ calculate_variable_importance   <- function(fitted_model, dat, num_vars) {
       summarise(yhat = mean(yhat), .groups = "drop") %>%
       rename(value = 1) %>%
       mutate(variable = vartt[i], .before = 1)
-    if (i == 1) {
-      p1.f <- p1
-    } else {
-      p1.f <- rbind(p1.f, p1)
-    }
-    rm(p1); gc()
-  }
+    
+  })
   
   return(
     tibble(
-      top_variables_vip = imp_tbl %>% mutate(
-        Method   = fitted_model$Method
-      , quantile = fitted_model$quantile
-      ) %>% list()
-    , pdp_df            = p1.f    %>% mutate(
-        Method   = fitted_model$Method
-      , quantile = fitted_model$quantile
-    ) %>% list()
+      top_variables_vip = imp_tbl %>% mutate(quantile = fitted_model$quantile) %>% list()
+    , pdp_df            = p1.f    %>% bind_rows() %>% mutate(quantile = fitted_model$quantile) %>% list()
     )
   )
   
