@@ -12,11 +12,12 @@
 
 ## 3) For simulation data and model dev see commit prior to October 7, 2025 code has 
  ## diverged from that simulated data structure.
- ## *Should probably have a simulation branch*
+ ## *Could be an alt branch*
 
 ## 4) For multi-method fits see commit prior to December 8, 2025. 
+ ## On this date we decided to pursue only the quantile random forest
  ## Not hard to recover this code if we want to go back to multiple methods.
- ## *Should probably have a branch*
+ ## *Could be an alt branch*
 
 
 #### Setup  -----------------------------------------------------------------------
@@ -34,8 +35,19 @@ fitting_debug <- FALSE
 #### Data input -------------------------------------------------------------------
 data_input_targets <- tar_plan(
 
+  ## Very first step is to create all needed directories if they do not yet exist
+   ## (Some are in .gitignore so won't show up when repo pulled)
+  tar_target(made_directories, make_directories(
+     needed_directories <- c("outputs/"
+      , "outputs/coarse_grid_tuning"
+      , "outputs/fine_grid_tuning"
+      , "outputs/fitted_models"
+      , "outputs/predictions_raw"
+      , "outputs/predictions_final"
+      , "outputs/complete_predicted_cdfs")))
+  
   ## Needed data sources
-  tar_target(data_sources, c(
+, tar_target(data_sources, c(
     "africa_country_codes"
   , "correcting_ADM1_names_cases"
   , "Africa_administrative_boundaries_wa"
