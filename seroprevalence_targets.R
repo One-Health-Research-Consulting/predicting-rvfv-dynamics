@@ -200,7 +200,7 @@ analysis_prep_targets <- tar_plan(
 , tar_target(check_splitted_data, {
     rbind(
       splitted_data$outer_train |> mutate(type = "training")
-    , splitted_data$outer_test |> mutate(type = "testing")) |> {
+    , splitted_data$outer_test |> mutate(type = "testing")) %>% {
       ggplot(., aes(lon, lat)) + geom_point(aes(colour = type)) +
         scale_colour_brewer(palette = "Dark2")}})
 
@@ -215,10 +215,13 @@ analysis_prep_targets <- tar_plan(
   ## Join data for fitting and testing for downstream pipeline steps
 , tar_target(model_data_updated,
              rbind(
-               splitted_data$outer_train |> mutate(data_type = "training", .before = 1)
-             , splitted_data$outer_test  |> mutate(data_type = "test", .before = 1)) |>
+               splitted_data$outer_train |>
+                 mutate(data_type = "training", .before = 1)
+             , splitted_data$outer_test  |>
+                 mutate(data_type = "test", .before = 1)
+             ) |>
                relocate(lon, lat, .after = data_type) |>
-               mutate(point_id = seq(n()), .before = 1))
+               mutate(point_id = seq_len(n()), .before = 1))
 
   ## Fold training data
 , tar_target(folded_data, fold_data_spatially_ss(
@@ -238,13 +241,19 @@ analysis_prep_targets <- tar_plan(
      ## While "raw_id" references the complete dataset before the test data was removed
      ## For the most part, I attempted to us "raw_id" throughout as the identifying column to link things,
      ## though point_id may have trickled through in places
-    mutate(point_id = seq(n())) |>
+    mutate(point_id = seq_len(n())) |>
     left_join(., purrr::pmap(list(folded_data$rset$splits, folded_data$rset$id)
-                             , .f = function(x, y) { tibble(fold_id = y, point_id = x$out_id) }) |>
-                do.call("rbind", .)) |> filter(!is.na(fold_id))})
+                             , .f = function(x, y) {
+                                 tibble(fold_id = y, point_id = x$out_id)
+                                }) |>
+                do.call("rbind", .)) |>
+                filter(!is.na(fold_id))})
 
   ## Take a look at the spatial partitioning of the training folds
-, tar_target(check_folded_data, {train_data_with_fold_id |> { ggplot(., aes(lon, lat)) + geom_point(aes(colour = fold_id)) }})
+, tar_target(check_folded_data, {
+    train_data_with_fold_id %>% {
+        ggplot(., aes(lon, lat)) + geom_point(aes(colour = fold_id))
+    }})
 
   ## Extract the assigned block for each data point, then bootstrap the data and finally
    ## recreate the folds
@@ -271,7 +280,9 @@ analysis_prep_targets <- tar_plan(
                ## ID columns not to be used in model fitting
                update_role(block_id, new_role = "id") |>
                update_role(raw_id, new_role = "id")
-             if (!use_lat_lon) { modrec %<>% update_role(lon, new_role = "id") |> update_role(lat, new_role = "id") }
+             if (!use_lat_lon) {
+                 modrec <- modrec |> update_role(lon, new_role = "id") |> update_role(lat, new_role = "id")
+                }
               modrec })
 
   ## Build the hyperparameter grid
@@ -292,7 +303,7 @@ analysis_prep_targets <- tar_plan(
 
   ## Split up for better parallel processing
 , tar_target(hyper_grid, prepared_tuning$tune_grid[[1]] |>
-               mutate(index = seq(n()), chunk_up = floor(index / 10) + 1) |>
+               mutate(index = seq_len(n()), chunk_up = floor(index / 10) + 1) |>
                split_tibble(., "chunk_up"))
 
 )
@@ -321,7 +332,11 @@ analysis_targets <- tar_plan(
   , format        = "file")
 
    ## Join all of the saved tuned_model_rf_files Rds files
- , tar_target(tuned_model_rf, { purrr::map(tuned_model_rf_files, .f = function(x){readRDS(x)}) |> bind_rows() })
+ , tar_target(tuned_model_rf, {
+     purrr::map(tuned_model_rf_files, .f = function(x) {
+      readRDS(x)
+     }) |> bind_rows()
+    })
 
   ## Second stage of tuning: fine grid for RF around the best set *for each quantile* found in the
    ## coarse grid search. In the coarse grid search we extract all quantiles for each fit over the
@@ -337,7 +352,9 @@ analysis_targets <- tar_plan(
     nest(tune_grid = -bootid))
 
   ## folded data and tuning grid for fine tuning
-, tar_target(folded_data_boot_for_fine, { folded_data_boot |> left_join(second_grid_rf) |> unnest(folded_data) })
+, tar_target(folded_data_boot_for_fine, {
+     folded_data_boot |> left_join(second_grid_rf) |> unnest(folded_data)
+    })
 
   ## Tuning for fine grid
 , tar_target(tuned_model_rf_fine_files, custom_alt_tune_grid(
@@ -356,7 +373,11 @@ analysis_targets <- tar_plan(
   , format        = "file")
 
   ## Join all of the saved tuned_model_rf_fine_files Rds files
-, tar_target(tuned_model_rf_fine, { purrr::map(tuned_model_rf_fine_files, .f = function(x){readRDS(x)}) |> bind_rows() })
+, tar_target(tuned_model_rf_fine, {
+     purrr::map(tuned_model_rf_fine_files, .f = function(x) {
+         readRDS(x)
+      }) |> bind_rows()
+    })
 
   ## Now that we have tuned our model we can bring all of this back together and
    ## identify the best set of hyperparameters for each method. Once done, we can
@@ -379,9 +400,12 @@ analysis_targets <- tar_plan(
   , second_sero       = seq(0.001, 0.006, by = 0.001)) |>
     filter(!(smooth_zeros == FALSE & smoothness_adjust > 1)) |>
     as.data.frame() |>
-    mutate(index = seq(n())) |>
+    mutate(index = seq_len(n())) |>
     mutate(chunk_up = floor(index / 30) + 1) |>
-    split_tibble(., "chunk_up") |> unname())
+    split_tibble(
+        .
+      , "chunk_up") |>
+      unname())
 
    ## folded data and tuning grid for fine tuning
 , tar_target(folded_data_boot_for_preds, {
@@ -398,9 +422,10 @@ analysis_targets <- tar_plan(
 
    ## Further data structure building for parallel processing
 , tar_target(fold_level_predictions_for_parallel, {
-    fold_level_predictions |> bind_rows() |>
+    fold_level_predictions |>
+    bind_rows() |>
     group_by(raw_id, Quantile) |>
-    mutate(raw_id_seq = seq(n())) |>
+    mutate(raw_id_seq = seq_len(n())) |>
     rowwise() |>
     mutate(raw_id_new = paste(raw_id, raw_id_seq, sep = "-"), .after = raw_id) |>
     ungroup() |>
@@ -421,7 +446,7 @@ analysis_targets <- tar_plan(
     calibrated_cdf_parameters |>
     group_by(bootid, method, penalty) |>
     arrange(loss) |>
-    mutate(ord = seq(n())) |>
+    mutate(ord = seq_len(n())) |>
     group_by(bootid, smooth_zeros, smoothness_adjust, start_k, sero_at_zero, second_sero) |>
     summarize(mean_ord = mean(ord)) |>
     arrange(mean_ord) |>
@@ -486,22 +511,38 @@ analysis_targets <- tar_plan(
   ## Build a data structure where fitted models are separated by bootstrap
 , tar_target(fitted_models_for_evaluation_by_bootid, {
      tibble(mod_path = fitted_model_rf_files) |>
-     mutate(bootid = str_extract(mod_path, "(?<=bootid-)\\d+(?=-)") |> as.numeric()) |>
-     left_join(., folded_data_boot |> dplyr::select(-folded_data)) |>
+     mutate(bootid = str_extract(mod_path, "(?<=bootid-)\\d+(?=-)") |>
+      as.numeric()
+     ) |>
+     left_join(
+       .
+     , folded_data_boot |> dplyr::select(-folded_data)
+     ) |>
      split_tibble(., "bootid")})
 
   ## Build a data structure where fitted models are separated by bootstrap
 , tar_target(fitted_models_for_prediction_by_bootid, {
      tibble(mod_path = fitted_model_rf_for_prediction_files) |>
-     mutate(bootid = str_extract(mod_path, "(?<=bootid-)\\d+(?=-)") |> as.numeric()) |>
-     left_join(., folded_data_boot |> dplyr::select(-folded_data)) |>
+     mutate(bootid = str_extract(mod_path, "(?<=bootid-)\\d+(?=-)") |>
+       as.numeric()
+     ) |>
+     left_join(
+       .
+     , folded_data_boot |> dplyr::select(-folded_data)
+     ) |>
      split_tibble(., "bootid")})
 
   ## Build a data structure where fitted models are separated by bootstrap
-, tar_target(fitted_models_for_VI_by_bootid        , {
+, tar_target(fitted_models_for_VI_by_bootid, {
      tibble(mod_path = fitted_model_rf_for_VI_files) |>
-     mutate(bootid = str_extract(mod_path, "(?<=bootid-)\\d+(?=-)") |> as.numeric()) |>
-     left_join(., folded_data_boot |> dplyr::select(-folded_data))})
+     mutate(bootid = str_extract(mod_path, "(?<=bootid-)\\d+(?=-)") |>
+       as.numeric()
+     ) |>
+     left_join(
+        .
+     , folded_data_boot |>
+       dplyr::select(-folded_data)
+    )})
 
 )
 
@@ -539,7 +580,8 @@ prediction_setup_targets <- tar_plan(
    , known_cats   = FALSE
    , num_out      = 5
    , clust_number = "optimal")
-   fullout |> dplyr::select(bootid, dist_from_lin, ) }
+   fullout |> dplyr::select(bootid, dist_from_lin, )
+   }
   , pattern      = map(built_cdf_pdf_boot))
 
   ## For dynamic branching build small "chunks" of covariates that cover all of Africa
@@ -551,8 +593,14 @@ prediction_setup_targets <- tar_plan(
         mutate(y = NA, .after = index) |>
         ## irrelevant because this is just an index column and it means nothing for out of sample predictions
         mutate(chunk_up = floor(index / 2500) + 1, raw_id = 1, .after = index) |>
-        split_tibble(., "chunk_up") |> unname()) |>
-        mutate(chunk_id = seq(n())) |> group_by(chunk_id) |> tar_group(), iteration = "group")
+        split_tibble(
+            .
+          , "chunk_up") |>
+          unname()) |>
+        mutate(chunk_id = seq_len(n())) |>
+        group_by(chunk_id) |>
+        tar_group()
+      , iteration = "group")
 
   ## Estimated groupings for the empirical data, summarized in a few ways
 , tar_target(distribution_exploration, explore_estimated_distributions(
@@ -563,8 +611,15 @@ prediction_setup_targets <- tar_plan(
 , tar_target(preds_with_fits_boot, {
   tibble(bootid = names(fitted_models_for_prediction_by_bootid), fitted_models = fitted_models_for_prediction_by_bootid) |>
     mutate(bootid = as.numeric(bootid)) |>
-    left_join(., best_cdf_param_set |> nest(cdf_params = -bootid)) |>
-    group_by(bootid) |> tar_group()}, iteration = "group")
+    left_join(
+        .
+      , best_cdf_param_set |>
+      nest(cdf_params = -bootid)
+     ) |>
+    group_by(bootid) |>
+    tar_group()
+    }
+    , iteration = "group")
 
 )
 
@@ -575,8 +630,11 @@ prediction_targets <- tar_plan(
    ## predictions from the fitted models
   tar_target(xy_chunked_alt, {
     tibble(bootid = unique(preds_with_fits_boot$bootid)) |>
-      cross_join(., tibble(chunksval = seq(nrow(xy_chunked)))) |>
-      rowwise() |> tar_group()}, iteration = "group")
+      cross_join(., tibble(chunksval = seq_len(nrow(xy_chunked)))) |>
+      rowwise() |>
+      tar_group()
+      }
+      , iteration = "group")
 
   ## make the predictions and save parquet files
 , tar_target(raw_predictions, out_of_data_est_wrapper(
@@ -597,24 +655,30 @@ prediction_targets <- tar_plan(
       mutate(bootid = strsplit(bootid, "_")[[1]][1], chunkid = strsplit(chunkid, ".parquet")[[1]][1]) |>
       mutate(bootid = as.numeric(bootid), chunkid = as.numeric(chunkid)) |>
       ungroup() |>
-      left_join(., preds_with_fits_boot |> dplyr::select(bootid, cdf_params)) |>
+      left_join(
+        .
+      , preds_with_fits_boot |>
+       dplyr::select(bootid, cdf_params)
+      ) |>
       rowwise() |>
-      tar_group() }, iteration = "group")
+      tar_group()
+      }
+      , iteration = "group")
 
   ## Resort how predictions are stored for making CDFs
 , tar_target(raw_files_list_organized, organize_for_CDFs(all_preds = raw_files_list, chunklength = 3000))
-, tar_target(raw_files_list_organized.preds  , raw_files_list_organized[[1]])
+, tar_target(raw_files_list_organized.preds, raw_files_list_organized[[1]])
 , tar_target(raw_files_list_organized.cdfpars, raw_files_list_organized[[2]])
 
   ## some paths
 , tar_target(predictions_outpath, "outputs/predictions_final/")
-, tar_target(cdfs_outpath       , "outputs/complete_predicted_cdfs/")
+, tar_target(cdfs_outpath, "outputs/complete_predicted_cdfs/")
 
   ## cdf fits from these saved raw quantile fits
 , tar_target(cleaned_predictions, predict_model_all_B(
     preds_tib      = raw_files_list_organized.preds
   , cdf_params     = raw_files_list_organized.cdfpars
-  , fitting_scale  = "prob"
+  , fitting_scale   = "prob"
   , outpath1       = predictions_outpath
   , outpath2       = cdfs_outpath
   , overwrite      = TRUE)
@@ -629,7 +693,9 @@ prediction_targets <- tar_plan(
       read_parquet(cp[z]) |>
       dplyr::select(bootid, index, contains("cdf"), dist_from_lin_ord_mean, dist_from_lin_ord_max) |>
       nest(cdf_x = contains("cdf"))
-   }) |> bind_rows() })
+   }) |>
+   bind_rows()
+   })
 
   ## Organize the full CDFs into an array for map visual
 , tar_target(full_CDF_array, {
@@ -639,7 +705,9 @@ prediction_targets <- tar_plan(
       read_parquet(cp[z]) |>
         mutate(Prediction = round(Prediction, 3)) |>
         filter(Prediction %in% finer_grid)
-    }) |> bind_rows() })
+    }) |>
+    bind_rows()
+    })
 
 ## Do clustering based on the full CDFs for more complete customization
 , tar_target(predicted_clusters, predict_clusters(
