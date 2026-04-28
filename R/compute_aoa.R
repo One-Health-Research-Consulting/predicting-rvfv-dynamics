@@ -12,131 +12,140 @@
 #' @export
 
 compute_aoa <- function(model_fit, training_data, prediction_data.all, threshold_p = 0.95) {
-  
+
   model_fit <- readRDS(model_fit$mod_path)
-  
+
   vi <- model_fit$variable_import[[1]]
-  vi <- vi %>% filter(variable %notin% c("N_as_pred", "Outbreak_Numeric"))
+  vi <- vi |> filter(variable %notin% c("N_as_pred", "Outbreak_Numeric"))
   if (is.null(vi)) stop("Variable importance could not be extracted from the model.")
   ## Some may be negative (due to importance metric choice) which just means less importance than random
   ## So drop them very close to 0, but not exactly zero to retain it
-  vi <- vi %>% mutate(importance = pmax(importance, 0) + 1e-6) %>%
+  vi <- vi |>
+    mutate(importance = pmax(importance, 0) + 1e-6) |>
     mutate(importance = importance / sum(importance)) ## normalize to sum to 1
-  
+
   ## Ensure variable order consistency
-  training_data   <- training_data %>% dplyr::select(-N_as_pred, -Outbreak_Numeric) %>% dplyr::select(all_of(vi$variable))
-  prediction_data <- prediction_data.all %>% dplyr::select(all_of(vi$variable))
-  
+  training_data   <- training_data |> dplyr::select(-N_as_pred, -Outbreak_Numeric) |> dplyr::select(all_of(vi$variable))
+  prediction_data <- prediction_data.all |> dplyr::select(all_of(vi$variable))
+
   ## Identify numeric and factor variables
   num_fact <- data.frame(
     var  = names(training_data)
-    , type = sapply(training_data, class))
-  
+  , type = sapply(training_data, class))
+
   ## Standardize data (Z-score)
-  rec <- recipe(~ ., data = training_data) %>%
-    step_normalize(all_numeric_predictors()) %>%
-    step_dummy(all_nominal_predictors(), one_hot = TRUE) %>%
+  rec <- recipe(~ ., data = training_data) |>
+    step_normalize(all_numeric_predictors()) |>
+    step_dummy(all_nominal_predictors(), one_hot = TRUE) |>
     prep()
-  
+
   X_train <- bake(rec, training_data)
   X_pred  <- bake(rec, prediction_data)
-  
+
   ## Expand variable importance to dummy vars
-  dummy_names  <- num_fact %>% filter(type == "factor") %>% pull(var)
-  
-  allvar_names <- data.frame(dummy = colnames(X_train)) %>% mutate(index = seq(n()))
-  
-  dummy_levels <- apply(dummy_names %>% matrix(), 1, FUN = function(x) {
+  dummy_names  <- num_fact |> filter(type == "factor") |> pull(var)
+
+  allvar_names <- data.frame(dummy = colnames(X_train)) |> mutate(index = seq_len(n()))
+
+  dummy_levels <- apply(dummy_names |> matrix(), 1, FUN = function(x) {
     data.frame(
       var   = x
-      , dummy = colnames(X_train)[grepl(x, colnames(X_train))]
+    , dummy = colnames(X_train)[grepl(x, colnames(X_train))]
     )
-  }) %>% do.call("rbind", .) %>%
-    rowwise() %>%
+  }) |>
+  do.call("rbind", .) |>
+    rowwise() |>
     mutate(
       dummy_level = sapply(dummy, FUN = function(x) {
         a <- strsplit(x, "_")[[1]]
         a[length(a)]
       })
-    ) %>% ungroup()
-  
-  var_map <- num_fact %>% left_join(., dummy_levels) %>% 
+    ) |>
+    ungroup()
+
+  var_map <- num_fact |>
+  left_join(., dummy_levels) |>
     mutate(
       dummy_level = ifelse(is.na(dummy_level), var, dummy_level)
-      , dummy       = ifelse(is.na(dummy), var, dummy)) 
-  
+    , dummy       = ifelse(is.na(dummy), var, dummy))
+
   ## Assign weights by dividing variable importance equally across its dummies
-  dummy_weights <- var_map %>%
-    group_by(var) %>%
-    mutate(n = n()) %>%
-    ungroup() %>%
-    left_join(vi %>% rename(var = variable)) %>%
-    mutate(weight = importance / n) %>%
+  dummy_weights <- var_map |>
+    group_by(var) |>
+    mutate(n = n()) |>
+    ungroup() |>
+    left_join(
+        vi |>
+        rename(var = variable)) |>
+    mutate(weight = importance / n) |>
     select(dummy_level, weight)
-  
-  all_var_vals <- var_map %>% left_join(., dummy_weights) %>% 
-    left_join(., allvar_names) %>% arrange(index)
-  
+
+  all_var_vals <- var_map |>
+  left_join(., dummy_weights) |>
+    left_join(., allvar_names) |>
+    arrange(index)
+
   ## pull the actual weights now that they are in the right order
   dummy_weights <- all_var_vals$weight
   sqrt_weights  <- sqrt(dummy_weights)
-  
+
   ## Build matrices for aoa calc
   X_train_mat <- as.matrix(X_train)
   X_pred_mat  <- as.matrix(X_pred)
-  
+
   ## Find dummy columns with zero variance in training (unseen levels)
   zero_iqr <- apply(X_train_mat, 2, var) == 0
   if (any(zero_iqr)) {
     warning("Removing zero-variance dummy variables (likely from unseen factor levels in training data): ",
             paste(names(zero_iqr)[zero_iqr], collapse = ", "))
-    
+
     X_train_mat <- X_train_mat[, !zero_iqr, drop = FALSE]
     X_pred_mat  <- X_pred_mat[, !zero_iqr, drop = FALSE]
     sqrt_weights <- sqrt_weights[!zero_iqr]
-    
+
     unseen_dummies <- names(zero_iqr)[zero_iqr]
   }
-  
+
   ## Extract only numeric predictors
   X_train_w <- sweep(as.matrix(X_train_mat), 2, sqrt_weights, `*`)
   X_pred_w  <- sweep(as.matrix(X_pred_mat),  2, sqrt_weights, `*`)
-  
+
   ## Compute robust Mahalanobis distance
   cov_rob <- cov.rob(as.matrix(X_train_w), method = "classical")
   center  <- cov_rob$center
   covmat  <- cov_rob$cov
-  
+
   ## PCA project to estimate distance between training and prediction data points
   pca         <- prcomp(X_train_w, center = TRUE, scale. = FALSE)
   X_train_pca <- pca$x
   X_pred_pca  <- predict(pca, newdata = X_pred_w)
-  
+
   ## Choose top k PCs that explain ~95% variance
   k         <- which(cumsum(pca$sdev^2) / sum(pca$sdev^2) > 0.95)[1]
   X_train_k <- X_train_pca[, 1:k, drop = FALSE]
   X_pred_k  <- X_pred_pca[, 1:k, drop = FALSE]
-  
+
   ## Now safe to use mahalanobis
   mu    <- colMeans(X_train_k)
   Sigma <- cov(X_train_k)
   mdist <- mahalanobis(X_pred_k, center = mu, cov = Sigma)
-  
+
   ## Compute chi-squared threshold
   p         <- ncol(X_train_w)
-  
+
   ## With Mahalanobis the threshold based on chi-squared quantiles, e.g., with p = 0.95
   ## this gives a 95% confidence region in the multivariate covariate space
   threshold <- qchisq(threshold_p, df = p)
   ## Identify points inside of the AOA
-  aoa_flag <- data.frame(distance = mdist) %>% mutate(aoa_flag = ifelse(distance <= threshold, 1, 0))
-  
+  aoa_flag <- data.frame(distance = mdist) |> mutate(aoa_flag = ifelse(distance <= threshold, 1, 0))
+
   ## Also flag areas for prediction with a level of a factor not seen in the training data
   if (any(zero_iqr)) {
     unseen_mask <- which(rowSums(X_pred[, unseen_dummies, drop = FALSE]) > 0)
     aoa_flag[unseen_mask, ]$aoa_flag <- 0
   }
-  
-  return(cbind(prediction_data.all, aoa_flag))
-  
+
+  ## return
+  cbind(prediction_data.all, aoa_flag)
+
 }

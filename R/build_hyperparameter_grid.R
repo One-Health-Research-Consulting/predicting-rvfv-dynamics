@@ -21,7 +21,7 @@ build_hyperparameter_grid <- function(rf_tune_pars, grid_path, overwrite, seed) 
 
   ## load previously saved if available for consistency
    ## Check if saved file exists and not overwrite
-  if (file.exists(grid_path) & !overwrite) {
+  if (file.exists(grid_path) && !overwrite) {
 
     rf_grid <- readRDS(grid_path)
 

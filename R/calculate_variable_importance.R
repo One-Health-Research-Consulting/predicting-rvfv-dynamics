@@ -1,4 +1,4 @@
-#' For each fitted model calculate variable importance 
+#' For each fitted model calculate variable importance
 #'
 #'
 #' @title calculate_variable_importance
@@ -13,27 +13,27 @@
 #' @export
 
 calculate_variable_importance   <- function(fitted_model, dat, num_vars) {
-  
+
   ## Read in the model
-  fitted_model <- fitted_model$mod_path %>% readRDS()
-  
+  fitted_model <- fitted_model$mod_path |> readRDS()
+
   ## Variable Importance
   VIP     <- vip::vip(fitted_model$fitted_model[[1]], num_features = num_vars)
-  imp_tbl <- vip::vi(fitted_model$fitted_model[[1]]) %>% dplyr::arrange(., desc(Importance))
-  
+  imp_tbl <- vip::vi(fitted_model$fitted_model[[1]]) |> dplyr::arrange(., desc(Importance))
+
   ## Prep the data
   prepped_data <- recipes::bake(
     workflows::extract_recipe(fitted_model$full_fitted_workflow[[1]])
-  , new_data = dat 
-  ) %>% mutate(across(everything(), as.numeric))
+  , new_data = dat
+  ) |> mutate(across(everything(), as.numeric))
   predfun <- function(object, newdata) { predict(object, as.matrix(newdata))[[1]] }
 
   vartt <- imp_tbl[1:num_vars, 1]$Variable
-  
+
   p1.f <- purrr::map(seq_along(vartt), .f = function(i) {
-    
+
     print(i)
-    
+
     pdp::partial(
         object          = parsnip::extract_fit_engine(fitted_model$fitted_model[[1]])
       , pred.var        = vartt[i]
@@ -42,53 +42,53 @@ calculate_variable_importance   <- function(fitted_model, dat, num_vars) {
       , ice             = TRUE
       , train           = prepped_data
       , parallel        = FALSE
-    ) %>% 
-      group_by_at(vartt[i]) %>%
-      summarise(yhat = mean(yhat), .groups = "drop") %>%
-      rename(value = 1) %>%
+    ) |>
+      group_by_at(vartt[i]) |>
+      summarise(yhat = mean(yhat), .groups = "drop") |>
+      rename(value = 1) |>
       mutate(variable = vartt[i], .before = 1)
-    
+
   })
-  
+
   return(
     tibble(
-      top_variables_vip = imp_tbl %>% mutate(quantile = fitted_model$quantile) %>% list()
-    , pdp_df            = p1.f    %>% bind_rows() %>% mutate(quantile = fitted_model$quantile) %>% list()
+      top_variables_vip = imp_tbl |> mutate(quantile = fitted_model$quantile) |> list()
+    , pdp_df            = p1.f    |> bind_rows() |> mutate(quantile = fitted_model$quantile) |> list()
     )
   )
-  
+
 }
 
 
 #' Across all fitted models, compare variable importance
 compare_vi <- function(variable_importance) {
-  
-  vi.gg <- variable_importance$top_variables_vip %>% 
-    do.call("rbind", .) %>% 
-    group_by(Variable) %>%
+
+  vi.gg <- variable_importance$top_variables_vip |>
+    do.call("rbind", .) |>
+    group_by(Variable) |>
     summarize(
       lwr_imp = quantile(Importance, 0.025)
     , mid_imp = quantile(Importance, 0.500)
     , upr_imp = quantile(Importance, 0.975)
-    ) %>%
-    arrange(mid_imp) %>% 
+    ) |>
+    arrange(mid_imp) |>
     mutate(Variable = factor(Variable, levels = unique(Variable))) %>% {
-      ggplot(., aes(mid_imp, Variable)) + 
-        geom_point() + 
+      ggplot(., aes(mid_imp, Variable)) +
+        geom_point() +
         geom_errorbarh(aes(xmin = lwr_imp, xmax = upr_imp)) +
         theme(
           axis.text.x = element_text(size = 10)
         , axis.text.y = element_text(size = 10)
         , strip.text.x = element_text(size = 7)
         ) +
-        xlab("Importance Measure") 
+        xlab("Importance Measure")
     }
-  
-  rf_imp.gg <- variable_importance$pdp_df %>% 
-    do.call("rbind", .) %>% 
+
+  rf_imp.gg <- variable_importance$pdp_df |>
+    do.call("rbind", .) |>
     mutate(value = as.numeric(value)) %>% {
-      ggplot(., aes(value, yhat)) + 
-        geom_line(aes(colour = as.factor(quantile))) + 
+      ggplot(., aes(value, yhat)) +
+        geom_line(aes(colour = as.factor(quantile))) +
         theme(
           axis.text.x = element_text(size = 10)
         , axis.text.y = element_text(size = 10)
@@ -96,12 +96,12 @@ compare_vi <- function(variable_importance) {
         ) +
         facet_wrap(~variable, scales = "free")
     }
-  
+
   return(
     tibble(
-      vi_gg      = vi.gg      %>% list()
-    , pdp_rf_gg  = rf_imp.gg  %>% list()
+      vi_gg      = vi.gg      |> list()
+    , pdp_rf_gg  = rf_imp.gg  |> list()
     )
   )
-  
+
 }

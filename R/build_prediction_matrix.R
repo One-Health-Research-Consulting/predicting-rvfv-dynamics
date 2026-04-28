@@ -9,16 +9,16 @@
 #' @export
 
 build_prediction_matrix <- function(preds) {
-  
-  prediction_matrix <- preds %>% 
-    filter(data_type == "test") %>%
-    dplyr::select(Method, holdout_id, contains("coord"), x1, x2, x3, weights, Quantile, Prediction) %>%
+
+  prediction_matrix <- preds |>
+    filter(data_type == "test") |>
+    dplyr::select(Method, holdout_id, contains("coord"), x1, x2, x3, weights, Quantile, Prediction) |>
     pivot_wider(names_from = Quantile, values_from = Prediction)
-  
-  return(
+
+  ## return
     tibble(
-      prediction_matrix = prediction_matrix %>% list()
+      prediction_matrix = prediction_matrix |> list()
     )
-  )
-  
+
+
 }

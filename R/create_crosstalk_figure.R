@@ -11,38 +11,38 @@
 #' @param outpath path for where to save the html widget
 #' @return path to exported html widget
 #' @author Morgan Kain
-#' @export 
+#' @export
 
 create_crosstalk_figure <- function(prepped_preds, axis_one, axis_two, map_color_var, case_type, outpath) {
-  
+
   df_hex <- prepped_preds$df_hex[[1]]
-  
+
   ## Finding bins
-  mean_breaks <- pretty(df_hex %>% pull(get(axis_one)), n = 20)
-  var_breaks  <- pretty(df_hex %>% pull(get(axis_two)), n = 20)
-  
-  ## Adding bins for contours 
-  df_hex %<>%
+  mean_breaks <- pretty(df_hex |> pull(get(axis_one)), n = 20)
+  var_breaks  <- pretty(df_hex |> pull(get(axis_two)), n = 20)
+
+  ## Adding bins for contours
+  df_hex <- df_hex |>
     mutate(
       mean_bin = cut(get(axis_one), breaks = mean_breaks, include.lowest = TRUE)
     , var_bin  = cut(get(axis_two),  breaks = var_breaks,  include.lowest = TRUE)
     , bin_id   = paste0(mean_bin, " × ", var_bin))
-  
+
   ## True false for filtering for plotting
   if (case_type == "human") {
-    df_hex %<>% mutate(had_case = ifelse(presence == 1, T, F))
+    df_hex <- df_hex |> mutate(had_case = ifelse(presence == 1, TRUE, FALSE))
   } else if (case_type == "animal") {
-    df_hex %<>% mutate(had_case = ifelse(animal_presence == 1, T, F))
+    df_hex <- df_hex |> mutate(had_case = ifelse(animal_presence == 1, TRUE, FALSE))
   } else {
     stop("Choose human or animal for case_type")
   }
-    
+
   ## Setting up the linkage between the eventual figures
   sd_all   <- SharedData$new(df_hex,  key = ~shapeName, group = "rvf")
-  sd_cases <- SharedData$new(df_hex %>% filter(had_case), key = ~shapeName, group = "rvf")
-  
+  sd_cases <- SharedData$new(df_hex |> filter(had_case), key = ~shapeName, group = "rvf")
+
   ## First of the two plots. Contour plot with points on top
-  p_contour <- plot_ly() %>%
+  p_contour <- plot_ly() |>
     add_trace(
         data       = df_hex
       , x          = ~get(axis_one)
@@ -56,7 +56,7 @@ create_crosstalk_figure <- function(prepped_preds, axis_one, axis_two, map_color
       , showlegend = FALSE
       , hoverinfo  = "skip"
       , name       = "Density"
-    ) %>%
+    ) |>
     ## All hexes
     add_markers(
         data       = sd_all
@@ -67,7 +67,7 @@ create_crosstalk_figure <- function(prepped_preds, axis_one, axis_two, map_color
       , unselected = list(marker = list(opacity = 0.10))
       , showlegend = FALSE
       , hoverinfo  = "skip"
-    ) %>%
+    ) |>
     ## Cases
     add_markers(
         data       = sd_cases
@@ -78,25 +78,25 @@ create_crosstalk_figure <- function(prepped_preds, axis_one, axis_two, map_color
       , unselected = list(marker = list(opacity = 0.15))
       , hoverinfo  = "skip"
       , showlegend = FALSE
-    ) %>%
+    ) |>
     plotly::layout(
         xaxis      = list(title = axis_one)
       , yaxis      = list(title = axis_two)
       , height     = 650
-      , hovermode  = FALSE              
-      , dragmode   = "select"            
+      , hovermode  = FALSE
+      , dragmode   = "select"
       , showlegend = FALSE
       , legend     = list(orientation = "h", x = 0, y = 1.02)
-    ) %>%
+    ) |>
     highlight(
         on         = "plotly_selected"
       , persistent = TRUE
       , dynamic    = TRUE
       , opacityDim = 0.10
-    ) %>% 
+    ) |>
     config(displayModeBar = FALSE)
-  
-  ## Building a custom legend because I cant get it to not keep re-duplicated 
+
+  ## Building a custom legend because I cant get it to not keep re-duplicated
    ## the legend every time I make a selection of data points
   legend_static <- div(
     style = "
@@ -119,33 +119,33 @@ create_crosstalk_figure <- function(prepped_preds, axis_one, axis_two, map_color
     , "Case cells"
     )
   )
-  
+
   ## Update this plot
   p_contour_clean <- browsable(tagList(legend_static, p_contour))
-  
+
   ## Some colors and a bounding box for the map
-  pal  <- colorNumeric("viridis", domain = df_hex %>% pull(get(map_color_var)), na.color = "#cccccc")
+  pal  <- colorNumeric("viridis", domain = df_hex |> pull(get(map_color_var)), na.color = "#cccccc")
   bbox <- st_bbox(df_hex)
-  
+
   ## The map
   m_map <- leaflet(
     sd_all
   , options = leafletOptions(preferCanvas = TRUE)
   , height  = "650px"
   , width   = "100%"
-  ) %>%
+  ) |>
     ## Simple back panel for a clean up
-    addMapPane("bg", zIndex = 0) %>%
+    addMapPane("bg", zIndex = 0) |>
     addRectangles(
       lng1 = bbox[["xmin"]] - 10, lat1 = bbox[["ymin"]] - 10
     , lng2 = bbox[["xmax"]] + 10, lat2 = bbox[["ymax"]] + 10
     , fillColor = "white", fillOpacity = 1, stroke = FALSE
     , options = pathOptions(pane = "bg")
-    ) %>%
+    ) |>
     ## Main H3 hex layer
     addPolygons(
       layerId      = ~shapeName
-      ## Doing my best to get the lines between the hexes to not show up ugly, 
+      ## Doing my best to get the lines between the hexes to not show up ugly,
        ## only partially working
     , stroke       = FALSE
     , weight       = 0
@@ -155,13 +155,13 @@ create_crosstalk_figure <- function(prepped_preds, axis_one, axis_two, map_color
     , fillOpacity  = 1
     , smoothFactor = 0
     , popup        = ~paste0(
-        "<b>H3:</b> "      , shapeName            , "<br>"
-      , "<b>mean:</b> "    , signif(cdf_mean, 4)  , "<br>"
-      , "<b>var:</b> "     , signif(cdf_var, 4)   , "<br>"
+        "<b>H3:</b> ", shapeName, "<br>"
+      , "<b>mean:</b> ", signif(cdf_mean, 4), "<br>"
+      , "<b>var:</b> ", signif(cdf_var, 4), "<br>"
       , "<b>var/mean:</b> ", signif(var_mean_r, 4), "<br>"
-      , "<b>cases:</b> "   , cases
+      , "<b>cases:</b> ", cases
       )
-    ) %>%
+    ) |>
     ## Cases
     addCircleMarkers(
       data        = sd_cases
@@ -172,9 +172,9 @@ create_crosstalk_figure <- function(prepped_preds, axis_one, axis_two, map_color
     , radius      = 3
     , stroke      = FALSE
     , fillOpacity = 1
-    ) %>%
-    fitBounds(bbox[["xmin"]], bbox[["ymin"]], bbox[["xmax"]], bbox[["ymax"]]) %>%
-    leaflet::addLegend("bottomright", pal = pal, values = ~get(map_color_var)) %>%
+    ) |>
+    fitBounds(bbox[["xmin"]], bbox[["ymin"]], bbox[["xmax"]], bbox[["ymax"]]) |>
+    leaflet::addLegend("bottomright", pal = pal, values = ~get(map_color_var)) |>
     ## Rather extensive setup to get the Crosstalk selection behavior to work how I want:
      ## selected fillOpacity = 1, non-selected = 0.2
     onRender("
@@ -235,16 +235,16 @@ create_crosstalk_figure <- function(prepped_preds, axis_one, axis_two, map_color
       applyOpacity([]);
     }
   ")
-  
+
   ## Build the ui (keeping it simple here)
   ui <- bscols(
     widths = c(6, 6)
   , div(p_contour_clean)
   , div(m_map)
   )
-  
+
   save_html(browsable(ui), outpath)
-  
-  return()
-  
+
+  return(outpath)
+
 }

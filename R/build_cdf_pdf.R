@@ -97,7 +97,8 @@ build_cdf_pdf <- function(preds, fitting_scale, smooth_zeros, smoothness_adjust
       }, silent = TRUE)
       ## Fitting failure
       if (start_k == 0) {
-        no_fit <- FALSE; try_fit <- NA
+        no_fit <- FALSE
+        try_fit <- NA
         }
     }
     no_fit <- FALSE

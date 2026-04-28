@@ -1,4 +1,4 @@
-#' Put together a report composed of all of the model evaluation figures 
+#' Put together a report composed of all of the model evaluation figures
 #'
 #'
 #' @title build_report
@@ -16,12 +16,12 @@
 #' @export
 
 build_report <- function(distsummary, viacross, corrplot, aoamap, predmap, valplot, outpath, overwrite) {
-  
-  if (file.exists(outpath) & !overwrite) {
+
+  if (file.exists(outpath) && !overwrite) {
     message("Report already saved")
     return(outpath)
   }
-  
+
   set_of_figs <- list(
       distsummary$cluster_plot[[1]]
     , distsummary$confusion_plot[[1]]
@@ -39,10 +39,10 @@ build_report <- function(distsummary, viacross, corrplot, aoamap, predmap, valpl
     , valplot$gg.map_with_cases[[1]]
     , valplot$gg.map_with_cases_a[[1]]
     )
-  
+
   out_file <- outpath
   dir.create(dirname(out_file), showWarnings = FALSE)
-  
+
   pdf(out_file, width = 7, height = 5)
   for (p in seq_along(set_of_figs)) {
     if (length(class(set_of_figs[[p]])) > 2) {
@@ -52,9 +52,9 @@ build_report <- function(distsummary, viacross, corrplot, aoamap, predmap, valpl
       print(set_of_figs[[p]])
     }
   }
-  
+
   dev.off()
-  
-  return(outpath)
-  
+
+  outpath
+
 }
