@@ -10,19 +10,16 @@
 #' @export
 
 fold_data <- function(train_data, n_folds) {
-  
+
   #### Create a "recipe" (the model) ----------------------------------------------
   quant_recipe <- recipe(y ~ ., data = train_data)
-  
+
   #### Create a "recipe" (the model) ----------------------------------------------
   cv_folds <- vfold_cv(train_data, v = n_folds)
-  
-  return(
-    tibble(
-      quant_recipe = quant_recipe %>% list()
-    , cv_folds     = cv_folds %>% list()
-    )
-  )
-  
-}
 
+    tibble(
+      quant_recipe = quant_recipe |> list()
+    , cv_folds     = cv_folds |> list()
+    )
+
+}

@@ -37,7 +37,7 @@ build_cdf_pdf <- function(preds, fitting_scale, smooth_zeros, smoothness_adjust
 
   uni_point_id <- unique(preds.t |> pull(get(uni_point_id_name)))
 
-  newDF.f      <- purrr::map(1:length(uni_point_id), .f = function(i) {
+  newDF.f      <- purrr::map(seq_along(uni_point_id), .f = function(i) {
 
   if (((i / 50) %% 1) == 0) {
     print(i)

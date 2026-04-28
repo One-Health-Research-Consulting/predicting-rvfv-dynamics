@@ -14,27 +14,26 @@
 #' @export
 
 out_of_data_est_wrapper <- function(xy_piece, xy_chunked, mod_preds, outpath, overwrite) {
-  
+
   xy_row    <- xy_piece$chunksval
-  boot_mods <- (mod_preds %>% filter(bootid == xy_piece$bootid) %>% pull(fitted_models))[[1]]
-  
+  boot_mods <- (mod_preds |> filter(bootid == xy_piece$bootid) |> pull(fitted_models))[[1]]
+
   predpath <- predict_model_all_A(
     fitted_model_tib = boot_mods
     , xy_piece         = xy_piece
-    , predict_data     = xy_chunked %>% filter(chunk_id == xy_row) %>% pull(chunk)
+    , predict_data     = xy_chunked |> filter(chunk_id == xy_row) |> pull(chunk)
     , outpath          = outpath
     , overwrite        = overwrite
   )
-  
-  
-  return(predpath)
-  
+
+  predpath
+
 }
 
 
 #' Description
 #' @title predict_model_all_A
-#' @param fitted_model_tib path to fitted models 
+#' @param fitted_model_tib path to fitted models
 #' @param xy_piece index tibble to determine what section of xy_chunked to fit in this parallel process
 #' @param predict_data subset pixels for this set of predictions
 #' @param outpath where to save output parquet files
@@ -44,9 +43,9 @@ out_of_data_est_wrapper <- function(xy_piece, xy_chunked, mod_preds, outpath, ov
 #' @export
 
 predict_model_all_A <- function(fitted_model_tib, xy_piece, predict_data, outpath, overwrite) {
-  
+
   predict_data <- predict_data[[1]]
-  
+
   ## Set filenames
   save_filename <- paste(
     outpath
@@ -56,59 +55,68 @@ predict_model_all_A <- function(fitted_model_tib, xy_piece, predict_data, outpat
     ,  xy_piece$chunksval
     , ".parquet"
     , sep = "")
-  
+
   ## Check if saved file exists and not overwrite
-  if (file.exists(save_filename) & !overwrite) {
+  if (file.exists(save_filename) && !overwrite) {
     message("file already exists and can be loaded, skipping processing")
     return(save_filename)
   }
-  
+
   ## Add in irrelevant id cols if missing to "master" data
-  if ("block_id" %notin% names(predict_data)) { predict_data  %<>% mutate(block_id = NA) }
-  if ("lon" %notin% names(predict_data)) { predict_data  %<>% mutate(lon = NA) }
-  if ("lat" %notin% names(predict_data)) { predict_data  %<>% mutate(lat = NA) }
-  
-  all_preds <- purrr::map(1:nrow(fitted_model_tib), .f = function(j) {
-    
+  if ("block_id" %notin% names(predict_data)) {
+    predict_data <- predict_data |> mutate(block_id = NA)
+    }
+  if ("lon" %notin% names(predict_data)) {
+    predict_data <- predict_data |> mutate(lon = NA)
+    }
+  if ("lat" %notin% names(predict_data)) {
+    predict_data <- predict_data |> mutate(lat = NA)
+    }
+
+  all_preds <- purrr::map(seq_len(nrow(fitted_model_tib)), .f = function(j) {
+
     ## Read in this model fit
-    modfit        <- readRDS(fitted_model_tib$mod_path[j])
+    modfit         <- readRDS(fitted_model_tib$mod_path[j])
     modd          <- modfit$full_fitted_workflow[[1]]
     quantile.t    <- modfit$quantile
-    quantile_name <- paste("Q", paste(quantile.t*100, "%", sep = ""), sep = "")
-    
-    ## Prepare to predict on the new data with the model recipe extracted from the 
+    quantile_name <- paste("Q", paste(quantile.t * 100, "%", sep = ""), sep = "")
+
+    ## Prepare to predict on the new data with the model recipe extracted from the
     ## full model fitted workflow
-    rec_prep <- extract_recipe(modd) 
+    rec_prep <- extract_recipe(modd)
     x_new    <- bake(rec_prep, new_data = predict_data)
     eng      <- extract_fit_engine(modd)  ## Get the ranger engine
     pred_q   <- predict(eng, data = x_new, type = "quantiles", quantiles = quantile.t, num.threads = 1) ## Call ranger directly for quantiles
-    
+
     cleanedvals <- tibble(
       bootid     = fitted_model_tib$bootid[1]
       , Prediction = pred_q$predictions[, 1]
-    ) %>% bind_cols(predict_data %>% dplyr::select(point_id, index, Species_weight), .) %>%
-      group_by(index) %>%
-      mutate(Prediction_S = weighted.mean(Prediction, Species_weight), .after = Prediction) %>%
-      group_by(index) %>%
-      dplyr::slice(1) %>%
-      ungroup() %>%
-      dplyr::select(Prediction_S) %>%
+    ) |> bind_cols(
+        predict_data |>
+        dplyr::select(point_id, index, Species_weight)
+     , .) |>
+      group_by(index) |>
+      mutate(Prediction_S = weighted.mean(Prediction, Species_weight), .after = Prediction) |>
+      group_by(index) |>
+      dplyr::slice(1) |>
+      ungroup() |>
+      dplyr::select(Prediction_S) |>
       rename(!!quantile_name := Prediction_S)
-    
+
     cleanedvals
-    
+
   })
-  
-  all_preds %<>% bind_cols()
-  
-  all_preds %<>% 
-    mutate(bootid = fitted_model_tib$bootid[1], .before = 1) %>%
-    bind_cols(predict_data %>% group_by(index) %>% dplyr::slice(1) %>% ungroup() %>% dplyr::select(point_id, index), .)
-  
+
+  all_preds <- all_preds |> bind_cols()
+
+  all_preds <- all_preds |>
+    mutate(bootid = fitted_model_tib$bootid[1], .before = 1) |>
+    bind_cols(predict_data |> group_by(index) |> dplyr::slice(1) |> ungroup() |> dplyr::select(point_id, index), .)
+
   write_parquet(all_preds, save_filename, compression = "gzip", compression_level = 5)
-  
-  return(save_filename)
-  
+
+  save_filename
+
 }
 
 
@@ -125,9 +133,9 @@ predict_model_all_A <- function(fitted_model_tib, xy_piece, predict_data, outpat
 #' @export
 
 predict_model_all_B <- function(preds_tib, cdf_params, fitting_scale, outpath1, outpath2, overwrite) {
-  
+
   preds_tib <- preds_tib[[1]]
-  
+
   ## Set filenames
   save_filename1 <- paste(
     outpath1
@@ -135,37 +143,36 @@ predict_model_all_B <- function(preds_tib, cdf_params, fitting_scale, outpath1, 
     , preds_tib$chunk_up[1]
     , ".parquet"
     , sep = "")
-  
+
   save_filename2 <- paste(
     outpath2
     , "chunk_"
     , preds_tib$chunk_up[1]
     , ".parquet"
     , sep = "")
-  
+
   ## Check if saved file exists and not overwrite
-  if (file.exists(save_filename1) & !overwrite) {
+  if (file.exists(save_filename1) && !overwrite) {
     message("file already exists and can be loaded, skipping processing")
     return(c(summarized_predictions = save_filename1, full_cdfs = save_filename2))
   }
-  
-  cdfp <- cdf_params %>% unnest(cdf_params)
-  
-  preds_tib %<>% dplyr::select(-chunk_up) %>% 
-    pivot_longer(-c(point_id, raw_id, index, bootid), names_to = "Quantile", values_to = "Prediction") %>%
+
+  cdfp <- cdf_params |> unnest(cdf_params)
+
+  preds_tib <- preds_tib |>
+    dplyr::select(-chunk_up) |>
+    pivot_longer(-c(point_id, raw_id, index, bootid), names_to = "Quantile", values_to = "Prediction") |>
     mutate(id_by_boot = interaction(index, bootid, sep = "-"))
-  
+
   map_cdfs   <- build_cdf_pdf_alt(
-    preds             = tibble(chunk = preds_tib %>% list())
-    , fitting_scale     = fitting_scale
+    preds               = tibble(chunk = preds_tib |> list())
+    , fitting_scale      = fitting_scale
     , cdfp              = cdfp
     , uni_point_id_name = "id_by_boot"
-    , save_filename1    = save_filename1
-    , save_filename2    = save_filename2
+    , save_filename1     = save_filename1
+    , save_filename2     = save_filename2
     , debugging         = FALSE)
-  
-  return(map_cdfs)
-  
+
+  map_cdfs
+
 }
-
-

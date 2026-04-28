@@ -13,7 +13,7 @@ bootstrap_data <- function(dat, num_boot) {
   all_folds <- purrr::map(0:num_boot, .f = function(i) {
 
     if (i > 0) {
-      tdat    <- dat[sample(x = seq(nrow(dat)), size = nrow(dat), replace = TRUE), ] |> arrange(raw_id)
+      tdat    <- dat[sample(x = seq_len(nrow(dat)), size = nrow(dat), replace = TRUE), ] |> arrange(raw_id)
     } else {
       tdat    <- dat
     }

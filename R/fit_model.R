@@ -15,7 +15,7 @@
 
 fit_model_rf   <- function(best_set.t, train_data, workfl, purpose, model_def
                            , fitting_scale, use_lat_lon, hypergrid_id, outpath, overwrite) {
-  
+
   ## Set filenames
   save_filename <- paste(
       outpath
@@ -35,90 +35,94 @@ fit_model_rf   <- function(best_set.t, train_data, workfl, purpose, model_def
     , hypergrid_id
     , ".Rds"
     , sep = "")
-  
+
   ## Check if saved file exists and not overwrite
-  if (file.exists(save_filename) & !overwrite) {
+  if (file.exists(save_filename) && !overwrite) {
     message("file already exists and can be loaded, skipping processing")
     return(save_filename)
   }
-  
+
   ## Build the correct data structure for this bootstrap
-  train_data.boot <- data.frame(raw_id = best_set.t$raw_ids[[1]]) %>%
+  train_data.boot <- data.frame(raw_id = best_set.t$raw_ids[[1]]) |>
     left_join(., train_data)
-  
+
   if (purpose == "VI") {
     ## Build the adjusted workflow for VI
     workflow.t  <- rf_workflow_for_vi(model_def = model_def, best_set = best_set.t$params[[1]])$adj_wf[[1]]
   } else {
     workflow.t  <- workfl[[1]]
   }
-  
+
   best_pars.t <- best_set.t$params[[1]]
-  
+
   ## Update the workflow with the best set of hyperparameters
-  model <- workflow.t %>% 
-    extract_spec_parsnip() %>% 
+  model <- workflow.t |>
+    extract_spec_parsnip() |>
     finalize_model(best_pars.t)
-  
-  workflow.t %<>% update_model(model)
-  
+
+  workflow.t <- workflow.t |> update_model(model)
+
   ## if purpose is for out of sample prediction
   if (purpose == "prediction") {
     rec        <- workflows::extract_preprocessor(workflow.t)
-    rec_new    <- rec %>% update_role(Outbreak_Numeric, new_role = "id")
-    workflow.t %<>% workflows::update_recipe(rec_new)
-    train_data %<>% mutate(block_id = as.integer(1))
+    rec_new    <- rec |> update_role(Outbreak_Numeric, new_role = "id")
+    workflow.t  <- workflow.t |> workflows::update_recipe(rec_new)
+    train_data <- train_data |> mutate(block_id = as.integer(1))
   }
-  
+
   succ_save <- FALSE
-  
-  while(!succ_save) {
-  
+
+  while (!succ_save) {
+
   ## Use the entire training dataset to fit the model before testing on holdout data
-  final_rf_fit <- workflow.t %>% fit(data = train_data.boot)
-  
+  final_rf_fit <- workflow.t |> fit(data = train_data.boot)
+
   ## Extract model fit out of the parsnip ecosystem for making predictions
   rf_extracted_fit <- extract_fit_parsnip(final_rf_fit)
-  
+
   ## Extract Variable Importance
   if (purpose == "VI") {
     vi_rf  <- enframe(rf_extracted_fit$fit$variable.importance, name = "variable", value = "importance")
   } else {
     vi_rf <- NA
   }
-  
-  fitted_out <- best_set.t %>% 
+
+  fitted_out <- best_set.t |>
     bind_cols(
     .
   , tibble(
-      full_fitted_workflow = final_rf_fit %>% list()
-    , fitted_model         = rf_extracted_fit %>% list()
-    , variable_import      = vi_rf %>% list()
+      full_fitted_workflow = final_rf_fit |> list()
+    , fitted_model        = rf_extracted_fit |> list()
+    , variable_import    = vi_rf |> list()
   ))
-  
-  
+
+
   ## Quite a few issues with saving sometimes for unknown reasons so jump through
    ## some hoops to get a successful saved file
   saveRDS(fitted_out, save_filename)
-  
-  test_read <- try({readRDS(save_filename)}, silent = TRUE)
-  
+
+  test_read <- try({
+    readRDS(save_filename)
+  }, silent = TRUE)
+
   if (class(test_read)[1] == "try-error") {
     saveRDS(fitted_out, save_filename)
   } else {
     succ_save <- TRUE
     return(save_filename)
   }
-  
-  test_read <- try({readRDS(save_filename)}, silent = TRUE)
-  
+
+  test_read <- try({
+    readRDS(save_filename)
+  }, silent = TRUE)
+
   if (class(test_read)[1] == "try-error") {
     ## Try the fit and then saving again
-    succ_save <- FALSE 
+    succ_save <- FALSE
   } else {
     return(save_filename)
   }
 
   }
-  
+
 }

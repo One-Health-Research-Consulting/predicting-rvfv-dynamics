@@ -11,7 +11,8 @@
 #' @export
 
 filter_models <- function(models_list, lambda_d, fitscale_d) {
-  all_fits <- purrr::map(models_list, .f = function(x){readRDS(x)}) %>% bind_rows()
-  all_fits %>% filter(!(quantile >= 0.7 & lambda != lambda_d), eval_scale == fitscale_d)
+  all_fits <- purrr::map(models_list, .f = function(x) {
+    readRDS(x)
+    }) |> bind_rows()
+  all_fits |> filter(!(quantile >= 0.7 & lambda != lambda_d), eval_scale == fitscale_d)
 }
-

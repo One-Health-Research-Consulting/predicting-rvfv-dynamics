@@ -9,10 +9,12 @@
 #' @export
 
 make_directories <- function(needed_directories) {
-  
+
   purrr::map(needed_directories, .f = function(i) {
-    if (!dir.exists(i)) { dir.create(i) }
-    return(i)
-  }) %>% unlist()
-  
+    if (!dir.exists(i)) {
+        dir.create(i)
+    }
+    i
+  }) |> unlist()
+
 }
