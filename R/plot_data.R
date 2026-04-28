@@ -14,11 +14,9 @@
 plot_data <- function(model_data, prepared_covariates, finalized_data) {
 
     model_data$data_for_fitting[[1]] %>% 
-    left_join(., ) %>%
-    
       mutate(y = plogis(y)) %>% mutate(
         alpha_scaling = ifelse(y < 0.05, 0, 1)
-      ) %>% rename(Seroprevalence = y) %>% rename(x = Longitude, y = Latitude) %>% {
+      ) %>% rename(Seroprevalence = y) %>% rename(x = lon, y = lat) %>% {
         ggplot(.) + 
           geom_tile(
             data = prepared_covariates

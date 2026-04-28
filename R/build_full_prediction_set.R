@@ -4,7 +4,7 @@
 #' @title build_full_prediction_set
 
 #' @param dat full Africa exported spatial covariates
-#' @param model_dat 
+#' @param model_dat
 #' @param species_list species list in the empirical data
 #' @param species species for which to make full-Africa predictions
 #' @param covs_to_keep same covariates as used in the function finalize_data
@@ -14,20 +14,22 @@
 #' @export
 
 build_full_prediction_set <- function(dat, model_dat, species_list, species, covs_to_keep) {
-  
-  dat %<>% 
+
+  dat <- dat |>
     mutate(
      soil_texture  = plyr::mapvalues(soil_texture, from = "UNK", to = "UNK_texture")
    , soil_drainage = plyr::mapvalues(soil_drainage, from = "UNK", to = "UNK_drainage")
     )
-  
+
   ## Load csv of covariates to use
-  covs_to_keep <- read.csv(covs_to_keep) %>% pull(covs_to_keep)
-  
-  dat %<>% dplyr::select(index, x, y, all_of(covs_to_keep)) %>% rename(lon = x, lat = y)
-  
+  covs_to_keep <- read.csv(covs_to_keep) |> pull(covs_to_keep)
+
+  dat <- dat |>
+      dplyr::select(index, x, y, all_of(covs_to_keep)) |>
+      rename(lon = x, lat = y)
+
   if (species %in% species_list) {
-    dat %<>% mutate(Species = species, Species_weight = 1)
+    dat <- dat |> mutate(Species = species, Species_weight = 1)
   } else if (species == "All") {
     res_w <- compute_species_weights_knn(
         obs_df         = model_dat
@@ -42,16 +44,16 @@ build_full_prediction_set <- function(dat, model_dat, species_list, species, cov
       , n_weight_power = 0.5
       , tau            = 5.0
       , chunk_size     = 20000)
-    dat %<>% cbind(., res_w$W %>% as.data.frame())
-    dat %<>% pivot_longer(cols = all_of(species_list), names_to = "Species", values_to = "Species_weight")
+    dat <- dat |> cbind(., res_w$W |> as.data.frame())
+    dat <- dat |> pivot_longer(cols = all_of(species_list), names_to = "Species", values_to = "Species_weight")
   } else {
     stop("Choose a species used in empirical fitting or All to marginalize over species for predictions")
   }
-  
-  dat %>% 
-    group_by(index) %>% 
-    mutate(point_id = seq(n()), .before = 1) %>%
-    ungroup() %>% 
+
+  dat |>
+    group_by(index) |>
+    mutate(point_id = seq_len(n()), .before = 1) |>
+    ungroup() |>
     mutate(point_id = point_id + (index - 1) * n_distinct(point_id))
-  
+
 }
