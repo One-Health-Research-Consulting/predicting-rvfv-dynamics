@@ -43,7 +43,7 @@ classify_error <- function(msg) {
   if (grepl("dependency.*not available", msg)) return("Missing R package dependency")
   if (grepl("not found", msg) && grepl("/usr|brew|apt|yum|library", msg)) return("Missing system dependency")
   if (grepl("compilation.*error|compile.*failed|g\\+\\+", msg)) return("Compilation error")
-  return("Unknown")
+  "Unknown"
 }
 
 #' Stepwise Restore Using renv

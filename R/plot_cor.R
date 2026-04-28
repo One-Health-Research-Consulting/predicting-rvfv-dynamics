@@ -11,14 +11,14 @@
 #' @export
 
 plot_cor <- function(preds, target_cov, target_quantile) {
-  
-  qname <- paste("Q", paste(target_quantile*100, "%", sep = ""), sep = "")
-  
-  corrplot <- preds %>% 
-    filter(Quantile %in% qname) %>% 
-    dplyr::select(Method, all_of(target_cov), Quantile, Prediction) %>% 
+
+  qname <- paste("Q", paste(target_quantile * 100, "%", sep = ""), sep = "")
+
+  corrplot <- preds |>
+    filter(Quantile %in% qname) |>
+    dplyr::select(Method, all_of(target_cov), Quantile, Prediction) |>
     pivot_longer(-c(Method, Quantile, Prediction), names_to = "Covariate") %>% {
-      ggplot(., aes(value, Prediction)) + 
+      ggplot(., aes(value, Prediction)) +
         geom_jitter(aes(colour = Method, shape = Quantile), alpha = 0.3) +
         scale_colour_brewer(
           palette = "Dark2"
@@ -29,11 +29,7 @@ plot_cor <- function(preds, target_cov, target_quantile) {
         facet_wrap(~Covariate, ncol = 1) +
         theme(strip.text.x = element_text(size = 10))
     }
-  
-  return(
-    tibble(
-      corrplot = corrplot %>% list()
-    )
-  )
-  
+
+    tibble(corrplot = corrplot |> list())
+
 }

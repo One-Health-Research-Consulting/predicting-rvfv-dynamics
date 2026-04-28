@@ -9,16 +9,16 @@
 #' @export
 
 select_best <- function(loss_measures) {
-  
-  loss_measures %>% 
-    group_by(across(c(-loss, -fold))) %>% 
-    summarize(loss = mean(loss, na.rm = T)) %>% 
-    arrange(loss) %>% 
-    group_by(bootid, quantile, eval_scale, lambda) %>% 
-    dplyr::slice(1) %>% 
-    dplyr::select(-loss) %>%
-    relocate(quantile, .before = 1) %>% 
-    ungroup() %>%
+
+  loss_measures |>
+    group_by(across(c(-loss, -fold))) |>
+    summarize(loss = mean(loss, na.rm = TRUE)) |>
+    arrange(loss) |>
+    group_by(bootid, quantile, eval_scale, lambda) |>
+    dplyr::slice(1) |>
+    dplyr::select(-loss) |>
+    relocate(quantile, .before = 1) |>
+    ungroup() |>
     nest(params = -c(bootid, quantile, eval_scale, lambda))
 
 }

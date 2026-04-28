@@ -5,7 +5,7 @@
 #' @title simulate_xy_grid
 
 #' @param cov_range Min and max of covariates
-#' @return Tibble of simulated data with x y coords 
+#' @return Tibble of simulated data with x y coords
 #' @author Morgan Kain
 #' @export
 
@@ -40,7 +40,7 @@ scale_to_range <- function(x, min_val = cov_range[1], max_val = cov_range[2]) {
   (x - rng[1]) / (rng[2] - rng[1]) * (max_val - min_val) + min_val
 }
 
-sim_df <- grid_df %>%
+sim_df <- grid_df |>
   mutate(
     x1 = scale_to_range(sim_x1)[1, ],
     x2 = scale_to_range(sim_x2)[1, ],
@@ -49,6 +49,6 @@ sim_df <- grid_df %>%
 
 saveRDS(sim_df, "data/simulated_xygrid.Rds")
 
-return(sim_df)
+sim_df
 
 }

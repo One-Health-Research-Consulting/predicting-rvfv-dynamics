@@ -11,7 +11,7 @@
 #' @export
 
 prepare_for_tuning <- function(all_quantiles, model_def, hypergrid) {
-  
+
   #### Set up model---- -----------------------------------------------------------
   ## random forest
   rf_spec <- rand_forest(
@@ -20,44 +20,42 @@ prepare_for_tuning <- function(all_quantiles, model_def, hypergrid) {
     ## in the grid search + cross validation to find the best set of hyperparameters
   , mtry  = tune()
   , min_n = tune()
-  ) %>%
+  ) |>
     set_engine(
     "ranger"
   , quantreg   = TRUE
-  ## Setting this as TRUE forces out-of-bag checking throwing lots of errors with 
+  ## Setting this as TRUE forces out-of-bag checking throwing lots of errors with
    ## number of trees with quantile regression
   , keep.inbag = FALSE
-  ## Not needed since we are doing a moderate number of CV folds 
+  ## Not needed since we are doing a moderate number of CV folds
   , oob.error  = FALSE
   ## Allow for re-sampling with replacement for trees
   , replace    = TRUE
   ## Some additional tuning options that are not handled by parnsip::rand_forest()
-  , sample.fraction = tune()    
-  , max.depth       = tune()       
+  , sample.fraction = tune()
+  , max.depth       = tune()
   ## Some of the categorical covariates may be sensibly ordinal, but most maybe not
   , respect.unordered.factors = "partition"
   ## Some corner case modeling issues for prediction have been popping up when estimating
-   ## variable importance, so setting this to none for the main workflow. Setting up a 
-   ## separate workflow for ranger random forest for esimating variable importance 
+   ## variable importance, so setting this to none for the main workflow. Setting up a
+   ## separate workflow for ranger random forest for esimating variable importance
   , importance = "none"
-  ) %>% 
+  ) |>
     set_mode("regression")
-  
+
   #### Build a "workflow" ---------------------------------------------------------
-  rf_wf  <- workflow() %>%
-    add_recipe(model_def) %>%
-    add_model(rf_spec) %>% 
+  rf_wf  <- workflow() |>
+    add_recipe(model_def) |>
+    add_model(rf_spec) |>
     add_case_weights(case_wt)
-  
-  return(
+
     tibble(
       Method     = "rf"
-    , quantile   = all_quantiles %>% list()
-    , model_spec = rf_spec %>% list()
-    , workflow   = rf_wf   %>% list()
-    , tune_grid  = hypergrid %>% list()
+    , quantile   = all_quantiles |> list()
+    , model_spec = rf_spec |> list()
+    , workflow    = rf_wf   |> list()
+    , tune_grid  = hypergrid |> list()
     )
-  )
 
 }
 
@@ -74,32 +72,31 @@ prepare_for_tuning <- function(all_quantiles, model_def, hypergrid) {
 #' @export
 
 rf_workflow_for_vi <- function(model_def, best_set) {
-  
+
   rf_spec_diagnostic <- rand_forest(
     ## Use tuned values
-    trees = best_set$trees   
+    trees = best_set$trees
   , mtry  = best_set$mtry
   , min_n = best_set$min_n
-  ) %>%
-    set_mode("regression") %>%
+  ) |>
+    set_mode("regression") |>
     set_engine(
       "ranger"
-    , quantreg = FALSE                       
-    , importance      = "impurity_corrected"  
+    , quantreg = FALSE
+    , importance      = "impurity_corrected"
     , sample.fraction = best_set$sample.fraction
     , max.depth       = best_set$max.depth
     , respect.unordered.factors = "partition"
-    , oob.error  = TRUE                     
+    , oob.error  = TRUE
     , keep.inbag = FALSE
-    , replace    = TRUE                          
+    , replace    = TRUE
     )
-  
-  rf_wf_diagnostic <- workflow() %>%
-    add_recipe(model_def) %>%
-    add_model(rf_spec_diagnostic) %>% 
-    add_case_weights(case_wt)
-  
-  return(tibble(adj_wf = rf_wf_diagnostic %>% list()))
-  
-}
 
+  rf_wf_diagnostic <- workflow() |>
+    add_recipe(model_def) |>
+    add_model(rf_spec_diagnostic) |>
+    add_case_weights(case_wt)
+
+  tibble(adj_wf = rf_wf_diagnostic |> list())
+
+}
