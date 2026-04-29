@@ -117,7 +117,7 @@ filter_points_in_country <- function(df, country, x_col = "x", y_col = "y",
 
     list(
       masked_data = dplyr::filter(out, inside_country)
-    , centroid    = terra::centroids(cs[[2]]) |> terra::crds(., df = TRUE)
+    , centroid    = terra::centroids(cs[[2]]) |> terra::crds(df = TRUE)
     )
 
 }

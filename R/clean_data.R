@@ -7,35 +7,41 @@
 #' @param squeeze_prior adjustment to proportions for inverse logit
 #' @param africa_regions ADM regions for all African countries
 #' @param fitting_scale what scale to use to fit the model (probability or logit)
+#' @param fitting_focus fit to humans or non-humans
 #'
 #' @return nested tibble of cleaned data
 #' @author Morgan Kain
 #' @export
 
-clean_data <- function(raw_data, squeeze_prior, africa_regions, fitting_scale) {
+clean_data <- function(raw_data, squeeze_prior, africa_regions, fitting_scale, fitting_focus) {
 
   raw_data <- raw_data |> mutate(cleaned_data = NA, summarized_data = NA)
 
   #### Serology Data ----------------------------------------------------------------------
 
   ## Combined, cleaned, and updated data
+
   sero_data <- raw_data[raw_data$dataset == "seroprevalence_data", ]$raw_data[[1]] |>
-    filter(Drop == 0, Species != "Human", Species != "Primate") |>
+    filter(Drop == 0, Species != "Primate") |>
     dplyr::select(
-      N, N_pos, Seroprevalence, Species
-    , Country, Country_Location, Region_Location, SubRegion_Location, Precise_Location
-    , Latitude, Longitude, Outbreak_Numeric
+        N, N_pos, Seroprevalence, Species,
+        Country, Country_Location, Region_Location, SubRegion_Location, Precise_Location,
+        Latitude, Longitude, Outbreak_Numeric
     )
 
-  if (fitting_scale == "prob") {
-    sero_data <- sero_data |> mutate(y = Seroprevalence, .after = Seroprevalence)
-  } else if (fitting_scale == "logit") {
-    sero_data <- sero_data |> mutate(y = qlogis((N_pos + squeeze_prior[1]) / (N + squeeze_prior[2])), .after = Seroprevalence)
-  } else {
-    stop("Choose either prob or logit for fitting_scale")
-  }
+      if (fitting_scale == "prob") {
+          sero_data <- sero_data |> mutate(y = Seroprevalence, .after = Seroprevalence)
+      } else if (fitting_scale == "logit") {
+          sero_data <- sero_data |> mutate(y = qlogis((N_pos + squeeze_prior[1]) / (N + squeeze_prior[2])), .after = Seroprevalence)
+      } else {
+          stop("Choose either prob or logit for fitting_scale")
+      }
 
-  sero_data <- sero_data |> mutate(
+  ## Choose species based on fitting_focus
+  if (fitting_focus == "non-human") {
+    sero_data <- sero_data |>
+    filter(Species != "Human") |>
+    mutate(
       Species = plyr::mapvalues(
         Species
       , from = c(
@@ -67,9 +73,17 @@ clean_data <- function(raw_data, squeeze_prior, africa_regions, fitting_scale) {
       )
     , Species = plyr::mapvalues(
         Species, from = c("Goat", "Sheep"), to = c("Ruminants", "Ruminants")
-    ) |>
-    as.factor()
-    ) |>
+    )
+    )
+
+  } else {
+
+  sero_data <- sero_data |> filter(Species == "Human")
+
+  }
+
+  sero_data <- sero_data |>
+    mutate(Species = as.factor(Species)) |>
     mutate(raw_id = seq_len(n()))
 
   raw_data[raw_data$dataset == "seroprevalence_data", ]$cleaned_data <- sero_data |> list()
@@ -90,21 +104,20 @@ clean_data <- function(raw_data, squeeze_prior, africa_regions, fitting_scale) {
     filter(Country %notin% c("Saudi Arabia", "Yemen"))
 
   tdat.cases.j <- st_join(
-    tdat.cases |> st_as_sf(., coords = c("Longitude", "Latitude"), crs = 4326)
+    tdat.cases |> st_as_sf(coords = c("Longitude", "Latitude"), crs = 4326)
   , regions_sf, join = st_within) |>
-  as.data.frame() |>
+    as.data.frame() |>
     bind_cols(
-        .
-      , tdat.cases |>
-      dplyr::select(Latitude, Longitude)
+        tdat.cases |>
+        dplyr::select(Latitude, Longitude)
       )
 
-  tdat.epi   <- (
-    raw_data |>
+  tdat.epi   <- (raw_data |>
     filter(dataset == "country_epidemics") |>
     pull(raw_data))[[1]] |>
     rename(country = Country)
-  tdat.epi.j <- tdat.epi |> left_join(., country_polygons)
+
+  tdat.epi.j <- tdat.epi |> left_join(country_polygons)
 
   ## Add to data tibble
   raw_data[raw_data$dataset == "human_cases", ]$cleaned_data       <- tdat.cases.j |> list()
@@ -115,18 +128,16 @@ clean_data <- function(raw_data, squeeze_prior, africa_regions, fitting_scale) {
     dplyr::select(ADM_0, ADM1_name, YEAR, CASES, SPECIES) |>
     dplyr::rename(
       Species = SPECIES, country_name = ADM_0, Region = ADM1_name
-      , Cases   = CASES, Year = YEAR
+    , Cases   = CASES, Year = YEAR
     ) |>
     mutate(Cases = as.numeric(Cases)) |>
     filter(
       !grepl("bat", Species)
-      , !grepl("rousette", Species)
-      , !grepl("human", Species)
-      # , grepl("goat|sheep|cattle|ruminants|wildlife|donkeys|camels|water buffalo", Species)
+    , !grepl("rousette", Species)
+    , !grepl("human", Species)
     ) |>
     left_join(
-      .
-      , raw_data[raw_data$dataset == "africa_country_codes", ]$raw_data[[1]] |>
+        raw_data[raw_data$dataset == "africa_country_codes", ]$raw_data[[1]] |>
         dplyr::rename(country_name = Country, Country = Country_Name)
     ) |>
     dplyr::select(-country_name) |>
@@ -134,16 +145,12 @@ clean_data <- function(raw_data, squeeze_prior, africa_regions, fitting_scale) {
     relocate(Cases, .after = "Species") |>
     filter(!is.na(Country)) |>
     ## Adjusting names of ADM1 regions so they match with the calculated centroids of these regions
-    left_join(
-      .
-      , raw_data[raw_data$dataset == "correcting_ADM1_names_cases", ]$raw_data[[1]]
-    ) |>
+    left_join(raw_data[raw_data$dataset == "correcting_ADM1_names_cases", ]$raw_data[[1]]) |>
     mutate(Region = ifelse(!is.na(Matched_Region), Matched_Region, Region)) |>
     dplyr::select(-Matched_Region) |>
     ## Get the centroids of the ADM1 Regions
     left_join(
-      .
-      , raw_data[raw_data$dataset == "Africa_administrative_boundaries_wa", ]$raw_data[[1]] |>
+        raw_data[raw_data$dataset == "Africa_administrative_boundaries_wa", ]$raw_data[[1]] |>
         rename(Region = region) |>
         mutate(Region = plyr::mapvalues(Region, from = "Nothern Cape", to = "Northern Cape")) |>
         dplyr::select(-X)
@@ -152,15 +159,14 @@ clean_data <- function(raw_data, squeeze_prior, africa_regions, fitting_scale) {
     mutate(lat_lon_basis = ifelse(!is.na(lat), "Region", "Country")) |>
     relocate(lat, lon, lat_lon_basis, .before = "Cases") |>
     left_join(
-      .
-      , raw_data[raw_data$dataset == "Africa_country_boundaries_wa", ]$raw_data[[1]] |>
+        raw_data[raw_data$dataset == "Africa_country_boundaries_wa", ]$raw_data[[1]] |>
         dplyr::select(-c(X, Country_Code)) |>
         rename(lat_c = lat, lon_c = lon, area_c = area)
     ) |>
     mutate(
       lat = ifelse(is.na(lat), lat_c, lat)
-      , lon = ifelse(is.na(lon), lon_c, lon)
-      , area = ifelse(is.na(area), area_c, area)
+    , lon = ifelse(is.na(lon), lon_c, lon)
+    , area = ifelse(is.na(area), area_c, area)
     ) |>
     dplyr::select(-c(lat_c, area_c, lon_c, area))
 
@@ -168,13 +174,13 @@ clean_data <- function(raw_data, squeeze_prior, africa_regions, fitting_scale) {
   rvf_outbreaks_wahis_recent <- raw_data[raw_data$dataset == "rvf_outbreaks_wahis", ]$raw_data[[1]] |>
     dplyr::select(
       species, standardized_taxon_name, country_name, level1_name
-      , outbreak_start_date, longitude, latitude, cases
+    , outbreak_start_date, longitude, latitude, cases
     ) |>
     rename(Country = country_name) |>
     mutate(
       Country = tools::toTitleCase(Country)
-      , outbreak_start_date = as.Date(outbreak_start_date)
-      , Year = format(outbreak_start_date, format = "%Y") |> as.numeric()
+    , outbreak_start_date = as.Date(outbreak_start_date)
+    , Year = format(outbreak_start_date, format = "%Y") |> as.numeric()
     ) |>
     rename(Region = level1_name, Cases = cases, Species = species, lon = longitude, lat = latitude) |>
     mutate(lat_lon_basis = ifelse(!is.na(lat), "From WAHIS")) |>
@@ -183,8 +189,8 @@ clean_data <- function(raw_data, squeeze_prior, africa_regions, fitting_scale) {
     ## dropping a tiny bit of overlap that is already in the Bron data (just a bit from 2020)
     filter(
       Year >= 2020
-      , !(Country == "Libya" & Year == 2020 & Region %in% c("al kufrah", "wadi al hayat", "wadi ash shati'"))
-      , !(Country == "Mauritania" & Year == 2020 & Region %in% c("tagant", "brakna"))
+    , !(Country == "Libya" & Year == 2020 & Region %in% c("al kufrah", "wadi al hayat", "wadi ash shati'"))
+    , !(Country == "Mauritania" & Year == 2020 & Region %in% c("tagant", "brakna"))
     )
 
   ## Combine
@@ -195,10 +201,7 @@ clean_data <- function(raw_data, squeeze_prior, africa_regions, fitting_scale) {
   raw_data[raw_data$dataset == "rvf_outbreaks_wahis", ]$cleaned_data <- rvf_outbreaks_wahis_recent |> list()
 
   raw_data <- raw_data |>
-    rbind(
-      .
-      , tibble(dataset = "rvf_outbreaks", raw_data = NA, cleaned_data = rvf_outbreaks |> list(), summarized_data = NA)
-    )
+    rbind(tibble(dataset = "rvf_outbreaks", raw_data = NA, cleaned_data = rvf_outbreaks |> list(), summarized_data = NA))
 
   raw_data
 

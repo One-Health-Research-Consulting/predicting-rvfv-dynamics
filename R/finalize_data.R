@@ -53,7 +53,7 @@ finalize_data <- function(all_dat, spat_dat, spatial_distance, covs_to_keep) {
       mutate(index = sero_val$index, .before = 1) |>
       dplyr::select(-x, -y)
 
-      sero_joined           <- sero_val |> left_join(., spat_dat.t)
+      sero_joined           <- sero_val |> left_join(spat_dat.t)
       sero_joined$Longitude <- masked_data$centroid$x
       sero_joined$Latitude  <- masked_data$centroid$y
 
@@ -94,12 +94,12 @@ finalize_data <- function(all_dat, spat_dat, spatial_distance, covs_to_keep) {
         ) |>
         mutate(index = sero_val$index, .before = 1)
 
-      sero_val |> left_join(., spat_dat.t)
+      sero_val |> left_join(spat_dat.t)
 
     }
 
   }) |>
-  do.call("rbind", .)
+  (\(x) do.call("rbind", x))()
 
   cov_dat <- cov_dat |>
     dplyr::select(-active_location, -contains("_Location")) |>

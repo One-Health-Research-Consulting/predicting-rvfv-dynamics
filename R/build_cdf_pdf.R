@@ -30,7 +30,7 @@ build_cdf_pdf <- function(preds, fitting_scale, smooth_zeros, smoothness_adjust
     group_by(Method, Quantile) |>
     mutate(Quantile = sapply(Quantile, FUN = function(x) {
       a <- strsplit(x, split = "")[[1]]
-      a[c(-1, -length(a))] |> paste(., collapse = "")
+      a[c(-1, -length(a))] |> paste(collapse = "")
     }) |>
     as.numeric()) |>
     ungroup(Quantile)
@@ -191,7 +191,7 @@ build_cdf_pdf_alt       <- function(preds, fitting_scale, cdfp, uni_point_id_nam
     group_by(Quantile) |>
     mutate(Quantile = sapply(Quantile, FUN = function(x) {
       a <- strsplit(x, split = "")[[1]]
-      a[c(-1, -length(a))] |> paste(., collapse = "")
+      a[c(-1, -length(a))] |> paste(collapse = "")
     }) |>
     as.numeric()) |>
     ungroup(Quantile)
@@ -336,7 +336,7 @@ build_cdf_pdf_alt       <- function(preds, fitting_scale, cdfp, uni_point_id_nam
     summarize(cdf_moments = get_cdf_moments(Prediction, cdf)) |>
     unnest(cdf_moments)
 
-  cdf_summaries <- cdf_summaries |> left_join(., cdf_moments)
+  cdf_summaries <- cdf_summaries |> left_join(cdf_moments)
 
   cdf_vals  <- newDF.f |>
     filter(Prediction %in% cdf_spots) |>

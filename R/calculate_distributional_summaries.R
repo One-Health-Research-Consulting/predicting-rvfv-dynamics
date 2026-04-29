@@ -125,12 +125,12 @@ calculate_distributional_summaries <- function(dat, preds, known_cats, num_out, 
   })
   cdf_moments            <- apply(cdf_matrix, 1, FUN = function(x) {
     get_cdf_moments(cdfgrid, x)
-  }) |> do.call("rbind", .)
+  }) |> (\(x) do.call("rbind", x))()
   dist_from_lin_ord      <- tibble(
     raw_id             = raw_ids
   , dist_from_lin_mean = dist_from_lin_ord_mean
   , dist_from_lin_max  = dist_from_lin_ord_max
-  ) |> bind_cols(., cdf_moments)
+  ) |> bind_cols(cdf_moments)
 
   ## Get most separating CDFs
   sep_df   <- get_extreme_separators(wasserstein_matrix, clusters, 1)
@@ -145,13 +145,13 @@ calculate_distributional_summaries <- function(dat, preds, known_cats, num_out, 
     left_join(tibble(raw_id = names(clusters), clust = unname(clusters)))
 
   clusters.sep <- pred_clusts |>
-    left_join(., sep_df) |>
+    left_join(sep_df) |>
     mutate(extreme_example = ifelse(is.na(cluster), 0, 1)) |>
     dplyr::select(-cluster, -type) |>
-    left_join(., proto_df) |>
+    left_join(proto_df) |>
     mutate(proto_example = ifelse(is.na(cluster), 0, 1)) |>
     dplyr::select(-cluster, -type) |>
-    left_join(., true_labels |>
+    left_join(true_labels |>
      dplyr::select(raw_id, class) |>
      mutate(raw_id = as.character(raw_id))) |>
     rename(raw_id_check = raw_id, predicted_cluster = clust) |>
@@ -159,7 +159,7 @@ calculate_distributional_summaries <- function(dat, preds, known_cats, num_out, 
 
   preds.pred <- preds.cdf |>
     dplyr::select(-pdf) |>
-    left_join(., clusters.sep) |>
+    left_join(clusters.sep) |>
     mutate(
       predicted_cluster = as.factor(predicted_cluster)
     , extreme_example   = as.factor(extreme_example))
@@ -167,9 +167,9 @@ calculate_distributional_summaries <- function(dat, preds, known_cats, num_out, 
   estimated_cluster <- preds.pred |>
     group_by(raw_id_check) |>
     dplyr::slice(1) |>
-    left_join(., preds.uncer) |>
+    left_join(preds.uncer) |>
     rename(raw_id = raw_id_check) |>
-    left_join(., dat)
+    left_join(dat)
 
   ## Create confusion matrix
   conf_mat <- table(Predicted = clusters, True = true_labels$class)

@@ -127,8 +127,8 @@ predict_clusters <- function(
     return(
       tibble(
         bootid      = bootnames[i]
-      , raw_groups  = raw_groups  |> left_join(., smallset) |> list()
-      , rank_groups = rank_groups |> left_join(., smallset) |> list()
+      , raw_groups  = raw_groups  |> left_join(smallset) |> list()
+      , rank_groups = rank_groups |> left_join(smallset) |> list()
       )
     )
 
@@ -163,7 +163,7 @@ predict_clusters <- function(
         grouping
         , from = c(1, 2, 3, 4, 5)
         , to   = c("Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong", "Uncertain")
-      ) |> factor(., levels = c("Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong", "Uncertain"))) |>
+      ) |> factor(levels = c("Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong", "Uncertain"))) |>
     mutate(cat_unc = interaction(grouping, cert_level, sep = "_"))
 
   rank_preds_with_uncer <- predicted_clusters |>
@@ -188,7 +188,7 @@ predict_clusters <- function(
         grouping
       , from = c(1, 2, 3, 4, 5)
       , to   = c("Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong", "Uncertain")
-      ) |> factor(., levels = c("Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong", "Uncertain"))) |>
+      ) |> factor(levels = c("Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong", "Uncertain"))) |>
     mutate(cat_unc = interaction(grouping, cert_level, sep = "_"))
 
   pal_mat       <- cbind(low  = base5, med = base5, high = base5)
@@ -213,7 +213,7 @@ predict_clusters <- function(
   pal_vec        <- as.vector(pal_mat)
   names(pal_vec) <- as.vector(outer(cats, unc_levels, paste, sep = "_"))
 
-  legend_df <- pal_mat |> as.data.frame() |> mutate(Category = rownames(.)) |>
+  legend_df <- pal_mat |> as.data.frame() |> tibble::rownames_to_column("Category") |>
     pivot_longer(-Category, names_to = "Uncertainty", values_to = "Color") |>
     mutate(Uncertainty = factor(Uncertainty, levels = c("low", "med", "high")))
 
@@ -289,7 +289,7 @@ predict_clusters_just_plot <- function(preds, aoa) {
   pal_vec        <- as.vector(pal_mat)
   names(pal_vec) <- as.vector(outer(cats, unc_levels, paste, sep = "_"))
 
-  legend_df <- pal_mat |> as.data.frame() |> mutate(Category = rownames(.)) |>
+  legend_df <- pal_mat |> as.data.frame() |> tibble::rownames_to_column("Category") |>
     pivot_longer(-Category, names_to = "Uncertainty", values_to = "Color") |>
     mutate(Uncertainty = factor(Uncertainty, levels = c("low", "med", "high")))
 

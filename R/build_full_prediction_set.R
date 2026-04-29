@@ -8,12 +8,13 @@
 #' @param species_list species list in the empirical data
 #' @param species species for which to make full-Africa predictions
 #' @param covs_to_keep same covariates as used in the function finalize_data
+#' @param fitting_focus fitting to all non-humans or to humans
 #'
 #' @return tibble of cleaned data
 #' @author Morgan Kain
 #' @export
 
-build_full_prediction_set <- function(dat, model_dat, species_list, species, covs_to_keep) {
+build_full_prediction_set <- function(dat, model_dat, species_list, species, covs_to_keep, fitting_focus) {
 
   dat <- dat |>
     mutate(
@@ -30,7 +31,7 @@ build_full_prediction_set <- function(dat, model_dat, species_list, species, cov
 
   if (species %in% species_list) {
     dat <- dat |> mutate(Species = species, Species_weight = 1)
-  } else if (species == "All") {
+  } else if (species == "non-human") {
     res_w <- compute_species_weights_knn(
         obs_df         = model_dat
       , pred_df        = dat
@@ -44,7 +45,7 @@ build_full_prediction_set <- function(dat, model_dat, species_list, species, cov
       , n_weight_power = 0.5
       , tau            = 5.0
       , chunk_size     = 20000)
-    dat <- dat |> cbind(., res_w$W |> as.data.frame())
+    dat <- dat |> cbind(res_w$W |> as.data.frame())
     dat <- dat |> pivot_longer(cols = all_of(species_list), names_to = "Species", values_to = "Species_weight")
   } else {
     stop("Choose a species used in empirical fitting or All to marginalize over species for predictions")

@@ -53,7 +53,7 @@ compute_aoa <- function(model_fit, training_data, prediction_data.all, threshold
     , dummy = colnames(X_train)[grepl(x, colnames(X_train))]
     )
   }) |>
-  do.call("rbind", .) |>
+  (\(x) do.call("rbind", x))() |>
     rowwise() |>
     mutate(
       dummy_level = sapply(dummy, FUN = function(x) {

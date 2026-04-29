@@ -10,7 +10,7 @@
 
 organize_for_CDFs <- function(all_preds, chunklength) {
 
-  raw_files_list.adj <- all_preds |> ungroup() |> split_tibble(., "chunkid")
+  raw_files_list.adj <- all_preds |> ungroup() |> split_tibble("chunkid")
 
   for_cdf_by_index <- purrr::map(seq_along(raw_files_list.adj), .f = function(z) {
 

@@ -19,7 +19,7 @@ calculate_variable_importance   <- function(fitted_model, dat, num_vars) {
 
   ## Variable Importance
   VIP     <- vip::vip(fitted_model$fitted_model[[1]], num_features = num_vars)
-  imp_tbl <- vip::vi(fitted_model$fitted_model[[1]]) |> dplyr::arrange(., desc(Importance))
+  imp_tbl <- vip::vi(fitted_model$fitted_model[[1]]) |> dplyr::arrange(desc(Importance))
 
   ## Prep the data
   prepped_data <- recipes::bake(
@@ -64,7 +64,7 @@ calculate_variable_importance   <- function(fitted_model, dat, num_vars) {
 compare_vi <- function(variable_importance) {
 
   vi.gg <- variable_importance$top_variables_vip |>
-    do.call("rbind", .) |>
+    (\(x) do.call("rbind", x))() |>
     group_by(Variable) |>
     summarize(
       lwr_imp = quantile(Importance, 0.025)
@@ -85,7 +85,7 @@ compare_vi <- function(variable_importance) {
     }
 
   rf_imp.gg <- variable_importance$pdp_df |>
-    do.call("rbind", .) |>
+    (\(x) do.call("rbind", x))() |>
     mutate(value = as.numeric(value)) %>% {
       ggplot(., aes(value, yhat)) +
         geom_line(aes(colour = as.factor(quantile))) +

@@ -82,7 +82,7 @@ prepare_predictions <- function(preds, points_per_chunk) {
     ungroup() |>
     dplyr::select(-raw_id_seq)
 
-  preds.boot <- preds |> split_tibble(., "bootid")
+  preds.boot <- preds |> split_tibble("bootid")
 
   all.chunks_byboot <- lapply(preds.boot, FUN = function(preds.boot.i) {
 
@@ -91,13 +91,11 @@ prepare_predictions <- function(preds, points_per_chunk) {
   id_names         <- names(id_chunks) |> as.list()
   id_chunks        <- purrr::pmap(.l = list(id_chunks, id_names), .f = function(x, y) {
     data.frame(raw_id_new = x, chunk = y)
-  }) |> do.call("rbind", .)
+  }) |> (\(x) do.call("rbind", x))()
 
   preds.boot.i |>
-    left_join(., id_chunks) |>
-    split_tibble(
-        .
-     , "chunk") |>
+    left_join(id_chunks) |>
+    split_tibble("chunk") |>
        tibble() |>
        rename(chunk = 1)
   })

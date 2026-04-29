@@ -168,7 +168,7 @@ calibrate_cdf_parameters <- function(preds, cdf_params, fitting_scale, nbins, un
 
     ## Calculate the loss metrics
     rownames(cdf_params.t) <- NULL
-    oout                   <- u.m |> cbind(., cdf_params.t[i, ])
+    oout                   <- u.m |> cbind(cdf_params.t[i, ])
     rownames(oout)         <- NULL
     oout
 

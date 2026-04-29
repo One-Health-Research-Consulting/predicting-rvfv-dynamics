@@ -102,14 +102,14 @@ split_data_spatially <- function(data, outer_cell_size_km, target_prop, buffer_k
 
   outer_test  <- outer_test_sf |>
     st_transform(4326) |>
-    mutate(lon = sf::st_coordinates(.)[, 1], lat = sf::st_coordinates(.)[, 2]) |>
+    (\(x) mutate(x, lon = sf::st_coordinates(x)[, 1], lat = sf::st_coordinates(x)[, 2]))() |>
     st_drop_geometry() |>
     select(-row_id__) |>
     dplyr::select(-N)
 
   outer_train <- outer_train_sf |>
     st_transform(4326) |>
-    mutate(lon = sf::st_coordinates(.)[, 1], lat = sf::st_coordinates(.)[, 2]) |>
+    (\(x) mutate(x, lon = sf::st_coordinates(x)[, 1], lat = sf::st_coordinates(x)[, 2]))() |>
     st_drop_geometry() |>
     select(-row_id__) |>
     dplyr::select(-N)
@@ -257,13 +257,13 @@ fold_data_spatially <- function(outer_train, n_folds, min_block_n, buffer_km, se
 
     assess <- assess_sf |>
       sf::st_transform(4326) |>
-      dplyr::mutate(lon = sf::st_coordinates(.)[, 1], lat = sf::st_coordinates(.)[, 2]) |>
+      (\(x) dplyr::mutate(x, lon = sf::st_coordinates(x)[, 1], lat = sf::st_coordinates(x)[, 2]))() |>
       sf::st_drop_geometry() |>
       dplyr::select(-.row, -.row_id__)
 
     analysis <- anal_sf |>
       sf::st_transform(4326) |>
-      dplyr::mutate(lon = sf::st_coordinates(.)[, 1], lat = sf::st_coordinates(.)[, 2]) |>
+      (\(x) dplyr::mutate(x, lon = sf::st_coordinates(x)[, 1], lat = sf::st_coordinates(x)[, 2]))() |>
       sf::st_drop_geometry() |>
       dplyr::select(-.row, -.row_id__)
 
@@ -468,13 +468,13 @@ fold_data_spatially_ss <- function(outer_train, n_folds, min_block_n, buffer_km,
 
     assess <- assess_sf |>
       sf::st_transform(4326) |>
-      dplyr::mutate(lon = sf::st_coordinates(.)[, 1], lat = sf::st_coordinates(.)[, 2]) |>
+      (\(x) dplyr::mutate(x, lon = sf::st_coordinates(x)[, 1], lat = sf::st_coordinates(x)[, 2]))() |>
       sf::st_drop_geometry() |>
       dplyr::select(-.row, -.row_id__)
 
     analysis <- anal_sf |>
       sf::st_transform(4326) |>
-      dplyr::mutate(lon = sf::st_coordinates(.)[, 1], lat = sf::st_coordinates(.)[, 2]) |>
+      (\(x) dplyr::mutate(x, lon = sf::st_coordinates(x)[, 1], lat = sf::st_coordinates(x)[, 2]))() |>
       sf::st_drop_geometry() |>
       dplyr::select(-.row, -.row_id__)
 

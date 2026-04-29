@@ -17,7 +17,7 @@ all_pcas <- purrr::map("separated", .f = function(type) {
     quants <- quants |>
       filter(est_type == type) |>
       pull(all_quantiles) |>
-      do.call("rbind", .)
+      (\(x) do.call("rbind", x))()
 
     ## Extract the matrix of just the quantiles
     Q_prob <- quants |> dplyr::select(contains("%")) |> as.matrix()

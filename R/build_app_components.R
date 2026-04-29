@@ -24,13 +24,12 @@ build_app_components <- function(mapdat, clusts, allcdfs, allpixels, regions, ou
     ) |>
     unnest(cdf_x) |>
     dplyr::select(index, cdf_mean, cdf_var, dist_from_lin_ord_mean, dist_from_lin_ord_max) |>
-    left_join(., allpixels |>
-                group_by(index) |>
-                dplyr::slice(1) |>
-                dplyr::select(index, lat, lon))
+    left_join(allpixels |>
+              group_by(index) |>
+              dplyr::slice(1) |>
+              dplyr::select(index, lat, lon))
 
   #### Add the Country to mapdat -----------------------------------------------------
-  {
     poly_sf <- regions
     pts_df  <- mapdat |> ungroup()
 
@@ -41,8 +40,8 @@ build_app_components <- function(mapdat, clusts, allcdfs, allpixels, regions, ou
       remove = FALSE)
 
     poly_sf <- poly_sf |>
-      filter(st_geometry_type(.) %in% c("POLYGON", "MULTIPOLYGON")) |>
-      filter(!st_is_empty(.)) |>
+      (\(x) filter(x, st_geometry_type(x) %in% c("POLYGON", "MULTIPOLYGON")))() |>
+      (\(x) filter(x, !st_is_empty(x)))() |>
       st_make_valid()
 
     pts_sf <- st_transform(pts_sf, st_crs(poly_sf))
@@ -54,14 +53,14 @@ build_app_components <- function(mapdat, clusts, allcdfs, allpixels, regions, ou
       left = TRUE)
 
     mapdat <- pts_country |> st_drop_geometry()
-  }
+
   mapdat <- mapdat |> filter(!is.na(country), country %notin% c("COM"))
 
   #### Join in the two options for groupings -----------------------------------------
   mapdat <- mapdat |>
-    left_join(., clusts$raw_groups[[1]] |> dplyr::select(index, grouping) |> rename(raw_group = grouping)
+    left_join(clusts$raw_groups[[1]] |> dplyr::select(index, grouping) |> rename(raw_group = grouping)
   ) |>
-    left_join(., clusts$rank_groups[[1]] |> dplyr::select(index, grouping) |> rename(rank_group = grouping)
+    left_join(clusts$rank_groups[[1]] |> dplyr::select(index, grouping) |> rename(rank_group = grouping)
   )
 
   mapdat <- mapdat |> rename(distance_from_uniform = dist_from_lin_ord_mean)
@@ -79,10 +78,10 @@ build_app_components <- function(mapdat, clusts, allcdfs, allpixels, regions, ou
       cdf_at_breaks <- approx(.$x, .$cdf, xout = breaks, rule = 2)$y
       tibble(
         model = unique(.$bootid)
-        , x_left = breaks[-length(breaks)]
-        , x_right = breaks[-1]
-        , x_mid = (breaks[-length(breaks)] + breaks[-1]) / 2
-        , pdf = diff(cdf_at_breaks) / diff(breaks)
+      , x_left = breaks[-length(breaks)]
+      , x_right = breaks[-1]
+      , x_mid = (breaks[-length(breaks)] + breaks[-1]) / 2
+      , pdf = diff(cdf_at_breaks) / diff(breaks)
       )
     }) |>
     ungroup() |>

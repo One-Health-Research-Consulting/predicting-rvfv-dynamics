@@ -4,7 +4,7 @@
 
 ## Split up data frame into list with entries defined by 'col'
 split_tibble <- function(tibble, col = "col") {
-  temp_list <- tibble |> split(., .[, col])
+  temp_list <- split(tibble, tibble[, col])
   ## allow for multiple grouping columns, but drop those entries with no records
   temp_list[(lapply(temp_list, nrow) |> unlist() > 0)]
 }

@@ -12,13 +12,14 @@
 #' @param use_lat_lon identifier to classify fit -- was lat and lon used as covariates
 #' @param lambdas
 #' @param hypergrid_id identifier for the hyper set that was used
+#' @param fitting_focus whether fitting to non-humans or humans
 #' @param outpath where to save files
 #' @param overwrite boolean to decide if to write over a previously saved output
 #' @return Tibble of loss |
 #' @author Morgan Kain
 #' @export
 
-custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale, use_lat_lon, lambdas, hypergrid_id, outpath, overwrite) {
+custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale, use_lat_lon, lambdas, hypergrid_id, fitting_focus, outpath, overwrite) {
 
   workflow.t <- tuning.t$workflow[[1]]
 
@@ -30,7 +31,7 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
     lambda_vec <- lambdas
   } else if (round == "fine") {
     grid.t     <- folds.t$tune_grid[[1]]
-    fitname    <- "all_quants"
+    fitname     <- "all_quants"
   } else {
     stop("Choose fine or coarse for round")
   }
@@ -49,6 +50,8 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
     , paste("grid", "-", fitname, sep = "")
     , "_"
     , fitting_scale
+    , "_"
+    , fitting_focus
     , "_"
     , use_lat_lon
     , "_"
@@ -144,7 +147,7 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
     a |> mutate(quantile = tau, .before = 1)
 
   }) |>
-  do.call("rbind", .)
+  (\(x) do.call("rbind", x))()
 
   cbind(pred_loss, grid.tt) |> mutate(bootid = folds.t$bootid, fold = folds.t$id, .before = 1)
 

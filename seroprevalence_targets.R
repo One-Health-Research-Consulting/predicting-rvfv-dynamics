@@ -76,8 +76,11 @@ data_input_targets <- tar_plan(
 #### A bunch of parameters --------------------------------------------------------
 parameter_targets <- tar_plan(
 
+  ## Fitting focus -- "Human" or "non-human"
+, tar_target(fitting_focus, "Human")
+
   ## Scale to fit on ('logit' or 'prob')
-  tar_target(fitting_scale, "prob")
+, tar_target(fitting_scale, "prob")
 
   ## Whether or not to include lat and lon as covariates
 , tar_target(use_lat_lon, TRUE)
@@ -128,7 +131,7 @@ parameter_targets <- tar_plan(
   , depth_min        = 8
   , depth_max        = 40
     ## Actual number of hyperparameter sets
-  , size             = 250))
+  , size             = 20))
 
   ## Establish which set of parameters to use
 , tar_target(path_to_cov_info, if (fitting_debug) {
@@ -147,7 +150,8 @@ data_processing_targets <- tar_plan(
     raw_data       = imported_data
   , squeeze_prior  = squeezing_prior
   , africa_regions = africa_regions
-  , fitting_scale  = fitting_scale))
+  , fitting_scale   = fitting_scale
+  , fitting_focus   = fitting_focus))
 
   ## Summarize covariate data spatially for the scale of all seroprevalence data
 , tar_target(finalized_data, finalize_data(
@@ -170,13 +174,13 @@ data_processing_targets <- tar_plan(
 , tar_target(sero_data_plot, plot_data(
     model_data          = model_data
   , prepared_covariates = prepared_covariates
-  , finalized_data      = finalized_data))
+  , finalized_data       = finalized_data))
 
   ## Other data plots
 , tar_target(other_data_plots, more_data_plots(
     model_data          = model_data
   , prepared_covariates = prepared_covariates
-  , finalized_data      = finalized_data
+  , finalized_data       = finalized_data
   , africa_regions      = africa_regions))
 
 )
@@ -198,18 +202,21 @@ analysis_prep_targets <- tar_plan(
 
   ## Take a look at the spatial partitioning of the training and test set
 , tar_target(check_splitted_data, {
-    rbind(
+    tdat_for_gg <- rbind(
       splitted_data$outer_train |> mutate(type = "training")
-    , splitted_data$outer_test |> mutate(type = "testing")) %>% {
-      ggplot(., aes(lon, lat)) + geom_point(aes(colour = type)) +
-        scale_colour_brewer(palette = "Dark2")}})
+    , splitted_data$outer_test |> mutate(type = "testing"))
+
+      ggplot(tdat_for_gg, aes(lon, lat)) +
+       geom_point(aes(colour = type)) +
+       scale_colour_brewer(palette = "Dark2")
+  })
 
   ## Build full Africa covaraite set for prediction
 , tar_target(Africa_covariate_set, build_full_prediction_set(
     dat          = prepared_covariates
   , model_dat    = model_data$data_for_fitting[[1]]
   , species_list = unique(model_data$data_for_fitting[[1]]$Species) |> as.character()
-  , species      = "All"
+  , species      = fitting_focus
   , covs_to_keep = path_to_cov_info))
 
   ## Join data for fitting and testing for downstream pipeline steps
@@ -242,18 +249,17 @@ analysis_prep_targets <- tar_plan(
      ## For the most part, I attempted to us "raw_id" throughout as the identifying column to link things,
      ## though point_id may have trickled through in places
     mutate(point_id = seq_len(n())) |>
-    left_join(., purrr::pmap(list(folded_data$rset$splits, folded_data$rset$id)
+    left_join(purrr::pmap(list(folded_data$rset$splits, folded_data$rset$id)
                              , .f = function(x, y) {
                                  tibble(fold_id = y, point_id = x$out_id)
                                 }) |>
-                do.call("rbind", .)) |>
+                bind_rows()) |>
                 filter(!is.na(fold_id))})
 
   ## Take a look at the spatial partitioning of the training folds
 , tar_target(check_folded_data, {
-    train_data_with_fold_id %>% {
-        ggplot(., aes(lon, lat)) + geom_point(aes(colour = fold_id))
-    }})
+     ggplot(train_data_with_fold_id, aes(lon, lat)) + geom_point(aes(colour = fold_id))
+    })
 
   ## Extract the assigned block for each data point, then bootstrap the data and finally
    ## recreate the folds
@@ -265,25 +271,10 @@ analysis_prep_targets <- tar_plan(
 , tar_target(folded_data_boot_unpacked, folded_data_boot |> dplyr::select(-raw_ids) |> unnest(folded_data))
 
   ## Create model "recipe"
-, tar_target(model_recipe, {
-              modrec <- recipe(y ~ ., data = splitted_data$outer_train) |>
-               ## Some extra safety for factors
-               step_string2factor(all_nominal_predictors()) |>
-               step_other(all_nominal_predictors(), threshold = 0.005) |>
-               step_novel(all_nominal_predictors()) |>
-               ## Stripping of very highly correlated predictors and those with low variance
-               step_nzv(all_numeric_predictors()) |>
-               step_corr(all_numeric_predictors(), threshold = 0.95) |>
-               ## Center and scale all numeric predictors
-               step_center(all_numeric_predictors()) |>
-               step_scale(all_numeric_predictors()) |>
-               ## ID columns not to be used in model fitting
-               update_role(block_id, new_role = "id") |>
-               update_role(raw_id, new_role = "id")
-             if (!use_lat_lon) {
-                 modrec <- modrec |> update_role(lon, new_role = "id") |> update_role(lat, new_role = "id")
-                }
-              modrec })
+, tar_target(model_recipe, build_model_recipe(
+    dat          = splitted_data
+  , fitting_focus = fitting_focus
+  , use_lat_lon  = use_lat_lon))
 
   ## Build the hyperparameter grid
 , tar_target(hyperparam_grid, build_hyperparameter_grid(
@@ -304,7 +295,7 @@ analysis_prep_targets <- tar_plan(
   ## Split up for better parallel processing
 , tar_target(hyper_grid, prepared_tuning$tune_grid[[1]] |>
                mutate(index = seq_len(n()), chunk_up = floor(index / 10) + 1) |>
-               split_tibble(., "chunk_up"))
+               split_tibble("chunk_up"))
 
 )
 
@@ -321,10 +312,11 @@ analysis_targets <- tar_plan(
   , folds.t       = folded_data_boot_unpacked
   , grid.t        = hyper_grid
   , round         = "coarse"
-  , fitting_scale = fitting_scale
+  , fitting_scale  = fitting_scale
   , use_lat_lon   = use_lat_lon
   , lambdas       = lambdas
   , hypergrid_id  = hyperparam_grid$grid_id
+  , fitting_focus  = fitting_focus
   , outpath       = "outputs/coarse_grid_tuning"
   , overwrite     = FALSE)
   , pattern       = cross(folded_data_boot_unpacked, hyper_grid)
@@ -658,7 +650,7 @@ prediction_targets <- tar_plan(
       left_join(
         .
       , preds_with_fits_boot |>
-       dplyr::select(bootid, cdf_params)
+        dplyr::select(bootid, cdf_params)
       ) |>
       rowwise() |>
       tar_group()
