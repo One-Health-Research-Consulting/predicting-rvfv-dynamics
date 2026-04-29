@@ -64,7 +64,7 @@ compute_aoa <- function(model_fit, training_data, prediction_data.all, threshold
     ungroup()
 
   var_map <- num_fact |>
-  left_join(., dummy_levels) |>
+  left_join(dummy_levels) |>
     mutate(
       dummy_level = ifelse(is.na(dummy_level), var, dummy_level)
     , dummy       = ifelse(is.na(dummy), var, dummy))
@@ -81,8 +81,8 @@ compute_aoa <- function(model_fit, training_data, prediction_data.all, threshold
     select(dummy_level, weight)
 
   all_var_vals <- var_map |>
-  left_join(., dummy_weights) |>
-    left_join(., allvar_names) |>
+    left_join(dummy_weights) |>
+    left_join(allvar_names) |>
     arrange(index)
 
   ## pull the actual weights now that they are in the right order
@@ -99,8 +99,8 @@ compute_aoa <- function(model_fit, training_data, prediction_data.all, threshold
     warning("Removing zero-variance dummy variables (likely from unseen factor levels in training data): ",
             paste(names(zero_iqr)[zero_iqr], collapse = ", "))
 
-    X_train_mat <- X_train_mat[, !zero_iqr, drop = FALSE]
-    X_pred_mat  <- X_pred_mat[, !zero_iqr, drop = FALSE]
+    X_train_mat  <- X_train_mat[, !zero_iqr, drop = FALSE]
+    X_pred_mat   <- X_pred_mat[, !zero_iqr, drop = FALSE]
     sqrt_weights <- sqrt_weights[!zero_iqr]
 
     unseen_dummies <- names(zero_iqr)[zero_iqr]
@@ -131,13 +131,13 @@ compute_aoa <- function(model_fit, training_data, prediction_data.all, threshold
   mdist <- mahalanobis(X_pred_k, center = mu, cov = Sigma)
 
   ## Compute chi-squared threshold
-  p         <- ncol(X_train_w)
+  p     <- ncol(X_train_w)
 
   ## With Mahalanobis the threshold based on chi-squared quantiles, e.g., with p = 0.95
   ## this gives a 95% confidence region in the multivariate covariate space
   threshold <- qchisq(threshold_p, df = p)
   ## Identify points inside of the AOA
-  aoa_flag <- data.frame(distance = mdist) |> mutate(aoa_flag = ifelse(distance <= threshold, 1, 0))
+  aoa_flag   <- data.frame(distance = mdist) |> mutate(aoa_flag = ifelse(distance <= threshold, 1, 0))
 
   ## Also flag areas for prediction with a level of a factor not seen in the training data
   if (any(zero_iqr)) {

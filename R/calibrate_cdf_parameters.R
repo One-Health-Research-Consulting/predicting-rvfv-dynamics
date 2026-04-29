@@ -10,7 +10,7 @@
 
 generate_fold_level_predictions <- function(folds.t, workfl, lambda_selected, use_lat_lon, fitting_scale, hypergrid_id) {
 
-  workflow.t <- workfl[[1]]
+  workflow.t  <- workfl[[1]]
   best_set.t <- folds.t$pars[[1]]
 
 ## Fit model to the given fold for all quantiles
@@ -96,7 +96,7 @@ calibrate_cdf_parameters <- function(preds, cdf_params, fitting_scale, nbins, un
     ## Build the cdfs
     built_cdfs <- build_cdf_pdf(
         preds             = tibble(chunk = preds |> list())
-      , fitting_scale     = fitting_scale
+      , fitting_scale      = fitting_scale
       , smooth_zeros      = cdf_params.t[i, ]$smooth_zeros
       , smoothness_adjust = cdf_params.t[i, ]$smoothness_adjust
       , sero_at_zero      = cdf_params.t[i, ]$sero_at_zero
@@ -153,10 +153,7 @@ calibrate_cdf_parameters <- function(preds, cdf_params, fitting_scale, nbins, un
       dplyr::slice(1) |>
       filter(raw_id %in% needed_raw_y) |>
       dplyr::select(raw_id, y) |>
-      left_join(
-        data.frame(raw_id = needed_raw_y)
-      , .
-      ) |>
+      right_join(data.frame(raw_id = needed_raw_y)) |>
       pull(y)
 
     Fhat <- Fhat |> dplyr::select(-!!uni_point_id_name) |> as.matrix()

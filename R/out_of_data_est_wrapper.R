@@ -13,15 +13,16 @@
 #' @author Morgan Kain
 #' @export
 
-out_of_data_est_wrapper <- function(xy_piece, xy_chunked, mod_preds, outpath, overwrite) {
+out_of_data_est_wrapper <- function(xy_piece, xy_chunked, mod_preds, fitting_focus, outpath, overwrite) {
 
   xy_row    <- xy_piece$chunksval
   boot_mods <- (mod_preds |> filter(bootid == xy_piece$bootid) |> pull(fitted_models))[[1]]
 
   predpath <- predict_model_all_A(
-    fitted_model_tib = boot_mods
+      fitted_model_tib  = boot_mods
     , xy_piece         = xy_piece
     , predict_data     = xy_chunked |> filter(chunk_id == xy_row) |> pull(chunk)
+    , fitting_focus     = fitting_focus
     , outpath          = outpath
     , overwrite        = overwrite
   )
@@ -42,17 +43,19 @@ out_of_data_est_wrapper <- function(xy_piece, xy_chunked, mod_preds, outpath, ov
 #' @author Morgan Kain
 #' @export
 
-predict_model_all_A <- function(fitted_model_tib, xy_piece, predict_data, outpath, overwrite) {
+predict_model_all_A <- function(fitted_model_tib, xy_piece, predict_data, fitting_focus, outpath, overwrite) {
 
   predict_data <- predict_data[[1]]
 
   ## Set filenames
   save_filename <- paste(
-    outpath
+      outpath
     , "boot_"
     , xy_piece$bootid
     , "_chunk_"
     ,  xy_piece$chunksval
+    , "_"
+    , fitting_focus
     , ".parquet"
     , sep = "")
 
@@ -90,11 +93,10 @@ predict_model_all_A <- function(fitted_model_tib, xy_piece, predict_data, outpat
 
     cleanedvals <- tibble(
       bootid     = fitted_model_tib$bootid[1]
-      , Prediction = pred_q$predictions[, 1]
+    , Prediction = pred_q$predictions[, 1]
     ) |> bind_cols(
         predict_data |>
-        dplyr::select(point_id, index, Species_weight)
-     , .) |>
+        dplyr::select(point_id, index, Species_weight)) |>
       group_by(index) |>
       mutate(Prediction_S = weighted.mean(Prediction, Species_weight), .after = Prediction) |>
       group_by(index) |>
@@ -111,7 +113,7 @@ predict_model_all_A <- function(fitted_model_tib, xy_piece, predict_data, outpat
 
   all_preds <- all_preds |>
     mutate(bootid = fitted_model_tib$bootid[1], .before = 1) |>
-    bind_cols(predict_data |> group_by(index) |> dplyr::slice(1) |> ungroup() |> dplyr::select(point_id, index), .)
+    bind_cols(predict_data |> group_by(index) |> dplyr::slice(1) |> ungroup() |> dplyr::select(point_id, index))
 
   write_parquet(all_preds, save_filename, compression = "gzip", compression_level = 5)
 
@@ -132,7 +134,7 @@ predict_model_all_A <- function(fitted_model_tib, xy_piece, predict_data, outpat
 #' @author Morgan Kain
 #' @export
 
-predict_model_all_B <- function(preds_tib, cdf_params, fitting_scale, outpath1, outpath2, overwrite) {
+predict_model_all_B <- function(preds_tib, cdf_params, fitting_scale, outpath1, outpath2, fitting_focus, overwrite) {
 
   preds_tib <- preds_tib[[1]]
 
@@ -141,6 +143,8 @@ predict_model_all_B <- function(preds_tib, cdf_params, fitting_scale, outpath1, 
     outpath1
     , "chunk_"
     , preds_tib$chunk_up[1]
+    , "_"
+    , fitting_focus
     , ".parquet"
     , sep = "")
 
@@ -148,6 +152,8 @@ predict_model_all_B <- function(preds_tib, cdf_params, fitting_scale, outpath1, 
     outpath2
     , "chunk_"
     , preds_tib$chunk_up[1]
+    , "_"
+    , fitting_focus
     , ".parquet"
     , sep = "")
 

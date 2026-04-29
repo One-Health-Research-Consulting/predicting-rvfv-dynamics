@@ -298,8 +298,8 @@ build_cdf_pdf_alt       <- function(preds, fitting_scale, cdfp, uni_point_id_nam
       ## Get the cdf on natural, natural scale
       newDF <- data.frame(
         point_id    = uni_point_id[i]
-        , Prediction  = predvec
-        , cdf         = cdfvec
+      , Prediction  = predvec
+      , cdf         = cdfvec
       ) |> rename(!!uni_point_id_name := point_id)
 
       newDF <- newDF |> mutate(Prediction = round(Prediction, 3))
@@ -310,9 +310,9 @@ build_cdf_pdf_alt       <- function(preds, fitting_scale, cdfp, uni_point_id_nam
 
       tibble(
         bootid = tboot
-        , !!sym(uni_point_id_name) := uni_point_id[i]
-        , index = dat_to_fit2$index[1]
-        , Prediction = NA, cdf = NA, pdf = NA)
+      , !!sym(uni_point_id_name) := uni_point_id[i]
+      , index = dat_to_fit2$index[1]
+      , Prediction = NA, cdf = NA, pdf = NA)
 
     }
 
@@ -328,7 +328,7 @@ build_cdf_pdf_alt       <- function(preds, fitting_scale, cdfp, uni_point_id_nam
     group_by(bootid, index, id_by_boot) |>
     summarize(
       dist_from_lin_ord_mean = mean(cdf - Prediction)
-      , dist_from_lin_ord_max  = max(cdf - Prediction)
+    , dist_from_lin_ord_max  = max(cdf - Prediction)
     )
 
   cdf_moments <- newDF.f |>
@@ -342,7 +342,7 @@ build_cdf_pdf_alt       <- function(preds, fitting_scale, cdfp, uni_point_id_nam
     filter(Prediction %in% cdf_spots) |>
     mutate(Prediction = plyr::mapvalues(Prediction, from = cdf_spots, to = cdf_names)) |>
     pivot_wider(names_from = Prediction, values_from = cdf) |>
-    left_join(., cdf_summaries)
+    left_join(cdf_summaries)
 
   ## save the summaries
   write_parquet(cdf_vals, save_filename1, compression = "gzip", compression_level = 5)

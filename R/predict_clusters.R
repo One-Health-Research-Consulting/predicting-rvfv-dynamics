@@ -31,26 +31,36 @@ predict_clusters <- function(
   , high_cert_cutoff, mid_cert_cutoff, low_cert_cutoff
   ) {
 
-  lwr_dens <- preds |> group_by(index) |> filter(Prediction == lwr[2]) |>
-    dplyr::select(-Prediction) |> ungroup() |>
+  lwr_dens <- preds |>
+    group_by(index) |>
+    filter(Prediction == lwr[2]) |>
+    dplyr::select(-Prediction) |>
+    ungroup() |>
     mutate(density = "lwr", .after = "index")
-  mid_dens <- preds |> group_by(index) |> filter(Prediction >= mid[1], Prediction <= mid[2]) |>
+  mid_dens <- preds |>
+    group_by(index) |>
+    filter(Prediction >= mid[1], Prediction <= mid[2]) |>
     filter(Prediction %in% c(min(Prediction), max(Prediction))) |>
     arrange(Prediction, .by_group = TRUE) |>
     summarize(across(matches("^\\d+$"), ~ .x[2] - .x[1])) |>
     mutate(density = "mid", .after = "index")
-  upr_dens <- preds |> group_by(index) |> filter(Prediction >= upr[1], Prediction <= upr[2]) |>
+  upr_dens <- preds |>
+    group_by(index) |>
+    filter(Prediction >= upr[1], Prediction <= upr[2]) |>
     filter(Prediction %in% c(min(Prediction), max(Prediction))) |>
     arrange(Prediction, .by_group = TRUE) |>
     summarize(across(matches("^\\d+$"), ~ .x[2] - .x[1])) |>
     mutate(density = "upr", .after = "index")
 
-  lwr_dens_rank <- lwr_dens |> mutate(across(matches("^\\d+$"), rank)) |>
-    mutate(across(matches("^\\d+$"), ~./n()))
-  mid_dens_rank <- mid_dens |> mutate(across(matches("^\\d+$"), rank)) |>
-    mutate(across(matches("^\\d+$"), ~./n()))
-  upr_dens_rank <- upr_dens |> mutate(across(matches("^\\d+$"), rank)) |>
-    mutate(across(matches("^\\d+$"), ~./n()))
+  lwr_dens_rank <- lwr_dens |>
+    mutate(across(matches("^\\d+$"), rank)) |>
+    mutate(across(matches("^\\d+$"), ~. / n()))
+  mid_dens_rank <- mid_dens |>
+    mutate(across(matches("^\\d+$"), rank)) |>
+    mutate(across(matches("^\\d+$"), ~. / n()))
+  upr_dens_rank <- upr_dens |>
+    mutate(across(matches("^\\d+$"), rank)) |>
+    mutate(across(matches("^\\d+$"), ~. / n()))
 
   ## Just extract out the lat lon for each index
   smallset <- dat |>
@@ -92,12 +102,17 @@ predict_clusters <- function(
       mutate(mode_at_0 = ifelse(x_mid == min(x_mid), 1, 0)) |>
       dplyr::select(index, mode_at_0)
 
-    raw_groups <- lwr_dens |> dplyr::select(index, density, !!bootnames[i]) |>
-      rbind(mid_dens |> dplyr::select(index, density, !!bootnames[i])) |>
-      rbind(upr_dens |> dplyr::select(index, density, !!bootnames[i])) |>
+    raw_groups <- lwr_dens |>
+      dplyr::select(index, density, !!bootnames[i]) |>
+      rbind(
+        mid_dens |>
+        dplyr::select(index, density, !!bootnames[i])) |>
+      rbind(
+        upr_dens |>
+        dplyr::select(index, density, !!bootnames[i])) |>
       group_by(index) |>
       pivot_wider(names_from = density, values_from = !!bootnames[i]) |>
-      left_join(., mode_at_0) |>
+      left_join(mode_at_0) |>
       mutate(
         grouping = ifelse(mid >= mid_d & mode_at_0 == 0, 4, ifelse(mid >= mid_d & mode_at_0 != 0, 3, 5)) ## Endemic or Intermediate
       , grouping = ifelse(mid < mid_d & lwr >= lwr_dl & upr <= upr_d, 1, grouping) ## Epidemic-Low
@@ -108,12 +123,17 @@ predict_clusters <- function(
       mutate(grouping = factor(grouping, levels = c(1, 2, 3, 4, 5))) |>
       mutate(bootid = bootnames[i], .before = 1)
 
-    rank_groups <- lwr_dens_rank |> dplyr::select(index, density, !!bootnames[i]) |>
-      rbind(mid_dens_rank |> dplyr::select(index, density, !!bootnames[i])) |>
-      rbind(upr_dens_rank |> dplyr::select(index, density, !!bootnames[i])) |>
+    rank_groups <- lwr_dens_rank |>
+      dplyr::select(index, density, !!bootnames[i]) |>
+      rbind(
+        mid_dens_rank |>
+        dplyr::select(index, density, !!bootnames[i])) |>
+      rbind(
+        upr_dens_rank |>
+        dplyr::select(index, density, !!bootnames[i])) |>
       group_by(index) |>
       pivot_wider(names_from = density, values_from = !!bootnames[i]) |>
-      left_join(., mode_at_0) |>
+      left_join(mode_at_0) |>
       mutate(
         grouping = ifelse(mid >= mid_r & mode_at_0 == 0, 4, ifelse(mid >= mid_r & mode_at_0 != 0, 3, 5)) ## Endemic or Intermediate
       , grouping = ifelse(mid < mid_r & lwr >= lwr_rl & upr <= upr_r, 1, grouping) ## Epidemic-Low
@@ -124,13 +144,11 @@ predict_clusters <- function(
       mutate(grouping = factor(grouping, levels = c(1, 2, 3, 4, 5))) |>
       mutate(bootid = bootnames[i], .before = 1)
 
-    return(
       tibble(
         bootid      = bootnames[i]
       , raw_groups  = raw_groups  |> left_join(smallset) |> list()
       , rank_groups = rank_groups |> left_join(smallset) |> list()
       )
-    )
 
   }) |>
     bind_rows()
@@ -161,9 +179,10 @@ predict_clusters <- function(
     mutate(
       grouping = plyr::mapvalues(
         grouping
-        , from = c(1, 2, 3, 4, 5)
-        , to   = c("Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong", "Uncertain")
-      ) |> factor(levels = c("Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong", "Uncertain"))) |>
+      , from = c(1, 2, 3, 4, 5)
+      , to   = c("Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong", "Uncertain")
+      ) |>
+      factor(levels = c("Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong", "Uncertain"))) |>
     mutate(cat_unc = interaction(grouping, cert_level, sep = "_"))
 
   rank_preds_with_uncer <- predicted_clusters |>
@@ -188,7 +207,8 @@ predict_clusters <- function(
         grouping
       , from = c(1, 2, 3, 4, 5)
       , to   = c("Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong", "Uncertain")
-      ) |> factor(levels = c("Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong", "Uncertain"))) |>
+      ) |>
+      factor(levels = c("Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong", "Uncertain"))) |>
     mutate(cat_unc = interaction(grouping, cert_level, sep = "_"))
 
   pal_mat       <- cbind(low  = base5, med = base5, high = base5)
@@ -213,7 +233,9 @@ predict_clusters <- function(
   pal_vec        <- as.vector(pal_mat)
   names(pal_vec) <- as.vector(outer(cats, unc_levels, paste, sep = "_"))
 
-  legend_df <- pal_mat |> as.data.frame() |> tibble::rownames_to_column("Category") |>
+  legend_df <- pal_mat |>
+    as.data.frame() |>
+    tibble::rownames_to_column("Category") |>
     pivot_longer(-Category, names_to = "Uncertainty", values_to = "Color") |>
     mutate(Uncertainty = factor(Uncertainty, levels = c("low", "med", "high")))
 
@@ -224,23 +246,18 @@ predict_clusters <- function(
     theme_minimal() +
     ylab("Transmission Regime")
 
-  gg.1A <- raw_preds_with_uncer %>% {
-    ggplot(., aes(lon, lat)) +
+  gg.1A <- ggplot(raw_preds_with_uncer, aes(lon, lat)) +
       geom_tile(aes(fill = cat_unc), colour = NA) +
       scale_fill_manual(values = pal_vec, name = "Category × uncertainty") +
       theme_minimal() +
       theme(legend.position = "none")
-  }
 
-  gg.1B <- rank_preds_with_uncer %>% {
-    ggplot(., aes(lon, lat)) +
+  gg.1B <- ggplot(rank_preds_with_uncer, aes(lon, lat)) +
       geom_tile(aes(fill = cat_unc), colour = NA) +
       scale_fill_manual(values = pal_vec, name = "Category × uncertainty") +
       theme_minimal() +
       theme(legend.position = "none")
-  }
 
-  return(
     tibble(
       raw_preds_with_uncer  = raw_preds_with_uncer |> list()
     , rank_preds_with_uncer = rank_preds_with_uncer |> list()
@@ -248,14 +265,13 @@ predict_clusters <- function(
     , gg.raw                = gg.1A |> list()
     , gg.rank               = gg.1B |> list()
     )
-  )
 
 }
 
 ## Function for just plotting used for just supplemental figures (see scr/Figure_SXX.R)
 predict_clusters_just_plot <- function(preds, aoa) {
 
-  preds %<>% left_join(aoa |> dplyr::select(index, aoa_flag))
+  preds <- preds |> left_join(aoa |> dplyr::select(index, aoa_flag))
 
   ## Build the color pallete
   base5      <- c("seagreen2", "#65A369", "#AA718E", "orchid3", "firebrick3")
@@ -289,7 +305,9 @@ predict_clusters_just_plot <- function(preds, aoa) {
   pal_vec        <- as.vector(pal_mat)
   names(pal_vec) <- as.vector(outer(cats, unc_levels, paste, sep = "_"))
 
-  legend_df <- pal_mat |> as.data.frame() |> tibble::rownames_to_column("Category") |>
+  legend_df <- pal_mat |>
+    as.data.frame() |>
+    tibble::rownames_to_column("Category") |>
     pivot_longer(-Category, names_to = "Uncertainty", values_to = "Color") |>
     mutate(Uncertainty = factor(Uncertainty, levels = c("low", "med", "high")))
 
@@ -300,7 +318,7 @@ predict_clusters_just_plot <- function(preds, aoa) {
     theme_minimal() +
     ylab("Transmission Regime")
 
-  preds %<>%
+  preds <- preds |>
     mutate(
       cat_unc = as.character(cat_unc)
     , aoa_flag = as.character(aoa_flag)
@@ -308,20 +326,16 @@ predict_clusters_just_plot <- function(preds, aoa) {
 
   pal_vec2 <- c(pal_vec, c("Outside of AOA" = "#000000"))
 
-  gg.1 <- preds %>% {
-    ggplot(., aes(lon, lat)) +
+  gg.1 <- ggplot(preds, aes(lon, lat)) +
       geom_tile(aes(fill = cat_unc), colour = NA) +
       scale_fill_manual(values = pal_vec2, name = "Category × uncertainty") +
       theme_minimal() +
       theme(legend.position = "none") +
       xlab("Longitude") + ylab("Latitude")
-  }
 
-  return(
     tibble(
         map.gg      = gg.1 |> list()
       , legend.gg   = gg.2 |> list()
     )
-  )
 
 }

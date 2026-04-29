@@ -131,7 +131,7 @@ parameter_targets <- tar_plan(
   , depth_min        = 8
   , depth_max        = 40
     ## Actual number of hyperparameter sets
-  , size             = 20))
+  , size             = 250))
 
   ## Establish which set of parameters to use
 , tar_target(path_to_cov_info, if (fitting_debug) {
@@ -337,7 +337,7 @@ analysis_targets <- tar_plan(
    ## best overall fitted cdf
 , tar_target(second_grid_rf, build_fine_grid(
     coarse_tune = tuned_model_rf
-  , grid_size   = 15) |>
+  , grid_size   = 20) |>
     rowwise() |>
     mutate(sample.fraction = min(sample.fraction, 0.98)) |>
     ungroup() |>
@@ -354,10 +354,11 @@ analysis_targets <- tar_plan(
   , folds.t       = folded_data_boot_for_fine
   , grid.t        = NULL
   , round         = "fine"
-  , fitting_scale = fitting_scale
+  , fitting_scale  = fitting_scale
   , use_lat_lon   = use_lat_lon
   , lambdas       = NULL
   , hypergrid_id  = hyperparam_grid$grid_id
+  , fitting_focus  = fitting_focus
   , outpath       = "outputs/fine_grid_tuning"
   , overwrite     = FALSE)
   , pattern       = map(folded_data_boot_for_fine)
@@ -378,7 +379,7 @@ analysis_targets <- tar_plan(
    ## set with no withheld data
 , tar_target(selected_best_rf, {
    best.t <- select_best(loss_measures = tuned_model_rf_fine)
-   best.t |> left_join(., folded_data_boot |> dplyr::select(-folded_data)) })
+   best.t |> left_join(folded_data_boot |> dplyr::select(-folded_data)) })
 
   ## Of all tuning with all lambda, just extract out lambda_selected
 , tar_target(best_for_prediction, selected_best_rf |> filter(lambda == lambda_selected))
@@ -394,10 +395,11 @@ analysis_targets <- tar_plan(
     as.data.frame() |>
     mutate(index = seq_len(n())) |>
     mutate(chunk_up = floor(index / 30) + 1) |>
-    split_tibble(
-        .
-      , "chunk_up") |>
-      unname())
+    split_tibble("chunk_up") |>
+    unname())
+
+   ## Shorten CDF parameters for debugging purposes
+, tar_target(cdf_parameters_DEBUG, lapply(cdf_parameters, FUN = function(x) x[sample(5), ]))
 
    ## folded data and tuning grid for fine tuning
 , tar_target(folded_data_boot_for_preds, {
@@ -406,11 +408,11 @@ analysis_targets <- tar_plan(
 
    ## Predictions per fold to be the predictions for the CDF calibration
 , tar_target(fold_level_predictions, generate_fold_level_predictions(
-    folds.t          = folded_data_boot_for_preds
+    folds.t         = folded_data_boot_for_preds
   , workfl           = prepped_workflow_only$workflow
-  , use_lat_lon      = use_lat_lon
+  , use_lat_lon     = use_lat_lon
   , fitting_scale    = fitting_scale)
-  , pattern          = map(folded_data_boot_for_preds))
+  , pattern         = map(folded_data_boot_for_preds))
 
    ## Further data structure building for parallel processing
 , tar_target(fold_level_predictions_for_parallel, {
@@ -422,13 +424,13 @@ analysis_targets <- tar_plan(
     mutate(raw_id_new = paste(raw_id, raw_id_seq, sep = "-"), .after = raw_id) |>
     ungroup() |>
     dplyr::select(-raw_id_seq) |>
-    split_tibble(., "bootid") })
+    split_tibble("bootid") })
 
   ## Do the cdf construction and PIT calculation for CDF calibration
 , tar_target(calibrated_cdf_parameters, calibrate_cdf_parameters(
     preds             = fold_level_predictions_for_parallel
   , cdf_params        = cdf_parameters
-  , fitting_scale     = fitting_scale
+  , fitting_scale      = fitting_scale
   , nbins             = 30
   , uni_point_id_name = "raw_id_new")
   , pattern           = cross(fold_level_predictions_for_parallel, cdf_parameters))
@@ -451,12 +453,13 @@ analysis_targets <- tar_plan(
     fit_model_rf(
       best_set.t    = selected_best_rf
     , train_data    = splitted_data$outer_train
-    , workfl        = prepped_workflow_only$workflow
+    , workfl         = prepped_workflow_only$workflow
     , purpose       = "evaluation"
     , model_def     = NULL
-    , fitting_scale = fitting_scale
+    , fitting_scale  = fitting_scale
     , use_lat_lon   = use_lat_lon
     , hypergrid_id  = hyperparam_grid$grid_id
+    , fitting_focus  = fitting_focus
     , outpath       = "outputs/fitted_models"
     , overwrite     = FALSE)
     , pattern       = map(selected_best_rf)
@@ -468,12 +471,13 @@ analysis_targets <- tar_plan(
     fit_model_rf(
       best_set.t    = best_for_prediction
     , train_data    = splitted_data$outer_train
-    , workfl        = prepped_workflow_only$workflow
+    , workfl         = prepped_workflow_only$workflow
     , purpose       = "prediction"
     , model_def     = NULL
-    , fitting_scale = fitting_scale
+    , fitting_scale  = fitting_scale
     , use_lat_lon   = use_lat_lon
     , hypergrid_id  = hyperparam_grid$grid_id
+    , fitting_focus  = fitting_focus
     , outpath       = "outputs/fitted_models"
     , overwrite     = FALSE)
     , pattern       = map(best_for_prediction)
@@ -483,17 +487,18 @@ analysis_targets <- tar_plan(
   ## Extract out just the model fitted to the main dataset for VI, not all bootstraps
 , tar_target(selected_best_rf_for_VI, selected_best_rf |> filter(bootid == 0))
 
-  ## Fit with adjusted model for variable importance
+  ## Fit with adjusted model for variable importance for just main data
 , tar_target(fitted_model_rf_for_VI_files,
     fit_model_rf(
       best_set.t    = selected_best_rf_for_VI
     , train_data    = splitted_data$outer_train
-    , workfl        = NULL
+    , workfl         = NULL
     , purpose       = "VI"
     , model_def     = model_recipe
-    , fitting_scale = fitting_scale
+    , fitting_scale  = fitting_scale
     , use_lat_lon   = use_lat_lon
     , hypergrid_id  = hyperparam_grid$grid_id
+    , fitting_focus  = fitting_focus
     , outpath       = "outputs/fitted_models"
     , overwrite     = FALSE)
     , pattern       = map(selected_best_rf_for_VI)
@@ -507,10 +512,10 @@ analysis_targets <- tar_plan(
       as.numeric()
      ) |>
      left_join(
-       .
-     , folded_data_boot |> dplyr::select(-folded_data)
+        folded_data_boot |>
+        dplyr::select(-folded_data)
      ) |>
-     split_tibble(., "bootid")})
+     split_tibble("bootid")})
 
   ## Build a data structure where fitted models are separated by bootstrap
 , tar_target(fitted_models_for_prediction_by_bootid, {
@@ -519,22 +524,19 @@ analysis_targets <- tar_plan(
        as.numeric()
      ) |>
      left_join(
-       .
-     , folded_data_boot |> dplyr::select(-folded_data)
-     ) |>
-     split_tibble(., "bootid")})
+        folded_data_boot |>
+        dplyr::select(-folded_data)) |>
+     split_tibble("bootid")})
 
-  ## Build a data structure where fitted models are separated by bootstrap
-, tar_target(fitted_models_for_VI_by_bootid, {
+  ## Build the needed data structure (but don't need to split by bootid for VI
+   ## becuase use bootid == 0)
+, tar_target(fitted_models_for_VI, {
      tibble(mod_path = fitted_model_rf_for_VI_files) |>
      mutate(bootid = str_extract(mod_path, "(?<=bootid-)\\d+(?=-)") |>
        as.numeric()
      ) |>
-     left_join(
-        .
-     , folded_data_boot |>
-       dplyr::select(-folded_data)
-    )})
+     left_join(folded_data_boot |> dplyr::select(-folded_data))
+     })
 
 )
 
@@ -545,8 +547,8 @@ prediction_setup_targets <- tar_plan(
   ## Make predictions for the full dataset, but make note if they are test or not
   tar_target(model_preds_evaluation, predict_model(
     fitted_model_tib = fitted_models_for_evaluation_by_bootid
-  , predict_data     = model_data_updated)
-  , pattern          = map(fitted_models_for_evaluation_by_bootid))
+  , predict_data    = model_data_updated)
+  , pattern         = map(fitted_models_for_evaluation_by_bootid))
 
   ## Break up for dynamic branching
 , tar_target(prepared_predictions_evaluation, {
@@ -556,13 +558,13 @@ prediction_setup_targets <- tar_plan(
   ## Generate cdfs and pdfs for all data points for all modeling methods
 , tar_target(built_cdf_pdf, build_cdf_pdf_wrapper(
     preds             = prepared_predictions_evaluation
-  , fitting_scale     = fitting_scale
+  , fitting_scale      = fitting_scale
   , uni_point_id_name = "raw_id_new"
   , debugging         = FALSE)
   , pattern           = map(prepared_predictions_evaluation))
 
   ## Split by bootid for PIT
-, tar_target(built_cdf_pdf_boot, built_cdf_pdf |> split_tibble(., "bootid"))
+, tar_target(built_cdf_pdf_boot, built_cdf_pdf |> split_tibble("bootid"))
 
   ## Estimates for all training and test data (all empirical data)
 , tar_target(distributional_summaries_all, {
@@ -574,38 +576,30 @@ prediction_setup_targets <- tar_plan(
    , clust_number = "optimal")
    fullout |> dplyr::select(bootid, dist_from_lin, )
    }
-  , pattern      = map(built_cdf_pdf_boot))
+  , pattern       = map(built_cdf_pdf_boot))
 
   ## For dynamic branching build small "chunks" of covariates that cover all of Africa
 , tar_target(xy_chunked
    , tibble(
       chunk = Africa_covariate_set |>
+        #filter(lat <= -22, lon <= 40) |>
         mutate(Species = factor(Species, levels = levels(model_data_updated$Species))) |>
         mutate(N_as_pred = log(100), Outbreak_Numeric = NA) |>
         mutate(y = NA, .after = index) |>
         ## irrelevant because this is just an index column and it means nothing for out of sample predictions
         mutate(chunk_up = floor(index / 2500) + 1, raw_id = 1, .after = index) |>
-        split_tibble(
-            .
-          , "chunk_up") |>
+        split_tibble("chunk_up") |>
           unname()) |>
         mutate(chunk_id = seq_len(n())) |>
         group_by(chunk_id) |>
         tar_group()
       , iteration = "group")
 
-  ## Estimated groupings for the empirical data, summarized in a few ways
-, tar_target(distribution_exploration, explore_estimated_distributions(
-    dist_sum = clusters_rf
-  , raw_dat  = (partially_cleaned_data |> filter(dataset == "seroprevalence_data") |> pull(cleaned_data))[[1]]))
-
 ## Reduce the size of the object to just the few fields needed for the finalized choice for model predictions
 , tar_target(preds_with_fits_boot, {
   tibble(bootid = names(fitted_models_for_prediction_by_bootid), fitted_models = fitted_models_for_prediction_by_bootid) |>
     mutate(bootid = as.numeric(bootid)) |>
-    left_join(
-        .
-      , best_cdf_param_set |>
+    left_join(best_cdf_param_set |>
       nest(cdf_params = -bootid)
      ) |>
     group_by(bootid) |>
@@ -622,7 +616,7 @@ prediction_targets <- tar_plan(
    ## predictions from the fitted models
   tar_target(xy_chunked_alt, {
     tibble(bootid = unique(preds_with_fits_boot$bootid)) |>
-      cross_join(., tibble(chunksval = seq_len(nrow(xy_chunked)))) |>
+      cross_join(tibble(chunksval = seq_len(nrow(xy_chunked)))) |>
       rowwise() |>
       tar_group()
       }
@@ -630,14 +624,15 @@ prediction_targets <- tar_plan(
 
   ## make the predictions and save parquet files
 , tar_target(raw_predictions, out_of_data_est_wrapper(
-    xy_piece   = xy_chunked_alt
-  , xy_chunked = xy_chunked
-  , mod_preds  = preds_with_fits_boot
-  , outpath    = "outputs/predictions_raw/"
-  , overwrite  = FALSE)
-  , pattern    = map(xy_chunked_alt)
-  , error      = "null"
-  , format     = "file")
+    xy_piece     = xy_chunked_alt
+  , xy_chunked   = xy_chunked
+  , mod_preds    = preds_with_fits_boot
+  , fitting_focus = fitting_focus
+  , outpath      = "outputs/predictions_raw/"
+  , overwrite    = FALSE)
+  , pattern      = map(xy_chunked_alt)
+  , error        = "null"
+  , format       = "file")
 
   ## link the saved parquet files of the saved fits to id columns and cdf_parameters for fitting cdfs
 , tar_target(raw_files_list, {
@@ -645,11 +640,11 @@ prediction_targets <- tar_plan(
       rowwise() |>
       mutate(bootid = strsplit(fpath, "boot_")[[1]][2], chunkid = strsplit(fpath, "chunk_")[[1]][2]) |>
       mutate(bootid = strsplit(bootid, "_")[[1]][1], chunkid = strsplit(chunkid, ".parquet")[[1]][1]) |>
+      mutate(Species = strsplit(chunkid, "_")[[1]][2], chunkid = strsplit(chunkid, "_")[[1]][1]) |>
       mutate(bootid = as.numeric(bootid), chunkid = as.numeric(chunkid)) |>
       ungroup() |>
       left_join(
-        .
-      , preds_with_fits_boot |>
+        preds_with_fits_boot |>
         dplyr::select(bootid, cdf_params)
       ) |>
       rowwise() |>
@@ -673,6 +668,7 @@ prediction_targets <- tar_plan(
   , fitting_scale   = "prob"
   , outpath1       = predictions_outpath
   , outpath2       = cdfs_outpath
+  , fitting_focus   = fitting_focus
   , overwrite      = TRUE)
   , pattern        = map(raw_files_list_organized.preds)
   , error          = "null"
@@ -692,7 +688,7 @@ prediction_targets <- tar_plan(
   ## Organize the full CDFs into an array for map visual
 , tar_target(full_CDF_array, {
     cp         <- cleaned_predictions[grepl(cdfs_outpath, cleaned_predictions)]
-    finer_grid <- seq(0, 1, by = 0.01)
+    finer_grid  <- seq(0, 1, by = 0.01)
     purrr::map(seq_along(cp), .f = function(z) {
       read_parquet(cp[z]) |>
         mutate(Prediction = round(Prediction, 3)) |>
@@ -700,6 +696,9 @@ prediction_targets <- tar_plan(
     }) |>
     bind_rows()
     })
+
+## NOTE !!! Set up a target that containts 2 tibbles of cutoff values, one for
+ ## human and one for non-human fits
 
 ## Do clustering based on the full CDFs for more complete customization
 , tar_target(predicted_clusters, predict_clusters(
@@ -727,7 +726,7 @@ diagnosis_targets <- tar_plan(
 
   ## Calculate area of applicability
   tar_target(aoa_envelope, compute_aoa(
-     model_fit           = (fitted_models_for_VI_by_bootid |> filter(grepl("0.5", mod_path)))
+     model_fit            = (fitted_models_for_VI |> filter(grepl("0.5", mod_path)))
    , training_data       = splitted_data$outer_train
    , prediction_data.all = Africa_covariate_set |> filter(Species == unique(Species)[1])
      ## Being rather conservative here
@@ -745,10 +744,10 @@ diagnosis_targets <- tar_plan(
 
   ## Calculate variable importance and partial dependence patterns for the top few variables
 , tar_target(variable_importance, calculate_variable_importance(
-    fitted_model = fitted_models_for_VI_by_bootid
+    fitted_model  = fitted_models_for_VI
   , dat          = model_data_updated
   , num_vars     = 15)
-  , pattern      = map(fitted_models_for_VI_by_bootid))
+  , pattern      = map(fitted_models_for_VI))
 
   ## Comparison of the shapes of the partial dependence plots between methods and among quantiles
 , tar_target(variable_importance_among, compare_vi(variable_importance))
@@ -778,14 +777,15 @@ plotting_targets <- tar_plan(
 
  ## Build and save the components for the html interactive map
 , tar_target(built_app_components, build_app_components(
-    mapdat    = prepared_predictions_map
-  , clusts    = predicted_clusters
-  , allcdfs   = full_CDF_array
-  , allpixels = Africa_covariate_set
-  , regions   = africa_regions
-  , overwrite = TRUE)
-  , error     = "null"
-  , format    = "file")
+    mapdat       = prepared_predictions_map
+  , clusts       = predicted_clusters
+  , allcdfs      = full_CDF_array
+  , allpixels    = Africa_covariate_set
+  , regions      = africa_regions
+  , fitting_focus = fitting_focus
+  , overwrite    = TRUE)
+  , error        = "null"
+  , format       = "file")
 
 )
 

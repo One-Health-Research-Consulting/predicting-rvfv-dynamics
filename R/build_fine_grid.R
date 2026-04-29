@@ -21,7 +21,7 @@ build_fine_grid <- function(coarse_tune, grid_size) {
     relocate(quantile, .before = 1) |>
     ungroup()
 
-  fine_grid <- purrr::map(seq_length(nrow(best_set)), .f = function(i) {
+  fine_grid <- purrr::map(seq_len(nrow(best_set)), .f = function(i) {
 
     qset <- best_set[i, ] |> dplyr::select(-index)
 
@@ -52,9 +52,9 @@ build_fine_grid <- function(coarse_tune, grid_size) {
     set_names(rset$variable)
 
     new_grid <- parameters(param_list) |>
-      grid_space_filling(., size = grid_size) |>
+      grid_space_filling(size = grid_size) |>
       mutate(across(contains(c("trees", "min_n", "mtry", "max.depth")), ~ round(.))) |>
-      filter_grid(., 60)
+      filter_grid(60)
 
     new_grid |> mutate(
       bootid     = qset$bootid

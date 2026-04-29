@@ -11,7 +11,7 @@
 #' @author Morgan Kain
 #' @export
 
-prep_preds_for_validation <- function(predictions, cases, animal_cases, human_sero, path_to_hexes) {
+prep_preds_for_validation <- function(predictions, covdat, cases, animal_cases, human_sero, path_to_hexes) {
 
   region_hexes <- readRDS(path_to_hexes)[[1]]
 
@@ -20,16 +20,15 @@ prep_preds_for_validation <- function(predictions, cases, animal_cases, human_se
   preds <- predictions |>
     unnest(cdf_x) |>
     left_join(
-        .
-       , covdat |>
+         covdat |>
          dplyr::select(lon, lat, index)) |>
     distinct() |>
     rename(x = lon, y = lat) |>
     mutate(value = seq_len(n()), var_mean_r = cdf_var / cdf_mean)
 
   preds2 <- preds |>
-    st_as_sf(., coords = c("x", "y"), crs = st_crs(region_hexes)) |>
-    st_join(., region_hexes, left = FALSE)
+    st_as_sf(coords = c("x", "y"), crs = st_crs(region_hexes)) |>
+    st_join(region_hexes, left = FALSE)
 
   ## Summarization into the hexes
   preds3 <- preds2 |>
@@ -54,8 +53,8 @@ prep_preds_for_validation <- function(predictions, cases, animal_cases, human_se
     mutate(index = seq_len(n()))
 
   cases2 <- cases |>
-    st_as_sf(., coords = c("x", "y"), crs = st_crs(region_hexes)) |>
-    st_join(., region_hexes, left = FALSE)
+    st_as_sf(coords = c("x", "y"), crs = st_crs(region_hexes)) |>
+    st_join(region_hexes, left = FALSE)
 
   ## Summarization into the hexes
   cases3 <- cases2 |>
@@ -74,8 +73,8 @@ prep_preds_for_validation <- function(predictions, cases, animal_cases, human_se
     mutate(aindex = seq_len(n()))
 
   cases_a2 <- cases_a |>
-    st_as_sf(., coords = c("x", "y"), crs = st_crs(region_hexes)) |>
-    st_join(., region_hexes, left = FALSE)
+    st_as_sf(coords = c("x", "y"), crs = st_crs(region_hexes)) |>
+    st_join(region_hexes, left = FALSE)
 
   ## Summarization into the hexes
   cases_a3 <- cases_a2 |>
@@ -91,36 +90,32 @@ prep_preds_for_validation <- function(predictions, cases, animal_cases, human_se
     summarize(avg_sero = mean(Seroprevalence), tot_n = sum(N))
 
   human_sero2 <- human_sero1 |>
-    st_as_sf(., coords = c("x", "y"), crs = st_crs(region_hexes)) |>
-    st_join(., region_hexes, left = FALSE) |>
+    st_as_sf(coords = c("x", "y"), crs = st_crs(region_hexes)) |>
+    st_join(region_hexes, left = FALSE) |>
     filter(!is.na(tot_n))
 
   human_sero3 <- human_sero2 |>
     group_by(shapeName) |>
     summarize(
       average_human_sero = mean(avg_sero)
-      , tot_N              = sum(tot_n))
+    , tot_N              = sum(tot_n))
 
   ## Joining
   df_hex <- region_hexes |>
     left_join(
-        .
-      , preds3 |>
+        preds3 |>
         as.data.frame() |>
         dplyr::select(-geometry)) |>
     left_join(
-        .
-      , cases3 |>
+        cases3 |>
         as.data.frame() |>
         dplyr::select(-geometry)) |>
     left_join(
-        .
-      , cases_a3 |>
+        cases_a3 |>
         as.data.frame() |>
         dplyr::select(-geometry)) |>
     left_join(
-        .
-      , human_sero3 |>
+        human_sero3 |>
         as.data.frame() |>
         dplyr::select(-geometry))
 

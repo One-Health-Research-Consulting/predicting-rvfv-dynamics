@@ -28,7 +28,7 @@ organize_for_CDFs <- function(all_preds, chunklength) {
 
   for_cdf_by_index <- for_cdf_by_index |>
     mutate(chunk_up = floor(index / chunklength) + 1, raw_id = 1, .after = index) |>
-    split_tibble(., "chunk_up")
+    split_tibble("chunk_up")
 
     list(
       by_index   = for_cdf_by_index

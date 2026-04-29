@@ -13,7 +13,7 @@
 #' @author Morgan Kain
 #' @export
 
-build_app_components <- function(mapdat, clusts, allcdfs, allpixels, regions, outdir = "www", overwrite) {
+build_app_components <- function(mapdat, clusts, allcdfs, allpixels, regions, fitting_focus, outdir = "www", overwrite) {
 
   ### clean up mapdat and just use the main data, not all bootstraps
   mapdat <- mapdat |>

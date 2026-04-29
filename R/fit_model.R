@@ -14,7 +14,8 @@
 #' @export
 
 fit_model_rf   <- function(best_set.t, train_data, workfl, purpose, model_def
-                           , fitting_scale, use_lat_lon, hypergrid_id, outpath, overwrite) {
+                           , fitting_scale, use_lat_lon, hypergrid_id, fitting_focus
+                           , outpath, overwrite) {
 
   ## Set filenames
   save_filename <- paste(
@@ -28,6 +29,8 @@ fit_model_rf   <- function(best_set.t, train_data, workfl, purpose, model_def
     , "_"
     , best_set.t$lambda
     , "_"
+    , fitting_focus
+    , "_"
     , fitting_scale
     , "_"
     , use_lat_lon
@@ -38,13 +41,18 @@ fit_model_rf   <- function(best_set.t, train_data, workfl, purpose, model_def
 
   ## Check if saved file exists and not overwrite
   if (file.exists(save_filename) && !overwrite) {
-    message("file already exists and can be loaded, skipping processing")
-    return(save_filename)
+    test_load <- try({
+        readRDS(save_filename)
+    }, silent = TRUE)
+    if (class(test_load)[1] != "try-error") {
+      message("file already exists and can be loaded, skipping processing")
+      return(save_filename)
+    }
   }
 
   ## Build the correct data structure for this bootstrap
   train_data.boot <- data.frame(raw_id = best_set.t$raw_ids[[1]]) |>
-    left_join(., train_data)
+    left_join(train_data)
 
   if (purpose == "VI") {
     ## Build the adjusted workflow for VI
@@ -89,8 +97,7 @@ fit_model_rf   <- function(best_set.t, train_data, workfl, purpose, model_def
 
   fitted_out <- best_set.t |>
     bind_cols(
-    .
-  , tibble(
+    tibble(
       full_fitted_workflow = final_rf_fit |> list()
     , fitted_model        = rf_extracted_fit |> list()
     , variable_import    = vi_rf |> list()
