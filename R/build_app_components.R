@@ -65,6 +65,20 @@ build_app_components <- function(mapdat, clusts, allcdfs, allpixels, regions, fi
 
   mapdat <- mapdat |> rename(distance_from_uniform = dist_from_lin_ord_mean)
 
+  #### Convert to numeric ---------------------------------------------------------
+  mapdat <- mapdat |>
+    mutate(raw_group = as.character(raw_group), rank_group = as.character(rank_group)) |>
+    mutate(raw_group = plyr::mapvalues(
+      raw_group
+    , from = c("Uncertain", "Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong")
+    , to   = c(5, 1, 2, 4, 3)
+    )) |>
+    mutate(rank_group = plyr::mapvalues(
+        rank_group
+      , from = c("Uncertain", "Epidemic-Low", "Epidemic-High", "Endemic", "Endemic-Strong")
+      , to = c(5, 1, 2, 4, 3)
+    ))
+
   #### Deal with the CDFs -------------------------------------------------------
   allcdfs <- allcdfs |> rename(cdf = `0`) |> mutate(bootid = 0, .before = 1)
 
@@ -229,9 +243,9 @@ snap_coord              <- function(z, res = 0.0898) {
 make_raster_from_points <- function(df, value_col, crs = "EPSG:4326") {
   x <- df |>
     transmute(
-      lon = lon,
-      lat = lat,
-      value = .data[[value_col]]
+      lon = lon
+    , lat = lat
+    , value = .data[[value_col]]
     ) |>
     distinct(lon, lat, .keep_all = TRUE)
 

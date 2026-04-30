@@ -1,0 +1,1 @@
+Write either (just) "Human" or "non-human" without the " " in fitting_focus to visualize those results in the app 
