@@ -128,7 +128,7 @@
       <div class="panel">
         <div id="coord-info">Click a pixel on the map to view data.</div>
       </div>
-      
+
       <div class="panel">
         <h3>Layer Description</h3>
         <p id="layer-description" class="small">HTML loaded.</p>
@@ -187,7 +187,7 @@
     function dataUrl(filename) {
       return new URL(`${CONFIG.dataPrefix}/${filename}`, window.location.href).href;
     }
-    
+
     function hexToRgb(hex) {
   const clean = hex.replace("#", "");
   const bigint = parseInt(clean, 16);
@@ -329,9 +329,9 @@ L.tileLayer(
     let currentGeoLayer = null;
     let currentLayerIndex = 0;
     let crosshairMarker = null;
-    
+
     let indexGeoraster = null;
-    
+
     let legendControl = null;
 
     let duckdb = null;
@@ -341,8 +341,20 @@ L.tileLayer(
     let interactionMode = "click";
     let lastHoverKey = null;
     let hoverQueryPending = false;
-    
+
     let countryBordersLayer = null;
+
+    async function loadFittingFocus() {
+      const url = dataUrl("fitting_focus.txt");
+      trace(`Loading fitting focus: ${url}`);
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`fitting_focus.txt fetch failed: ${resp.status} ${resp.statusText}`);
+      const focus = (await resp.text()).trim();
+      trace(`Fitting focus: ${focus}`);
+      CONFIG.manifestFile = `layers_${focus}.json`;
+      CONFIG.parquetFile = `data_${focus}.parquet`;
+      CONFIG.indexRasterFile = `pixel_index_${focus}.tif`;
+    }
 
     async function loadManifest() {
       const url = dataUrl(CONFIG.manifestFile);
@@ -437,9 +449,9 @@ if ((lyr.layer_type || "continuous") === "categorical") {
       return entry.color;
     }
   });
-  
+
   updateCategoricalLegend(lyr.name ?? "Legend", lyr.categories || {});
-  
+
 } else {
   const palette = [
     hexToRgb("#440154"),
@@ -464,20 +476,20 @@ if ((lyr.layer_type || "continuous") === "categorical") {
       return interpolateColor(v, georaster.mins[0], georaster.maxs[0], palette);
     }
   });
-  
+
   const minVal = georaster.mins?.[0];
   const maxVal = georaster.maxs?.[0];
   updateContinuousLegend(lyr.name ?? "Legend", minVal, maxVal);
-  
+
 }
 
   currentGeoLayer.addTo(map);
-  
+
   if (countryBordersLayer) {
   countryBordersLayer.bringToFront();
 }
 
-      
+
       setTimeout(() => {
   try {
     currentGeoLayer.redraw();
@@ -497,7 +509,7 @@ if ((lyr.layer_type || "continuous") === "categorical") {
 
       trace(`TIFF layer loaded: ${lyr.filename}`);
     }
-    
+
     async function loadIndexRaster() {
   if (typeof parseGeoraster !== "function") {
     throw new Error("window.parseGeoraster is not available");
@@ -800,6 +812,7 @@ crosshairMarker = L.marker([center.lat, center.lon], {
     (async function boot() {
       try {
         trace("Boot started.");
+        await loadFittingFocus();
         await loadManifest();
         await switchLayer(0);
         await loadCountryBorders();

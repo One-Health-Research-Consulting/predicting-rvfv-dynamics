@@ -1,0 +1,76 @@
+[
+  {
+    "name": "CDF mean",
+    "filename": "cdf_mean_Human.tif",
+    "description": "Mean of predicted CDF (average RVF seroprevalence).",
+    "layer_type": "continuous"
+  },
+  {
+    "name": "CDF variance",
+    "filename": "cdf_var_Human.tif",
+    "description": "Variance of predicted CDF (variation in RVF seroprevalence).",
+    "layer_type": "continuous"
+  },
+  {
+    "name": "CDF Distance from Uniform",
+    "filename": "cdf_distance_from_uniform_Human.tif",
+    "description": "Difference in PDF from Uniform.\n       Bluer values = more uniform = more intermediate values\n       Yellower values = less uniform = more 0s or bimodality = more extreme values",
+    "layer_type": "continuous"
+  },
+  {
+    "name": "Grouping from rank cutoffs",
+    "filename": "cdf_rank_based_Human.tif",
+    "description": "Regimes based on ranks of seroprevalence cutoffs.\n        Epidemic-Low:\n      Top 10% of pixels between 0-3% Seroprev\n      !Top 10% of pixels >50% Seroprev\n      !Top 10% of pixels between 18-35% Seroprev\n    Epidemic-High:\n      Top 30% of pixels between 0-3% Seroprev\n      Top 20% of pixels >50% Seroprev\n      !Top 10% of pixels between 18-35% Seroprev\n    Endemic-0_mode:\n      Top 10% of pixels between 18-35% Seroprev\n      Mode at 0 Seroprev\n    Endemic-non0_mode:\n      Top 10% of pixels between 18-35% Seroprev\n      Mode > 0 Seroprev\n    Intermediate:\n      All other pixels",
+    "layer_type": "categorical",
+    "categories": {
+      "1": {
+        "label": "Epidemic-Low",
+        "color": "#CD69C9"
+      },
+      "2": {
+        "label": "Epidemic-High",
+        "color": "#CD2626"
+      },
+      "3": {
+        "label": "Endemic-0_mode",
+        "color": "#65A369"
+      },
+      "4": {
+        "label": "Endemic-non0_mode",
+        "color": "#01F369"
+      },
+      "5": {
+        "label": "Intermediate",
+        "color": "#AAAAAA"
+      }
+    }
+  },
+  {
+    "name": "Grouping from density cutoffs",
+    "filename": "cdf_cutoff_based_Human.tif",
+    "description": "Regimes based on raw CDF-based seroprevalence cutoffs.\n    Epidemic-Low:\n      >50% density between 0-3% Seroprev\n      <10% density above 50% Seroprev\n      <25% density between 18-35% Seroprev\n    Epidemic-High:\n      >30% density between 0-3% Seroprev\n      >10% density above 50% Seroprev\n      <25% density between 18-35% Seroprev\n    Endemic-0_mode:\n      >25% density between 18-35% Seroprev\n      Mode at 0 Seroprev\n    Endemic-non0_mode:\n      >25% density between 18-35% Seroprev\n      Mode > 0 Seroprev\n    Intermediate:\n      All other pixels",
+    "layer_type": "categorical",
+    "categories": {
+      "1": {
+        "label": "Epidemic-Low",
+        "color": "#CD69C9"
+      },
+      "2": {
+        "label": "Epidemic-High",
+        "color": "#CD2626"
+      },
+      "3": {
+        "label": "Endemic-0_mode",
+        "color": "#65A369"
+      },
+      "4": {
+        "label": "Endemic-non0_mode",
+        "color": "#01F369"
+      },
+      "5": {
+        "label": "Intermediate",
+        "color": "#AAAAAA"
+      }
+    }
+  }
+]

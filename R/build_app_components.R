@@ -34,10 +34,10 @@ build_app_components <- function(mapdat, clusts, allcdfs, allpixels, regions, fi
     pts_df  <- mapdat |> ungroup()
 
     pts_sf <- st_as_sf(
-      pts_df,
-      coords = c("lon", "lat"),
-      crs = 4326,
-      remove = FALSE)
+      pts_df
+    , coords = c("lon", "lat")
+    , crs = 4326
+    , remove = FALSE)
 
     poly_sf <- poly_sf |>
       (\(x) filter(x, st_geometry_type(x) %in% c("POLYGON", "MULTIPOLYGON")))() |>
@@ -47,10 +47,10 @@ build_app_components <- function(mapdat, clusts, allcdfs, allpixels, regions, fi
     pts_sf <- st_transform(pts_sf, st_crs(poly_sf))
 
     pts_country <- st_join(
-      pts_sf,
-      poly_sf |> select(country),
-      join = st_intersects,
-      left = TRUE)
+      pts_sf
+    , poly_sf |> select(country)
+    , join = st_intersects
+    , left = TRUE)
 
     mapdat <- pts_country |> st_drop_geometry()
 
@@ -58,9 +58,9 @@ build_app_components <- function(mapdat, clusts, allcdfs, allpixels, regions, fi
 
   #### Join in the two options for groupings -----------------------------------------
   mapdat <- mapdat |>
-    left_join(clusts$raw_groups[[1]] |> dplyr::select(index, grouping) |> rename(raw_group = grouping)
+    left_join(clusts$raw_preds_with_uncer[[1]] |> dplyr::select(index, grouping) |> rename(raw_group = grouping)
   ) |>
-    left_join(clusts$rank_groups[[1]] |> dplyr::select(index, grouping) |> rename(rank_group = grouping)
+    left_join(clusts$rank_preds_with_uncer[[1]] |> dplyr::select(index, grouping) |> rename(rank_group = grouping)
   )
 
   mapdat <- mapdat |> rename(distance_from_uniform = dist_from_lin_ord_mean)
@@ -92,13 +92,13 @@ build_app_components <- function(mapdat, clusts, allcdfs, allpixels, regions, fi
   #### Save data files and tifs ---------------------------------------------------
 
   filename_list <- c(
-    hist_data = "data.parquet"
-  , map_mean  = "cdf_mean.tif"
-  , map_var   = "cdf_var.tif"
-  , map_uni   = "cdf_distance_from_uniform.tif"
-  , map_cat_c = "cdf_cutoff_based.tif"
-  , map_cat_r = "cdf_rank_based.tif"
-  , map_index = "pixel_index.tif"
+    hist_data = paste("data_", fitting_focus, ".parquet", sep = "")
+  , map_mean  = paste("cdf_mean_", fitting_focus, ".tif", sep = "")
+  , map_var   = paste("cdf_var_", fitting_focus, ".tif", sep = "")
+  , map_uni   = paste("cdf_distance_from_uniform_", fitting_focus, ".tif", sep = "")
+  , map_cat_c = paste("cdf_cutoff_based_", fitting_focus, ".tif", sep = "")
+  , map_cat_r = paste("cdf_rank_based_", fitting_focus, ".tif", sep = "")
+  , map_index = paste("pixel_index_", fitting_focus, ".tif", sep = "")
   )
 
   write_parquet(pixel_hist, file.path(outdir, filename_list["hist_data"]))
@@ -211,10 +211,10 @@ build_app_components <- function(mapdat, clusts, allcdfs, allpixels, regions, fi
   )
 
   write_json(
-    layers_manifest,
-    path = file.path(outdir, "layers.json"),
-    auto_unbox = TRUE,
-    pretty = TRUE
+    layers_manifest
+  , path = file.path(outdir, paste("layers_", fitting_focus, ".json", sep = ""))
+  , auto_unbox = TRUE
+  , pretty = TRUE
   )
 
   paste("www/", filename_list, sep = "")
