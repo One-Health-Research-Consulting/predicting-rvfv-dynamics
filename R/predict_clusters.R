@@ -5,31 +5,29 @@
 
 #' @param preds prepared_predictions_map
 #' @param dat Africa_covariate_set
-#' @param lwr range for what seroprevalence value defines "low" seroprevalence values
-#' @param mid range for what seroprevalence value defines "middle" seroprevalence values
-#' @param upr range for what seroprevalence value defines "upper" seroprevalence values
-#' @param lwr_dl density cutoff for portion of cdf in "lwr" (see above) for defining low epi prediction regime (see inside function)
-#' @param lwr_dh density cutoff for portion of cdf in "lwr" (see above) for defining high epi prediction regime (see inside function)
-#' @param mid_d density cutoff for portion of cdf in "mid" (see above) for defining prediction regimes (see inside function)
-#' @param upr_d density cutoff for portion of cdf in "upr" (see above) for defining prediction regimes (see inside function)
-#' @param lwr_rl similar to argument above but for pixel rank and not raw density within given seroprevalence range
-#' @param lwr_rh similar to argument above but for pixel rank and not raw density within given seroprevalence range
-#' @param mid_r similar to argument above but for pixel rank and not raw density within given seroprevalence range
-#' @param upr_r similar to argument above but for pixel rank and not raw density within given seroprevalence range
-#' @param high_cert_cutoff proportion of bootstraps in the same cluster above which the prediction is considered high certainty
-#' @param mid_cert_cutoff proportion of bootstraps in the same cluster above which the prediction is considered mid certainty
-#' @param low_cert_cutoff proportion of bootstraps in the same cluster below which the prediction is considered high UNcertainty
+#' @param fitting
 #' @return tibble of predictions and a map
 #' @author Morgan Kain
 #' @export
 
-predict_clusters <- function(
-    preds, dat
-  , lwr, mid, upr
-  , lwr_dl, lwr_dh, mid_d, upr_d
-  , lwr_rl, lwr_rh, mid_r, upr_r
-  , high_cert_cutoff, mid_cert_cutoff, low_cert_cutoff
-  ) {
+predict_clusters <- function(preds, dat, cutoff_tibble) {
+
+  ## !!! For information on all of the parameters see build_cutoff_tibbles.R
+
+    lwr <- cutoff_tibble$lwr |> unlist()
+    mid <- cutoff_tibble$mid |> unlist()
+    upr <- cutoff_tibble$upr |> unlist()
+    lwr_dl <- cutoff_tibble$lwr_dl
+    lwr_dh <- cutoff_tibble$lwr_dh
+    mid_d <- cutoff_tibble$mid_d
+    upr_d <- cutoff_tibble$upr_d
+    lwr_rl <- cutoff_tibble$lwr_rl
+    lwr_rh <- cutoff_tibble$lwr_rh
+    mid_r <- cutoff_tibble$mid_r
+    upr_r <- cutoff_tibble$upr_r
+    high_cert_cutoff <- cutoff_tibble$high_cert_cutoff
+    mid_cert_cutoff <- cutoff_tibble$mid_cert_cutoff
+    low_cert_cutoff <- cutoff_tibble$low_cert_cutoff
 
   lwr_dens <- preds |>
     group_by(index) |>

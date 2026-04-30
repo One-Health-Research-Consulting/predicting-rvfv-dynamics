@@ -19,17 +19,14 @@ plot_validation <- function(prepped_preds) {
 
   ## Various validation figures
 
-  gg.meanvar <- preds %>% {
-    ggplot(., aes(cdf_mean, cdf_var)) +
+  gg.meanvar <- ggplot(preds, aes(cdf_mean, cdf_var)) +
       geom_point(aes(colour = var_mean_r), alpha = 0.1) +
       scale_colour_viridis_c(name = "Variance to
 Mean Ratio") +
       xlab("CDF Mean") +
       ylab("CDF Variance")
-  }
 
-  gg.contour_with_cases <- preds %>% {
-    ggplot(., aes(cdf_mean, cdf_var)) +
+  gg.contour_with_cases <- ggplot(preds, aes(cdf_mean, cdf_var)) +
       geom_density_2d_filled(alpha = 0.8) +
       geom_density_2d(linewidth = 0.25, colour = "black") +
       xlab("CDF Mean") +
@@ -44,10 +41,8 @@ Mean Ratio") +
       , shape = 0) +
       scale_x_continuous(limits = c(0, 0.33)) +
       scale_y_continuous(limits = c(0, 0.085))
-  }
 
-  gg.map_with_cases <- preds %>% {
-    ggplot(., aes(x, y)) +
+  gg.map_with_cases <- ggplot(preds, aes(x, y)) +
       geom_point(aes(colour = cdf_mean)) +
       scale_colour_viridis_c(name = "CDF Mean") +
       geom_point(
@@ -56,10 +51,8 @@ Mean Ratio") +
       ) +
       xlab("Longitude") +
       ylab("Latitude")
-  }
 
-  gg.map_with_cases_a <- preds %>% {
-    ggplot(., aes(x, y)) +
+  gg.map_with_cases_a <- ggplot(preds, aes(x, y)) +
       geom_point(aes(colour = cdf_mean)) +
       scale_colour_viridis_c(name = "CDF Mean") +
       geom_point(
@@ -69,10 +62,8 @@ Mean Ratio") +
       ) +
       xlab("Longitude") +
       ylab("Latitude")
-  }
 
-  gg.map_with_sero <- preds %>% {
-    ggplot(., aes(x, y)) +
+  gg.map_with_sero <- ggplot(preds, aes(x, y)) +
       geom_point(aes(colour = cdf_mean)) +
       scale_colour_viridis_c(name = "CDF Mean") +
       geom_point(
@@ -82,10 +73,8 @@ Mean Ratio") +
       ) +
       xlab("Longitude") +
       ylab("Latitude")
-  }
 
-  gg.contour_with_sero <- preds %>% {
-    ggplot(., aes(cdf_mean, cdf_var)) +
+  gg.contour_with_sero <- ggplot(preds, aes(cdf_mean, cdf_var)) +
       geom_density_2d_filled(alpha = 0.8) +
       geom_density_2d(linewidth = 0.25, colour = "black") +
       xlab("CDF Mean") +
@@ -96,9 +85,7 @@ Mean Ratio") +
         , shape = 17, colour = "firebrick3") +
       scale_x_continuous(limits = c(0, 0.33)) +
       scale_y_continuous(limits = c(0, 0.085))
-  }
 
-  return(
     tibble(
       gg.meanvar            = gg.meanvar |> list()
     , gg.contour_with_cases = gg.contour_with_cases |> list()
@@ -107,6 +94,5 @@ Mean Ratio") +
     , gg.map_with_sero      = gg.map_with_sero |> list()
     , gg.contour_with_sero  = gg.contour_with_sero |> list()
     )
-  )
 
   }

@@ -697,27 +697,16 @@ prediction_targets <- tar_plan(
     bind_rows()
     })
 
-## NOTE !!! Set up a target that containts 2 tibbles of cutoff values, one for
- ## human and one for non-human fits
+## NOTE !!! Needs adjusting, rignt now this is just the same thing duplicated
+  ## NOTE !!! Open and edit function to change cutoff values
+, tar_target(cutoff_tibbles, build_cutoff_tibbles(fitting_focus))
 
 ## Do clustering based on the full CDFs for more complete customization
 , tar_target(predicted_clusters, predict_clusters(
-    preds  = full_CDF_array
-  , dat    = Africa_covariate_set
-  , lwr    = c(0, 0.03)
-  , mid    = c(0.18, 0.35)
-  , upr    = c(0.50, 1)
-  , lwr_dl = 0.50   ## minimum density lwr for low mean
-  , lwr_dh = 0.30   ## minimum density lwr for high mean
-  , mid_d  = 0.25   ## minimum density mid for endemic
-  , upr_d  = 0.10   ## minimum density upr for high mean
-  , lwr_rl = 0.90   ## top 1-X for lwr for low mean epidemic
-  , lwr_rh = 0.70   ## top 1-X for lwr for high mean epidemic
-  , mid_r  = 0.90   ## top 1-X for mid for endemic
-  , upr_r  = 0.80   ## top 1-X for upr for high mean epidemic
-  , high_cert_cutoff = 0.80
-  , mid_cert_cutoff  = 0.65
-  , low_cert_cutoff  = 0.50))
+    preds         = full_CDF_array
+  , dat           = Africa_covariate_set
+  , cutoff_tibble = cutoff_tibbles
+  ))
 
 )
 
