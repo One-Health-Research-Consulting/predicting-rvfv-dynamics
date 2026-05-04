@@ -27,13 +27,13 @@ build_cutoff_tibbles <- function(fitting_focus) {
 if (fitting_focus == "non-human") {
 
 tibble(
-    lwr    = c(0, 0.03) |> list()
-  , mid    = c(0.18, 0.35) |> list()
-  , upr    = c(0.50, 1) |> list()
-  , lwr_dl = 0.50   ## minimum density lwr for low mean
-  , lwr_dh = 0.30   ## minimum density lwr for high mean
+    lwr    = c(0, 0.10) |> list()
+  , mid    = c(0.15, 0.35) |> list()
+  , upr    = c(0.40, 1) |> list()
+  , lwr_dl = 0.50   ## minimum density lwr for low mean epidemic
+  , lwr_dh = 0.30   ## minimum density lwr for high mean epidemic
   , mid_d  = 0.25   ## minimum density mid for endemic
-  , upr_d  = 0.10   ## minimum density upr for high mean
+  , upr_d  = 0.05   ## minimum density upr for high mean epidemic
   , lwr_rl = 0.90   ## top 1-X for lwr for low mean epidemic
   , lwr_rh = 0.70   ## top 1-X for lwr for high mean epidemic
   , mid_r  = 0.90   ## top 1-X for mid for endemic

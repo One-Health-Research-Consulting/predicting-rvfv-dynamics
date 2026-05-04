@@ -74,8 +74,6 @@ all_preds |>
   mutate(raw_id_new = paste(raw_id, raw_id_rep, sep = "-"), .after = raw_id_rep) |>
   relocate(point_id, .after = raw_id_new)
 
-return(all_preds)
-
 }
 
 
@@ -174,7 +172,7 @@ calibrate_cdf_parameters <- function(preds, cdf_params, fitting_scale, nbins, un
 
   all.u <- all.u |> mutate(bootid = unique(preds$bootid), .before = 1)
 
-  return(all.u)
+  all.u
 
 }
 

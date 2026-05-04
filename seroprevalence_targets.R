@@ -77,7 +77,7 @@ data_input_targets <- tar_plan(
 parameter_targets <- tar_plan(
 
   ## Fitting focus -- "Human" or "non-human"
-, tar_target(fitting_focus, "Human")
+, tar_target(fitting_focus, "non-human")
 
   ## Scale to fit on ('logit' or 'prob')
 , tar_target(fitting_scale, "prob")
@@ -669,7 +669,7 @@ prediction_targets <- tar_plan(
   , outpath1       = predictions_outpath
   , outpath2       = cdfs_outpath
   , fitting_focus   = fitting_focus
-  , overwrite      = TRUE)
+  , overwrite      = FALSE)
   , pattern        = map(raw_files_list_organized.preds)
   , error          = "null"
   , format         = "file")
@@ -772,7 +772,7 @@ plotting_targets <- tar_plan(
   , allpixels    = Africa_covariate_set
   , regions      = africa_regions
   , fitting_focus = fitting_focus
-  , overwrite    = TRUE)
+  , overwrite    = FALSE)
   , error        = "null"
   , format       = "file")
 
