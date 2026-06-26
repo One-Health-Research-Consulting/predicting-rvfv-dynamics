@@ -174,13 +174,13 @@ data_processing_targets <- tar_plan(
 , tar_target(sero_data_plot, plot_data(
     model_data          = model_data
   , prepared_covariates = prepared_covariates
-  , finalized_data       = finalized_data))
+  , finalized_data      = finalized_data))
 
   ## Other data plots
 , tar_target(other_data_plots, more_data_plots(
     model_data          = model_data
   , prepared_covariates = prepared_covariates
-  , finalized_data       = finalized_data
+  , finalized_data      = finalized_data
   , africa_regions      = africa_regions))
 
 )
@@ -312,11 +312,11 @@ analysis_targets <- tar_plan(
   , folds.t       = folded_data_boot_unpacked
   , grid.t        = hyper_grid
   , round         = "coarse"
-  , fitting_scale  = fitting_scale
+  , fitting_scale = fitting_scale
   , use_lat_lon   = use_lat_lon
   , lambdas       = lambdas
   , hypergrid_id  = hyperparam_grid$grid_id
-  , fitting_focus  = fitting_focus
+  , fitting_focus = fitting_focus
   , outpath       = "outputs/coarse_grid_tuning"
   , overwrite     = FALSE)
   , pattern       = cross(folded_data_boot_unpacked, hyper_grid)
@@ -354,11 +354,11 @@ analysis_targets <- tar_plan(
   , folds.t       = folded_data_boot_for_fine
   , grid.t        = NULL
   , round         = "fine"
-  , fitting_scale  = fitting_scale
+  , fitting_scale = fitting_scale
   , use_lat_lon   = use_lat_lon
   , lambdas       = NULL
   , hypergrid_id  = hyperparam_grid$grid_id
-  , fitting_focus  = fitting_focus
+  , fitting_focus = fitting_focus
   , outpath       = "outputs/fine_grid_tuning"
   , overwrite     = FALSE)
   , pattern       = map(folded_data_boot_for_fine)
@@ -408,11 +408,11 @@ analysis_targets <- tar_plan(
 
    ## Predictions per fold to be the predictions for the CDF calibration
 , tar_target(fold_level_predictions, generate_fold_level_predictions(
-    folds.t         = folded_data_boot_for_preds
-  , workfl           = prepped_workflow_only$workflow
-  , use_lat_lon     = use_lat_lon
-  , fitting_scale    = fitting_scale)
-  , pattern         = map(folded_data_boot_for_preds))
+    folds.t       = folded_data_boot_for_preds
+  , workfl        = prepped_workflow_only$workflow
+  , use_lat_lon   = use_lat_lon
+  , fitting_scale = fitting_scale)
+  , pattern       = map(folded_data_boot_for_preds))
 
    ## Further data structure building for parallel processing
 , tar_target(fold_level_predictions_for_parallel, {
@@ -430,7 +430,7 @@ analysis_targets <- tar_plan(
 , tar_target(calibrated_cdf_parameters, calibrate_cdf_parameters(
     preds             = fold_level_predictions_for_parallel
   , cdf_params        = cdf_parameters
-  , fitting_scale      = fitting_scale
+  , fitting_scale     = fitting_scale
   , nbins             = 30
   , uni_point_id_name = "raw_id_new")
   , pattern           = cross(fold_level_predictions_for_parallel, cdf_parameters))
@@ -453,13 +453,13 @@ analysis_targets <- tar_plan(
     fit_model_rf(
       best_set.t    = selected_best_rf
     , train_data    = splitted_data$outer_train
-    , workfl         = prepped_workflow_only$workflow
+    , workfl        = prepped_workflow_only$workflow
     , purpose       = "evaluation"
     , model_def     = NULL
-    , fitting_scale  = fitting_scale
+    , fitting_scale = fitting_scale
     , use_lat_lon   = use_lat_lon
     , hypergrid_id  = hyperparam_grid$grid_id
-    , fitting_focus  = fitting_focus
+    , fitting_focus = fitting_focus
     , outpath       = "outputs/fitted_models"
     , overwrite     = FALSE)
     , pattern       = map(selected_best_rf)
@@ -471,13 +471,13 @@ analysis_targets <- tar_plan(
     fit_model_rf(
       best_set.t    = best_for_prediction
     , train_data    = splitted_data$outer_train
-    , workfl         = prepped_workflow_only$workflow
+    , workfl        = prepped_workflow_only$workflow
     , purpose       = "prediction"
     , model_def     = NULL
-    , fitting_scale  = fitting_scale
+    , fitting_scale = fitting_scale
     , use_lat_lon   = use_lat_lon
     , hypergrid_id  = hyperparam_grid$grid_id
-    , fitting_focus  = fitting_focus
+    , fitting_focus = fitting_focus
     , outpath       = "outputs/fitted_models"
     , overwrite     = FALSE)
     , pattern       = map(best_for_prediction)
@@ -492,13 +492,13 @@ analysis_targets <- tar_plan(
     fit_model_rf(
       best_set.t    = selected_best_rf_for_VI
     , train_data    = splitted_data$outer_train
-    , workfl         = NULL
+    , workfl        = NULL
     , purpose       = "VI"
     , model_def     = model_recipe
-    , fitting_scale  = fitting_scale
+    , fitting_scale = fitting_scale
     , use_lat_lon   = use_lat_lon
     , hypergrid_id  = hyperparam_grid$grid_id
-    , fitting_focus  = fitting_focus
+    , fitting_focus = fitting_focus
     , outpath       = "outputs/fitted_models"
     , overwrite     = FALSE)
     , pattern       = map(selected_best_rf_for_VI)
@@ -547,8 +547,8 @@ prediction_setup_targets <- tar_plan(
   ## Make predictions for the full dataset, but make note if they are test or not
   tar_target(model_preds_evaluation, predict_model(
     fitted_model_tib = fitted_models_for_evaluation_by_bootid
-  , predict_data    = model_data_updated)
-  , pattern         = map(fitted_models_for_evaluation_by_bootid))
+  , predict_data     = model_data_updated)
+  , pattern          = map(fitted_models_for_evaluation_by_bootid))
 
   ## Break up for dynamic branching
 , tar_target(prepared_predictions_evaluation, {
@@ -558,7 +558,7 @@ prediction_setup_targets <- tar_plan(
   ## Generate cdfs and pdfs for all data points for all modeling methods
 , tar_target(built_cdf_pdf, build_cdf_pdf_wrapper(
     preds             = prepared_predictions_evaluation
-  , fitting_scale      = fitting_scale
+  , fitting_scale     = fitting_scale
   , uni_point_id_name = "raw_id_new"
   , debugging         = FALSE)
   , pattern           = map(prepared_predictions_evaluation))
@@ -663,16 +663,16 @@ prediction_targets <- tar_plan(
 
   ## cdf fits from these saved raw quantile fits
 , tar_target(cleaned_predictions, predict_model_all_B(
-    preds_tib      = raw_files_list_organized.preds
-  , cdf_params     = raw_files_list_organized.cdfpars
-  , fitting_scale   = "prob"
-  , outpath1       = predictions_outpath
-  , outpath2       = cdfs_outpath
-  , fitting_focus   = fitting_focus
-  , overwrite      = FALSE)
-  , pattern        = map(raw_files_list_organized.preds)
-  , error          = "null"
-  , format         = "file")
+    preds_tib    = raw_files_list_organized.preds
+  , cdf_params   = raw_files_list_organized.cdfpars
+  , fitting_scale = "prob"
+  , outpath1     = predictions_outpath
+  , outpath2     = cdfs_outpath
+  , fitting_focus = fitting_focus
+  , overwrite    = FALSE)
+  , pattern      = map(raw_files_list_organized.preds)
+  , error        = "null"
+  , format       = "file")
 
   ## Create the tibble for making clusters from the saved files of the CDFs
 , tar_target(prepared_predictions_map, {
@@ -687,8 +687,8 @@ prediction_targets <- tar_plan(
 
   ## Organize the full CDFs into an array for map visual
 , tar_target(full_CDF_array, {
-    cp         <- cleaned_predictions[grepl(cdfs_outpath, cleaned_predictions)]
-    finer_grid  <- seq(0, 1, by = 0.01)
+    cp        <- cleaned_predictions[grepl(cdfs_outpath, cleaned_predictions)]
+    finer_grid <- seq(0, 1, by = 0.01)
     purrr::map(seq_along(cp), .f = function(z) {
       read_parquet(cp[z]) |>
         mutate(Prediction = round(Prediction, 3)) |>
@@ -696,6 +696,9 @@ prediction_targets <- tar_plan(
     }) |>
     bind_rows()
     })
+
+## Extract out just the main fit
+, tar_target(CDF_just_main_fit, full_CDF_array[, 1:3])
 
 ## NOTE !!! Needs adjusting, rignt now this is just the same thing duplicated
   ## NOTE !!! Open and edit function to change cutoff values
@@ -707,6 +710,23 @@ prediction_targets <- tar_plan(
   , dat           = Africa_covariate_set
   , cutoff_tibble = cutoff_tibbles
   ))
+
+## Clustering across a wide array of cutoff values for a visualization app
+, tar_target(cutoff_options, {
+    cuts <- build_cutoff_grid(100)
+    write.csv(cuts, "shiny/cutoff_grid.csv")
+    cuts
+  })
+
+, tar_target(predicted_clusters_for_app, predict_clusters_with_cutoff_variety(
+    preds         = CDF_just_main_fit
+  , dat           = Africa_covariate_set
+  , cutoff_tibble = cutoff_options
+  , save_path     = "shiny/"
+  , overwrite     = FALSE)
+  , pattern       = map(cutoff_options)
+  , error         = "null"
+  , format        = "file")
 
 )
 
@@ -726,17 +746,17 @@ diagnosis_targets <- tar_plan(
 
   ## Calculate PIT from fitted CDFs for test data
 , tar_target(pit_outcomes, generate_pit_metric(
-    dat         = splitted_data$outer_test
-  , preds       = cdfs_for_pit
-  , all_dat     = Africa_covariate_set |> filter(Species == unique(Species)[1]))
-  , pattern     = map(cdfs_for_pit))
+    dat     = splitted_data$outer_test
+  , preds   = cdfs_for_pit
+  , all_dat = Africa_covariate_set |> filter(Species == unique(Species)[1]))
+  , pattern = map(cdfs_for_pit))
 
   ## Calculate variable importance and partial dependence patterns for the top few variables
 , tar_target(variable_importance, calculate_variable_importance(
-    fitted_model  = fitted_models_for_VI
-  , dat          = model_data_updated
-  , num_vars     = 15)
-  , pattern      = map(fitted_models_for_VI))
+    fitted_model = fitted_models_for_VI
+  , dat         = model_data_updated
+  , num_vars    = 15)
+  , pattern     = map(fitted_models_for_VI))
 
   ## Comparison of the shapes of the partial dependence plots between methods and among quantiles
 , tar_target(variable_importance_among, compare_vi(variable_importance))
@@ -766,15 +786,15 @@ plotting_targets <- tar_plan(
 
  ## Build and save the components for the html interactive map
 , tar_target(built_app_components, build_app_components(
-    mapdat       = prepared_predictions_map
-  , clusts       = predicted_clusters
-  , allcdfs      = full_CDF_array
-  , allpixels    = Africa_covariate_set
-  , regions      = africa_regions
+    mapdat        = prepared_predictions_map
+  , clusts        = predicted_clusters
+  , allcdfs       = full_CDF_array
+  , allpixels     = Africa_covariate_set
+  , regions       = africa_regions
   , fitting_focus = fitting_focus
-  , overwrite    = FALSE)
-  , error        = "null"
-  , format       = "file")
+  , overwrite     = FALSE)
+  , error         = "null"
+  , format        = "file")
 
 )
 

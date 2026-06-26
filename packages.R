@@ -17,7 +17,7 @@ library(rmarkdown)
 ################################################################################
 #
 #' Additional R packages needed to run your specific workflow
-#' 
+#'
 #' * Delete or hash out lines of code for R packages not needed in your workflow
 #' * Insert code here to load additional R packages that your workflow requires
 #
@@ -53,10 +53,11 @@ library(plotly)
 library(leaflet)
 library(htmltools)
 library(htmlwidgets)
-library(h3jsr)   
+library(h3jsr)
 library(RANN)
 library(matrixStats)
 library(spdep)
 library(jsonlite)
 library(terra)
 library(scales)
+library(sobol)
