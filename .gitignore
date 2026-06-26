@@ -9,3 +9,6 @@ outputs/
 data/non_pipeline/
 data_gadm/
 seroprevalence_targets/
+shiny/sweep*
+duckdb/
+tout/
