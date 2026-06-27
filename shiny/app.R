@@ -30,27 +30,37 @@ param_ref <- c(
 )
 
 ## Inline HTML helpers: s() = seroprevalence term (red), r() = regime name (bold black)
-s <- function(x) paste0('<span style="color:#cc2200;">{', x, '}</span>')
-r <- function(x) paste0('<b>', x, '</b>')
+## si() = seroprevalence term that inherits block text color (bold, for colored regime backgrounds)
+s  <- function(x) paste0('<span style="color:#cc2200;">{', x, '}</span>')
+si <- function(x) paste0('<span style="color:inherit;font-weight:bold;">{', x, '}</span>')
+r  <- function(x) paste0('<b>', x, '</b>')
 
 param_labels <- c(
-  lwr_dl = paste0(r("LOW"),       " sero percent ",        s("low"))
-, lwr.u  = paste0(                                         s("low"),  " sero max")
-, lwr_dh = paste0(r("HIGH"),      " sero percent ",        s("low"))
-, upr_d  = paste0(r("LOW"), "/", r("HIGH"), " sero percent ", s("high"))
-, upr.l  = paste0(                                         s("high"), " sero min")
-, mid_d  = paste0(r("LOW"), "/", r("HIGH"), " sero percent ", s("mid"))
-, mid.l  = paste0(                                         s("mid"),  " sero percent min")
-, mid.u  = paste0(                                         s("mid"),  " sero percent max")
-)
+  lwr_dl = paste0(r("LOW"), " sero percent ", s("low"), " -- seroprevalence density threshold for low seroprevalence for Epi LOW")
+, lwr.u  = paste0(s("low"), " sero max", " -- upper seroprevalence bound for what defines low seroprevalence")
+, lwr_dh = paste0(r("HIGH"), " sero percent ", s("low"), " -- seroprevalence density threshold for low seroprevalence for Epi HIGH")
+, upr_d  = paste0(r("LOW"), "/", r("HIGH"), " sero percent ", s("high"), " -- seroprevalence density threshold for high seroprevalence")
+, upr.l  = paste0(s("high"), " sero min", " -- lower seroprevalence bound for what defines high seroprevalence")
+, mid_d  = paste0(r("LOW"), "/", r("HIGH"), " sero percent ", s("mid"), " -- seroprevalence density threshold for mid seroprevalence")
+, mid.l  = paste0(s("mid"), " sero percent min", " -- lower seroprevalence bound for what defines mid seroprevalence")
+, mid.u  = paste0(s("mid"), " sero percent max", " -- upper seroprevalence bound for what defines mid seroprevalence"))
+
+param_labels_for_banner <- c(
+    lwr_dl = paste0(r("LOW"), " sero percent ", si("low"))
+  , lwr.u  = paste0(si("low"), " sero max")
+  , lwr_dh = paste0(r("HIGH"), " sero percent ", si("low"))
+  , upr_d  = paste0(r("LOW"), "/", r("HIGH"), " sero percent ", si("high"))
+  , upr.l  = paste0(si("high"), " sero min")
+  , mid_d  = paste0(r("LOW"), "/", r("HIGH"))
+  , mid.l  = paste0(si("mid"), " sero percent min")
+  , mid.u  = paste0(si("mid"), " sero percent max"))
 
 regime_colors <- c(
   "Epidemic-Low"  = "#A82E2E"
 , "Epidemic-High" = "#C77979"
 , "Endemic-Low"   = "#85C1D8"
 , "Endemic-High"  = "#2266A0"
-, "Intermediate"  = "#DCDCDC"
-)
+, "Intermediate"  = "#DCDCDC")
 
 ## Average PDFs per regime group for the dynamic guide plot
 example_pdfs <- read_csv("example_pdfs.csv", show_col_types = FALSE) |>
@@ -121,11 +131,72 @@ ui <- fluidPage(
       font-size: 11px; line-height: 1.75; color: #333;
     }
     .help-box b { color: #111; }
+    .help-banner {
+      background: #162d4a; border-radius: 6px; padding: 10px 18px;
+      margin-bottom: 12px; font-size: 11px; line-height: 1.75; color: #c8ddf5;
+    }
+    .help-banner b { color: #ffffff; }
   ")))
 
 , titlePanel("RVF Transmission Regime Explorer")
 
 , fluidRow(column(12, uiOutput("banner")))
+
+, fluidRow(column(12,
+    div(class = "help-banner",
+      HTML(paste0(
+        '<div style="display:flex; gap:20px; align-items:flex-start;">'
+
+        , '<div style="flex:0 0 150px; border-right:1px solid rgba(255,255,255,0.15); padding-right:16px;">'
+        , '<b>Nomenclature:</b><br>'
+        , '&#8212; ', r("CAPS"), ' = regime<br>'
+        , '&#8212; ', "Curly brackets ", s("red"), " or ", si("white"), ' = seroprevalence'
+        , '</div>'
+
+        , '<div style="display:flex; gap:8px; flex:1;">'
+
+        , '<div style="flex:1; background:#C77979; border-radius:4px; padding:8px 10px; color:#fff;">'
+        , '<span style="color:#fff;font-weight:bold;">Epidemic-High</span><br>'
+        , "At least '", param_labels_for_banner["lwr_dh"]
+        , "' of the distribution is below '", param_labels_for_banner["lwr.u"]
+        , "' and <em>greater than</em> '", param_labels_for_banner["upr_d"]
+        , "' is above '", param_labels_for_banner["upr.l"], "'"
+        , '</div>'
+
+        , '<div style="flex:1; background:#A82E2E; border-radius:4px; padding:8px 10px; color:#fff;">'
+        , '<span style="color:#fff;font-weight:bold;">Epidemic-Low</span><br>'
+        , "At least '", param_labels_for_banner["lwr_dl"]
+        , "' of the distribution is below '", param_labels_for_banner["lwr.u"]
+        , "' and <em>less than</em> '", param_labels_for_banner["upr_d"]
+        , "' is above '", param_labels_for_banner["upr.l"], "'"
+        , '</div>'
+
+        , '<div style="flex:1; background:#DCDCDC; border-radius:4px; padding:8px 10px; color:#333;">'
+        , '<span style="color:#333;font-weight:bold;">Intermediate</span><br>'
+        , 'Areas that do not satisfy any of the above criteria'
+        , '</div>'
+
+        , '<div style="flex:1; background:#85C1D8; border-radius:4px; padding:8px 10px; color:#1a3a4a;">'
+        , '<span style="color:#1a3a4a;font-weight:bold;">Endemic-Low</span><br>'
+        , "At least '", param_labels_for_banner["mid_d"]
+        , "' of the distribution is between '", param_labels_for_banner["mid.l"]
+        , "' and '", param_labels_for_banner["mid.u"]
+        , "', and the distribution has a mode at 0"
+        , '</div>'
+
+        , '<div style="flex:1; background:#2266A0; border-radius:4px; padding:8px 10px; color:#fff;">'
+        , '<span style="color:#fff;font-weight:bold;">Endemic-High</span><br>'
+        , "At least '", param_labels_for_banner["mid_d"]
+        , "' of the distribution is between '", param_labels_for_banner["mid.l"]
+        , "' and '", param_labels_for_banner["mid.u"]
+        , "', and the distribution has a mode above 0"
+        , '</div>'
+
+        , '</div>'
+        , '</div>'
+      ))
+    )
+  ))
 
 , sidebarLayout(
     sidebarPanel(
@@ -140,32 +211,6 @@ ui <- fluidPage(
       )
     , h4("Parameter value")
     , uiOutput("single_slider")
-    , div(class = "help-box",
-        HTML(paste0(
-          r("Notes on nomenclature:"), "<br>"
-        , "— Capital letters (e.g., ", r("LOW"), ") reference the transmission regime<br>"
-        , "— Red letters reference seroprevalence (e.g., ", s("low"), ")<br>"
-        , "<br>"
-        , r("Transmission Regime Criteria:"), "<br><br>"
-        , r("Epidemic-Low"), ": At least '", param_labels["lwr_dl"]
-        , "' of the distribution is below '", param_labels["lwr.u"]
-        , "' and <em>less than</em> '", param_labels["upr_d"]
-        , "' is above '", param_labels["upr.l"], "'<br><br>"
-        , r("Epidemic-High"), ": At least '", param_labels["lwr_dh"]
-        , "' of the distribution is below '", param_labels["lwr.u"]
-        , "' and <em>greater than</em> '", param_labels["upr_d"]
-        , "' is above '", param_labels["upr.l"], "'<br><br>"
-        , r("Endemic-Low"), ": At least '", param_labels["mid_d"]
-        , "' of the distribution is between '", param_labels["mid.l"]
-        , "' and '", param_labels["mid.u"]
-        , "', and the distribution has a mode at 0<br><br>"
-        , r("Endemic-High"), ": At least '", param_labels["mid_d"]
-        , "' of the distribution is between '", param_labels["mid.l"]
-        , "' and '", param_labels["mid.u"]
-        , "', and the distribution has a mode above 0<br><br>"
-        , r("Intermediate"), ": Areas that do not satisfy any of the above criteria"
-        ))
-      )
     )
 
   , mainPanel(
