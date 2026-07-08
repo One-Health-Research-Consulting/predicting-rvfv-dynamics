@@ -22,18 +22,15 @@ reference_vals <- cutoff_grid |>
 
 param_lower <- c(
   lwr.u  = 0.01, mid.l  = 0.08, mid.u  = 0.25, upr.l  = 0.40
-, lwr_dl = 0.35, lwr_dh = 0.20, mid_d  = 0.20, upr_d  = 0.02
-)
+, lwr_dl = 0.35, lwr_dh = 0.20, mid_d  = 0.20, upr_d  = 0.02)
 
 param_upper <- c(
   lwr.u  = 0.10, mid.l  = 0.20, mid.u  = 0.52, upr.l  = 0.70
-, lwr_dl = 0.65, lwr_dh = 0.425, mid_d  = 0.425, upr_d  = 0.10
-)
+, lwr_dl = 0.65, lwr_dh = 0.425, mid_d  = 0.425, upr_d  = 0.10)
 
 param_ref <- c(
   lwr.u  = 0.05, mid.l  = 0.15, mid.u  = 0.35, upr.l  = 0.50
-, lwr_dl = 0.50, lwr_dh = 0.30, mid_d  = 0.30, upr_d  = 0.05
-)
+, lwr_dl = 0.50, lwr_dh = 0.30, mid_d  = 0.30, upr_d  = 0.05)
 
 ## Inline HTML helpers: s() = seroprevalence term (red), r() = regime name (bold black)
 ## si() = seroprevalence term that inherits block text color (bold, for colored regime backgrounds)
@@ -42,15 +39,22 @@ si <- function(x) paste0('<span style="color:inherit;font-weight:bold;">{', x, '
 r  <- function(x) paste0('<b>', x, '</b>')
 
 param_labels <- c(
-  lwr.u  = paste0("[A] -- Upper bound for what defines low seroprevalence (see pale orange in example distrobutions)")
-, lwr_dl = paste0("[a.1] -- Minimum % of the seroprevalence distribution that must be below [A] for an 'Epi Low' classification")
-, lwr_dh = paste0("[a.2] -- Minimum % of the seroprevalence distribution that must be below [A] for an 'Epi High' classification")
-, upr.l  = paste0("[B] -- Lower bound for what defines high seroprevalence (see pale purple in example distrobutions)")
-, upr_d  = paste0("[b1] -- Minimum % of the seroprevalence distribution that must be above [B] for an 'Epi High' classification")
-, mid.l  = paste0("[C.1] -- Lower bound for what defines mid seroprevalence (see pale green in example distrobutions)")
-, mid.u  = paste0("[C.2] -- Upper bound for what defines mid seroprevalence (see pale green in example distrobutions)")
-, mid_d  = paste0("[c] -- Minimum % of the seroprevalence distribution that must be between [C.1] and [C.2] for an 'Endemic' classification")
-)
+  lwr.u  = paste0("[A] -- Upper bound for what defines low seroprevalence (see pale orange in example distributions)"
+                , "; Reference = ", reference_vals["lwr.u"])
+, lwr_dl = paste0("[a.1] -- Minimum % of the seroprevalence distribution that must be below [A] for an 'Epi Low' classification"
+                  , "; Reference = ", reference_vals["lwr_dl"])
+, lwr_dh = paste0("[a.2] -- Minimum % of the seroprevalence distribution that must be below [A] for an 'Epi High' classification"
+                  , "; Reference = ", reference_vals["lwr_dh"])
+, upr.l  = paste0("[B] -- Lower bound for what defines high seroprevalence (see pale purple in example distributions)"
+                  , "; Reference = ", reference_vals["upr.l"])
+, upr_d  = paste0("[b1] -- Minimum % of the seroprevalence distribution that must be above [B] for an 'Epi High' classification"
+                  , "; Reference = ", reference_vals["upr_d"])
+, mid.l  = paste0("[C.1] -- Lower bound for what defines mid seroprevalence (see pale green in example distributions)"
+                  , "; Reference = ", reference_vals["mid.l"])
+, mid.u  = paste0("[C.2] -- Upper bound for what defines mid seroprevalence (see pale green in example distributions)"
+                  , "; Reference = ", reference_vals["mid.u"])
+, mid_d  = paste0("[c] -- Minimum % of the seroprevalence distribution that must be between [C.1] and [C.2] for an 'Endemic' classification"
+                  , "; Reference = ", reference_vals["mid_d"]))
 
 regime_colors <- c(
   "Epidemic-Low"  = "#A82E2E"
@@ -71,15 +75,13 @@ example_sym_chars <- c(
   "Epidemic-Low"  = "▲"
 , "Epidemic-High" = "●"
 , "Endemic-Low"   = "■"
-, "Endemic-High"  = "◆"
-)
+, "Endemic-High"  = "◆")
 
 example_sym_pch <- c(
   "Epidemic-Low"  = 17
 , "Epidemic-High" = 19
 , "Endemic-Low"   = 15
-, "Endemic-High"  = 18
-)
+, "Endemic-High"  = 18)
 
 example_pdf_locs <- {
   ex_idx <- example_pdfs |>
@@ -95,8 +97,7 @@ example_pdf_locs <- {
 example_sym_dat <- data.frame(
   grouping = factor(names(example_sym_chars), levels = names(regime_colors))
 , sym      = unname(example_sym_chars)
-, stringsAsFactors = FALSE
-)
+, stringsAsFactors = FALSE)
 
 parquet_cache <- new.env(hash = TRUE, parent = emptyenv())
 
@@ -181,18 +182,15 @@ ui <- fluidPage(
       , label        = NULL
       , choiceNames  = unname(lapply(param_labels, HTML))
       , choiceValues = names(param_labels)
-      , selected     = "lwr.u"
-      )
+      , selected     = "lwr.u")
     , h4("Parameter value")
-    , uiOutput("single_slider")
-    )
+    , uiOutput("single_slider"))
 
   , mainPanel(
       width = 9
     , uiOutput("threshold_banner")
     , plotOutput("pdf_guide",  height = "280px")
-    , plotOutput("regime_map", height = "720px")
-    )
+    , plotOutput("regime_map", height = "720px"))
   )
 )
 
@@ -211,8 +209,7 @@ server <- function(input, output, session) {
     , max   = param_upper[p]
     , value = param_ref[p]
     , step  = NULL
-    , width = "100%"
-    )
+    , width = "100%")
   })
 
   slider_val <- debounce(reactive(input$param_val), 350)
@@ -251,8 +248,7 @@ server <- function(input, output, session) {
       showNotification(
         paste0("Map updated — ", p, " = ", round(index_to_val(p, idx), 4))
       , type     = "message"
-      , duration = 2
-      )
+      , duration = 2)
     }
     prev_key(new_key)
   }, ignoreNULL = TRUE)
@@ -266,8 +262,7 @@ server <- function(input, output, session) {
       return(HTML(paste0(
         '<div class="banner">'
       , '<div class="ref-label">Displaying reference map (all parameters at reference values)</div>'
-      , "</div>"
-      )))
+      , "</div>")))
     }
 
     idx <- param_index()
@@ -278,8 +273,7 @@ server <- function(input, output, session) {
     , " &ensp;|&ensp; current value = ", round(index_to_val(p, idx), 4)
     , " (step ", idx, " of ", num_per_param, ")"
     , " &ensp;| reference = ", param_ref[p], "</div>"
-    , "</div>"
-    ))
+    , "</div>"))
   })
 
   ## Full parameter set reflecting the current slider state
@@ -300,25 +294,20 @@ server <- function(input, output, session) {
         prop_low  = sum(val[bin <= cp["lwr.u"]]) / sum(val)
       , prop_mid  = sum(val[bin >= cp["mid.l"] & bin <= cp["mid.u"]]) / sum(val)
       , prop_high = sum(val[bin >= cp["upr.l"]]) / sum(val)
-      , .groups   = "drop"
-      ) |>
+      , .groups   = "drop") |>
       mutate(
         fail_low = case_when(
           as.character(grouping) == "Epidemic-Low"  ~ prop_low < cp["lwr_dl"]
         , as.character(grouping) == "Epidemic-High" ~ prop_low < cp["lwr_dh"]
-        , TRUE ~ FALSE
-        )
+        , TRUE ~ FALSE)
       , fail_mid = case_when(
           as.character(grouping) %in% c("Epidemic-Low", "Epidemic-High") ~ prop_mid > cp["mid_d"]
         , as.character(grouping) %in% c("Endemic-Low",  "Endemic-High")  ~ prop_mid < cp["mid_d"]
-        , TRUE ~ FALSE
-        )
+        , TRUE ~ FALSE)
       , fail_high = case_when(
           as.character(grouping) == "Epidemic-High" ~ prop_high < cp["upr_d"]
-        , TRUE ~ FALSE
-        )
-      , any_fail = fail_low | fail_mid | fail_high
-      )
+        , TRUE ~ FALSE)
+      , any_fail = fail_low | fail_mid | fail_high)
   })
 
   ## Dynamic criteria banner showing live numeric values; highlights the active parameter
@@ -368,12 +357,11 @@ server <- function(input, output, session) {
       , '<div style="flex:1; background:#2266A0; border-radius:4px; padding:8px 10px; color:#fff;">'
       , '<span style="font-weight:bold;">Endemic-High</span><br>'
       , "At least ", fmt("mid_d"), " of the seroprevalence distribution is between ", fmt("mid.l")
-      , " seroprevalence and ", fmt("mid.u"), ", and the seroprevalence distribution has a mode above 0"
+      , " and ", fmt("mid.u"), ", and the seroprevalence distribution has a mode above 0"
       , '</div>'
 
       , '</div>'
-      , '</div>'
-    ))
+      , '</div>'))
   })
 
   ## Banner showing True % vs Threshold % for each example distribution × seroprevalence region
@@ -385,8 +373,7 @@ server <- function(input, output, session) {
       "Epidemic-Low"  = list(bg = "#A82E2E", col = "#fff")
     , "Epidemic-High" = list(bg = "#C77979", col = "#fff")
     , "Endemic-Low"   = list(bg = "#85C1D8", col = "#1a3a4a")
-    , "Endemic-High"  = list(bg = "#2266A0", col = "#fff")
-    )
+    , "Endemic-High"  = list(bg = "#2266A0", col = "#fff"))
 
     cmp <- function(a, b) if (a > b) " &gt; " else " &lt; "
     stk <- function(text, condition) if (isTRUE(condition)) paste0('<s>', text, '</s>') else text
@@ -407,15 +394,14 @@ server <- function(input, output, session) {
       , '<b>', grp, '</b><br>'
       , '<span style="color:#E0943A;font-weight:bold;">&#9632;</span>'
       , ' low &nbsp;&nbsp; ', stk(low_str,  p$fail_low)
-      , cmp(p$prop_low,  thr_low),  'Thresh: ', round(thr_low  * 100), '%<br>'
+      , cmp(p$prop_low,  thr_low),  'Threshold: ', round(thr_low  * 100), '%<br>'
       , '<span style="color:#4e9e58;font-weight:bold;">&#9632;</span>'
       , ' mid &nbsp;&nbsp; ', stk(mid_str,  p$fail_mid)
-      , cmp(p$prop_mid,  thr_mid),  'Thresh: ', round(thr_mid  * 100), '%<br>'
+      , cmp(p$prop_mid,  thr_mid),  'Threshold: ', round(thr_mid  * 100), '%<br>'
       , '<span style="color:#9b59b6;font-weight:bold;">&#9632;</span>'
       , ' high &nbsp; ', stk(high_str, p$fail_high)
-      , cmp(p$prop_high, thr_high), 'Thresh: ', round(thr_high * 100), '%'
-      , '</div>'
-      )
+      , cmp(p$prop_high, thr_high), 'Threshold: ', round(thr_high * 100), '%'
+      , '</div>')
     }) |> paste(collapse = "")
 
     HTML(paste0(
@@ -423,8 +409,7 @@ server <- function(input, output, session) {
     , '<div style="display:flex; gap:8px;">'
     , blocks
     , '</div>'
-    , '</div>'
-    ))
+    , '</div>'))
   })
 
   ## Dynamic PDF guide showing the three seroprevalence regions on example distributions
@@ -452,8 +437,7 @@ server <- function(input, output, session) {
       , hjust       = 1
       , size        = 7
       , colour      = "black"
-      , inherit.aes = FALSE
-      ) +
+      , inherit.aes = FALSE) +
       scale_x_continuous(limits = c(0, 1), expand = c(0, 0)
                          , breaks = c(0.1, 0.3, 0.5, 0.7, 0.9)
                          , name = "Seroprevalence") +
@@ -464,8 +448,7 @@ server <- function(input, output, session) {
       theme(
         panel.grid.minor   = element_blank()
       , panel.grid.major.x = element_blank()
-      , strip.text         = element_text(size = 9, face = "bold")
-      )
+      , strip.text         = element_text(size = 9, face = "bold"))
   })
 
   ## Map
@@ -475,8 +458,7 @@ server <- function(input, output, session) {
       scale_fill_manual(
         values = regime_colors
       , name   = "Transmission Regime"
-      , drop   = FALSE
-      ) +
+      , drop   = FALSE) +
       geom_point(
         data        = example_pdf_locs
       , aes(x = lon, y = lat, shape = grouping)
@@ -484,8 +466,7 @@ server <- function(input, output, session) {
       , fill        = "black"
       , size        = 3.5
       , stroke      = 1.5
-      , inherit.aes = FALSE
-      ) +
+      , inherit.aes = FALSE) +
       scale_shape_manual(values = example_sym_pch, na.value = NA, guide = "none") +
       coord_fixed(ratio = 1.1, xlim = c(-26, 58), ylim = c(-35, 38)) +
       labs(x = NULL, y = NULL) +
@@ -495,8 +476,7 @@ server <- function(input, output, session) {
       , legend.key.size = unit(14, "pt")
       , panel.grid      = element_blank()
       , axis.text       = element_blank()
-      , axis.ticks      = element_blank()
-      )
+      , axis.ticks      = element_blank())
   })
 }
 
