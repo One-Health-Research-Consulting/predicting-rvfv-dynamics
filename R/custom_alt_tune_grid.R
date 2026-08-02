@@ -76,6 +76,12 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
     grid.tt    <- grid.tt |> dplyr::select(-c(lambda, eval_scale, quantile))
   }
 
+  message(sprintf(
+    "custom_alt_tune_grid checkpoint A: round=%s bootid=%s fold=%s row=%d/%d trees=%s mtry=%s min_n=%s sample.fraction=%s max.depth=%s"
+  , round, folds.t$bootid, folds.t$id, i, nrow(grid.t)
+  , grid.tt$trees, grid.tt$mtry, grid.tt$min_n, grid.tt$sample.fraction, grid.tt$max.depth
+  ))
+
   ## Update workflow for this CV-fold hyperparameter combination
   model <- workflow.t |>
     extract_spec_parsnip() |>
@@ -86,8 +92,12 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
   ## Extract the testing data
   pred_to <- assessment(folds.t$splits[[1]])
 
+  message("custom_alt_tune_grid checkpoint B: starting fit()")
+
   ## Fit on training data
   trained <- fit(workflow.t, data = analysis(folds.t$splits[[1]]))
+
+  message("custom_alt_tune_grid checkpoint C: fit() complete")
 
   ## Extract the fit
   fit_parsnip <- workflows::extract_fit_parsnip(trained)
@@ -98,13 +108,18 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
   forged <- hardhat::forge(new_data = pred_to, blueprint = mold$blueprint)
   X_new  <- forged$predictors
 
+  message("custom_alt_tune_grid checkpoint D: starting predict()")
+
   ## Predict on testing data
   rp <- predict(
     fit_ranger
   , data        = X_new
   , type        = "quantiles"
   , quantiles   = quantile.t
+  , num.threads = 1
   )
+
+  message("custom_alt_tune_grid checkpoint E: predict() complete")
 
   ## Predictions
   q_hat <- rp$predictions

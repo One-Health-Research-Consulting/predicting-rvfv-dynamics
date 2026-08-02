@@ -265,7 +265,7 @@ analysis_prep_targets <- tar_plan(
    ## recreate the folds
 , tar_target(folded_data_boot, bootstrap_data(
     dat      = train_data_with_fold_id
-  , num_boot = 2))
+  , num_boot = 100))
 
   ## And folds completely unpacked across bootstraps for parallel processing
 , tar_target(folded_data_boot_unpacked, folded_data_boot |> dplyr::select(-raw_ids) |> unnest(folded_data))
@@ -663,16 +663,16 @@ prediction_targets <- tar_plan(
 
   ## cdf fits from these saved raw quantile fits
 , tar_target(cleaned_predictions, predict_model_all_B(
-    preds_tib    = raw_files_list_organized.preds
-  , cdf_params   = raw_files_list_organized.cdfpars
+    preds_tib     = raw_files_list_organized.preds
+  , cdf_params    = raw_files_list_organized.cdfpars
   , fitting_scale = "prob"
-  , outpath1     = predictions_outpath
-  , outpath2     = cdfs_outpath
+  , outpath1      = predictions_outpath
+  , outpath2      = cdfs_outpath
   , fitting_focus = fitting_focus
-  , overwrite    = FALSE)
-  , pattern      = map(raw_files_list_organized.preds)
-  , error        = "null"
-  , format       = "file")
+  , overwrite     = FALSE)
+  , pattern       = map(raw_files_list_organized.preds)
+  , error         = "null"
+  , format        = "file")
 
   ## Create the tibble for making clusters from the saved files of the CDFs
 , tar_target(prepared_predictions_map, {
@@ -700,7 +700,7 @@ prediction_targets <- tar_plan(
 ## Extract out just the main fit
 , tar_target(CDF_just_main_fit, full_CDF_array[, 1:3])
 
-## NOTE !!! Needs adjusting, rignt now this is just the same thing duplicated
+## NOTE !!! Needs adjusting, right now this is just the same thing duplicated
   ## NOTE !!! Open and edit function to change cutoff values
 , tar_target(cutoff_tibbles, build_cutoff_tibbles(fitting_focus))
 
@@ -709,14 +709,13 @@ prediction_targets <- tar_plan(
     preds         = full_CDF_array
   , dat           = Africa_covariate_set
   , cutoff_tibble = cutoff_tibbles
-  ))
+  , color_vec     = c("#2266A0", "#85C1D8", "#DCDCDC", "#A82E2E", "#C77979")))
 
 ## Clustering across a wide array of cutoff values for a visualization app
 , tar_target(cutoff_options, {
     cuts <- build_cutoff_grid(100)
     write.csv(cuts, "shiny/cutoff_grid.csv")
-    cuts
-  })
+    cuts })
 
 , tar_target(predicted_clusters_for_app, predict_clusters_with_cutoff_variety(
     preds         = CDF_just_main_fit

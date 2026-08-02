@@ -77,8 +77,12 @@ filter_grid <- function(grid, p) {
 
     grid |>
       dplyr::filter(
+
+        ## mtry cant be bigger than the number of covariates
+        mtry <= p
+
         ## If mtry is small, need many trees
-        !(mtry <= mtry_small & trees < 2000)
+      , !(mtry <= mtry_small & trees < 2000)
 
         ## If sample fraction is small, need many trees
       , !(sample.fraction <= 0.55 & trees < 2500)

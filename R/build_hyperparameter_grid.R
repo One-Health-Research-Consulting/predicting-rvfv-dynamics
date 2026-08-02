@@ -40,7 +40,7 @@ build_hyperparameter_grid <- function(rf_tune_pars, grid_path, overwrite, seed) 
         max.depth       = tree_depth
       , sample.fraction = sample_size
       ) |>
-      filter_grid(., 60)
+      filter_grid(p = 60)
 
     saveRDS(rf_grid, grid_path)
 

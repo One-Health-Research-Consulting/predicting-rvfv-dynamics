@@ -40,6 +40,7 @@ prepare_for_tuning <- function(all_quantiles, model_def, hypergrid) {
    ## variable importance, so setting this to none for the main workflow. Setting up a
    ## separate workflow for ranger random forest for esimating variable importance
   , importance = "none"
+  , num.threads = 1
   ) |>
     set_mode("regression")
 
@@ -90,6 +91,7 @@ rf_workflow_for_vi <- function(model_def, best_set) {
     , oob.error  = TRUE
     , keep.inbag = FALSE
     , replace    = TRUE
+    , num.threads = 1
     )
 
   rf_wf_diagnostic <- workflow() |>
