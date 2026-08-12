@@ -14,5 +14,3 @@ train_data_with_fold_id %>%
       scale_y_continuous(limits = c(-37, 38)) +
       scale_color_discrete(name = "Fold")
   }
-
-train_data_with_fold_id %>% { ggplot(., aes(lon, lat)) + geom_point(aes(colour = fold_id)) }

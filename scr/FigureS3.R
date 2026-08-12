@@ -3,7 +3,7 @@
 tar_load(prepared_predictions_evaluation)
 tar_load(fitting_scale)
 
-preds             = prepared_predictions_evaluation[1, ]
+preds             = prepared_predictions_evaluation[2, ]
 fitting_scale     = fitting_scale
 uni_point_id_name = "raw_id_new"
 debugging         = FALSE
@@ -50,6 +50,7 @@ dat_to_fit <- preds.t %>%
   rename(x = Prediction, y = Quantile) %>%
   mutate(x = ifelse(is.infinite(x), min(x[!is.infinite(x)]), x))
 
+#dat_to_fit[7:15, ]$x <- dat_to_fit[7:15, ]$x + c(0.00, 0.00, -0.025, -0.025, 0.0, 0.5, 0.5, 0.5, 0.5)
 dat_to_fit.raw <- dat_to_fit
 
 if (fitting_scale == "prob") {
@@ -146,25 +147,23 @@ dat_to_fit.raw.94 <- dat_to_fit.raw
 newDF.f <- rbind(
   newDF.94 %>% mutate(i = "Example 1
 Endemic-Like")
-, newDF.42 %>% mutate(i = "Example 2
+, newDF.31 %>% mutate(i = "Example 2
 Epidemic-Like, Low Seroprevalence Mean")
-, newDF.31 %>% mutate(i = "Example 3
-Epidemic-Like, High Seroprevalence Mean")
-)
+, newDF.42 %>% mutate(i = "Example 3
+Epidemic-Like, High Seroprevalence Mean"))
 
 dat_to_fit.raw.f <- rbind(
     dat_to_fit.raw.94 %>% mutate(i = "Example 1
 Endemic-Like")
-  , dat_to_fit.raw.42 %>% mutate(i = "Example 2
+  , dat_to_fit.raw.31 %>% mutate(i = "Example 2
 Epidemic-Like, Low Seroprevalence Mean")
-  , dat_to_fit.raw.31 %>% mutate(i = "Example 3
-Epidemic-Like, High Seroprevalence Mean")
-)
+  , dat_to_fit.raw.42 %>% mutate(i = "Example 3
+Epidemic-Like, High Seroprevalence Mean"))
 
 ### S6
 
 for_rects <- newDF.f %>% mutate(Prediction = round(Prediction, 3)) %>% 
-  filter(Prediction %in% c(0, 0.1)) %>% dplyr::select(i, Prediction, cdf) %>%
+  filter(Prediction %in% c(0, 0.05)) %>% dplyr::select(i, Prediction, cdf) %>%
   mutate(xx = rep(c("lwrx", "uprx"), 3)) %>%
   mutate(yy = rep(c("lwry", "upry"), 3)) %>%
   pivot_wider(names_from = xx, values_from = Prediction) %>%
@@ -176,7 +175,7 @@ for_rects %<>% filter(ww == "lwr") %>%
   left_join(for_rects %>% filter(ww == "upr") %>% dplyr::select(-contains("lwr"), -ww))
 
 for_rects2 <- newDF.f %>% mutate(Prediction = round(Prediction, 3)) %>% 
-  filter(Prediction %in% c(0.1, 0.5)) %>% dplyr::select(i, Prediction, cdf) %>%
+  filter(Prediction %in% c(0.15, 0.35)) %>% dplyr::select(i, Prediction, cdf) %>%
   mutate(xx = rep(c("lwrx", "uprx"), 3)) %>%
   mutate(yy = rep(c("lwry", "upry"), 3)) %>%
   pivot_wider(names_from = xx, values_from = Prediction) %>%
@@ -254,5 +253,6 @@ newDF.f %>% {
     theme(
       strip.text.x = element_text(size = 10)
       , axis.text.x = element_text(size = 10)
-      , axis.text.y = element_text(size = 10))
+      , axis.text.y = element_text(size = 10)
+      , legend.key.size = unit(1, "cm"))
 }

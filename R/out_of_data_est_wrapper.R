@@ -19,10 +19,10 @@ out_of_data_est_wrapper <- function(xy_piece, xy_chunked, mod_preds, fitting_foc
   boot_mods <- (mod_preds |> filter(bootid == xy_piece$bootid) |> pull(fitted_models))[[1]]
 
   predpath <- predict_model_all_A(
-      fitted_model_tib  = boot_mods
+      fitted_model_tib = boot_mods
     , xy_piece         = xy_piece
     , predict_data     = xy_chunked |> filter(chunk_id == xy_row) |> pull(chunk)
-    , fitting_focus     = fitting_focus
+    , fitting_focus    = fitting_focus
     , outpath          = outpath
     , overwrite        = overwrite
   )

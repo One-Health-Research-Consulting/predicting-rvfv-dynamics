@@ -8,8 +8,25 @@
 #' @author Morgan Kain
 #' @export
 
-generate_fold_level_predictions <- function(folds.t, workfl, lambda_selected, use_lat_lon, fitting_scale, hypergrid_id) {
+generate_fold_level_predictions <- function(folds.t, workfl, lambda_selected, use_lat_lon, fitting_scale, hypergrid_id, outpath, overwrite) {
 
+  ## Set filenames
+  save_filename <- paste(
+    outpath
+  , "/"
+  , "bootid_"
+  , folds.t$bootid
+  , "_foldid_"
+  , folds.t$id
+  , ".parquet"
+  , sep = "")
+  
+  ## Check if saved file exists and not overwrite
+  if (file.exists(save_filename) && !overwrite) {
+    message("file already exists and can be loaded, skipping processing")
+    return(save_filename)
+  }
+  
   workflow.t  <- workfl[[1]]
   best_set.t <- folds.t$pars[[1]]
 
@@ -46,8 +63,7 @@ all_preds <-  purrr::map(seq_len(nrow(best_set.t)), .f = function(i) {
       eng
     , data      = x_new
     , type      = "quantiles"
-    , quantiles = quantile.t
-   )
+    , quantiles = quantile.t)
 
    pred_tibble_rf        <- as_tibble(pred_q$predictions)
    names(pred_tibble_rf) <- quantile_name
@@ -66,13 +82,17 @@ all_preds <-  purrr::map(seq_len(nrow(best_set.t)), .f = function(i) {
   }) |>
   bind_rows()
 
-all_preds |>
+all_preds <- all_preds |>
   arrange(bootid, raw_id, Quantile) |>
   group_by(raw_id, Quantile) |>
   mutate(raw_id_rep = seq_len(n()), .after = raw_id) |>
   rowwise() |>
   mutate(raw_id_new = paste(raw_id, raw_id_rep, sep = "-"), .after = raw_id_rep) |>
   relocate(point_id, .after = raw_id_new)
+
+write_parquet(all_preds, save_filename, compression = "gzip", compression_level = 5)
+
+save_filename
 
 }
 

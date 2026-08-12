@@ -42,6 +42,7 @@ data_input_targets <- tar_plan(
       , "outputs/coarse_grid_tuning"
       , "outputs/fine_grid_tuning"
       , "outputs/fitted_models"
+      , "outputs/predictions_for_cdfs"
       , "outputs/predictions_raw"
       , "outputs/predictions_final"
       , "outputs/complete_predicted_cdfs")))
@@ -323,54 +324,57 @@ analysis_targets <- tar_plan(
   , error         = "null"
   , format        = "file")
 
-   ## Join all of the saved tuned_model_rf_files Rds files
- , tar_target(tuned_model_rf, {
-     purrr::map(tuned_model_rf_files, .f = function(x) {
+  ## Join all of the saved tuned_model_rf_files Rds files
+, tar_target(tuned_model_rf, {
+     purrr::map(
+       #tuned_model_rf_files
+       paste0("outputs/coarse_grid_tuning/", list.files("outputs/coarse_grid_tuning"))
+    , .f = function(x) {
       readRDS(x)
      }) |> bind_rows()
-    })
+   })
 
   ## Second stage of tuning: fine grid for RF around the best set *for each quantile* found in the
    ## coarse grid search. In the coarse grid search we extract all quantiles for each fit over the
    ## same hyperparameter grid. However, now at this point we hone into the unique hyperparameter
    ## set *for each quantile* to optimize fitting for each individual quantile so that we can get the
    ## best overall fitted cdf
-, tar_target(second_grid_rf, build_fine_grid(
-    coarse_tune = tuned_model_rf
-  , grid_size   = 20) |>
-    rowwise() |>
-    mutate(sample.fraction = min(sample.fraction, 0.98)) |>
-    ungroup() |>
-    nest(tune_grid = -bootid))
+#, tar_target(second_grid_rf, build_fine_grid(
+#    coarse_tune = tuned_model_rf
+#  , grid_size   = 20) |>
+#    rowwise() |>
+#    mutate(sample.fraction = min(sample.fraction, 0.98)) |>
+#    ungroup() |>
+#    nest(tune_grid = -bootid))
 
   ## folded data and tuning grid for fine tuning
-, tar_target(folded_data_boot_for_fine, {
-     folded_data_boot |> left_join(second_grid_rf) |> unnest(folded_data)
-    })
+#, tar_target(folded_data_boot_for_fine, {
+#    folded_data_boot |> left_join(second_grid_rf) |> unnest(folded_data)
+#  })
 
   ## Tuning for fine grid
-, tar_target(tuned_model_rf_fine_files, custom_alt_tune_grid(
-    tuning.t      = prepped_workflow_only |> dplyr::select(-quantile)
-  , folds.t       = folded_data_boot_for_fine
-  , grid.t        = NULL
-  , round         = "fine"
-  , fitting_scale = fitting_scale
-  , use_lat_lon   = use_lat_lon
-  , lambdas       = NULL
-  , hypergrid_id  = hyperparam_grid$grid_id
-  , fitting_focus = fitting_focus
-  , outpath       = "outputs/fine_grid_tuning"
-  , overwrite     = FALSE)
-  , pattern       = map(folded_data_boot_for_fine)
-  , error         = "null"
-  , format        = "file")
+#, tar_target(tuned_model_rf_fine_files, custom_alt_tune_grid(
+#    tuning.t      = prepped_workflow_only |> dplyr::select(-quantile)
+#  , folds.t       = folded_data_boot_for_fine
+#  , grid.t        = NULL
+#  , round         = "fine"
+#  , fitting_scale = fitting_scale
+#  , use_lat_lon   = use_lat_lon
+#  , lambdas       = NULL
+#  , hypergrid_id  = hyperparam_grid$grid_id
+#  , fitting_focus = fitting_focus
+#  , outpath       = "outputs/fine_grid_tuning"
+#  , overwrite     = FALSE)
+#  , pattern       = map(folded_data_boot_for_fine)
+#  , error         = "null"
+#  , format        = "file")
 
   ## Join all of the saved tuned_model_rf_fine_files Rds files
-, tar_target(tuned_model_rf_fine, {
-     purrr::map(tuned_model_rf_fine_files, .f = function(x) {
-         readRDS(x)
-      }) |> bind_rows()
-    })
+#, tar_target(tuned_model_rf_fine, {
+#     purrr::map(tuned_model_rf_fine_files, .f = function(x) {
+#         readRDS(x)
+#      }) |> bind_rows()
+#    })
 
   ## Now that we have tuned our model we can bring all of this back together and
    ## identify the best set of hyperparameters for each method. Once done, we can
@@ -378,14 +382,14 @@ analysis_targets <- tar_plan(
    ## workflow with that set of hyperparamters to use to fit the entire training
    ## set with no withheld data
 , tar_target(selected_best_rf, {
-   best.t <- select_best(loss_measures = tuned_model_rf_fine)
+   best.t <- select_best(loss_measures = tuned_model_rf)
    best.t |> left_join(folded_data_boot |> dplyr::select(-folded_data)) })
 
   ## Of all tuning with all lambda, just extract out lambda_selected
 , tar_target(best_for_prediction, selected_best_rf |> filter(lambda == lambda_selected))
 
   ## Parameter set for CDF calibration
- , tar_target(cdf_parameters, expand.grid(
+, tar_target(cdf_parameters, expand.grid(
     smooth_zeros      = c(TRUE, FALSE)
   , smoothness_adjust = seq(1.5, 3, by = 0.5)
   , start_k           = seq(7, 11, by = 2)
@@ -398,23 +402,23 @@ analysis_targets <- tar_plan(
     split_tibble("chunk_up") |>
     unname())
 
-   ## Shorten CDF parameters for debugging purposes
-, tar_target(cdf_parameters_DEBUG, lapply(cdf_parameters, FUN = function(x) x[sample(5), ]))
-
-   ## folded data and tuning grid for fine tuning
+  ## folded data and tuning grid for fine tuning
 , tar_target(folded_data_boot_for_preds, {
     folded_data_boot_unpacked |>
     left_join(best_for_prediction |> dplyr::select(-raw_ids) |> nest(pars = -bootid)) })
 
-   ## Predictions per fold to be the predictions for the CDF calibration
+  ## Predictions per fold to be the predictions for the CDF calibration
 , tar_target(fold_level_predictions, generate_fold_level_predictions(
     folds.t       = folded_data_boot_for_preds
   , workfl        = prepped_workflow_only$workflow
   , use_lat_lon   = use_lat_lon
-  , fitting_scale = fitting_scale)
-  , pattern       = map(folded_data_boot_for_preds))
+  , fitting_scale = fitting_scale
+  , outpath       = "outputs/predictions_for_cdfs"
+  , overwrite     = FALSE)
+  , pattern       = map(folded_data_boot_for_preds)
+  , format        = "file")
 
-   ## Further data structure building for parallel processing
+  ## Further data structure building for parallel processing
 , tar_target(fold_level_predictions_for_parallel, {
     fold_level_predictions |>
     bind_rows() |>
@@ -595,9 +599,9 @@ prediction_setup_targets <- tar_plan(
         tar_group()
       , iteration = "group")
 
-## Reduce the size of the object to just the few fields needed for the finalized choice for model predictions
+  ## Reduce the size of the object to just the few fields needed for the finalized choice for model predictions
 , tar_target(preds_with_fits_boot, {
-  tibble(bootid = names(fitted_models_for_prediction_by_bootid), fitted_models = fitted_models_for_prediction_by_bootid) |>
+   tibble(bootid = names(fitted_models_for_prediction_by_bootid), fitted_models = fitted_models_for_prediction_by_bootid) |>
     mutate(bootid = as.numeric(bootid)) |>
     left_join(best_cdf_param_set |>
       nest(cdf_params = -bootid)
@@ -624,15 +628,15 @@ prediction_targets <- tar_plan(
 
   ## make the predictions and save parquet files
 , tar_target(raw_predictions, out_of_data_est_wrapper(
-    xy_piece     = xy_chunked_alt
-  , xy_chunked   = xy_chunked
-  , mod_preds    = preds_with_fits_boot
+    xy_piece      = xy_chunked_alt
+  , xy_chunked    = xy_chunked
+  , mod_preds     = preds_with_fits_boot
   , fitting_focus = fitting_focus
-  , outpath      = "outputs/predictions_raw/"
-  , overwrite    = FALSE)
-  , pattern      = map(xy_chunked_alt)
-  , error        = "null"
-  , format       = "file")
+  , outpath       = "outputs/predictions_raw/"
+  , overwrite     = FALSE)
+  , pattern       = map(xy_chunked_alt)
+  , error         = "null"
+  , format        = "file")
 
   ## link the saved parquet files of the saved fits to id columns and cdf_parameters for fitting cdfs
 , tar_target(raw_files_list, {
@@ -697,14 +701,13 @@ prediction_targets <- tar_plan(
     bind_rows()
     })
 
-## Extract out just the main fit
+  ## Extract out just the main fit
 , tar_target(CDF_just_main_fit, full_CDF_array[, 1:3])
 
-## NOTE !!! Needs adjusting, right now this is just the same thing duplicated
-  ## NOTE !!! Open and edit function to change cutoff values
+  ## NOTE: Open and edit function to change cutoff values
 , tar_target(cutoff_tibbles, build_cutoff_tibbles(fitting_focus))
 
-## Do clustering based on the full CDFs for more complete customization
+  ## Do clustering based on the full CDFs for more complete customization
 , tar_target(predicted_clusters, predict_clusters(
     preds         = full_CDF_array
   , dat           = Africa_covariate_set

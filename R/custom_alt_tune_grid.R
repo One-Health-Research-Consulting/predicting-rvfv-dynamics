@@ -103,7 +103,7 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
   fit_parsnip <- workflows::extract_fit_parsnip(trained)
   fit_ranger  <- fit_parsnip$fit
 
-  ## Get the recipe and bake on the data for asessement
+  ## Get the recipe and bake on the data for assessment
   mold   <- workflows::extract_mold(trained)
   forged <- hardhat::forge(new_data = pred_to, blueprint = mold$blueprint)
   X_new  <- forged$predictors
@@ -116,8 +116,7 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
   , data        = X_new
   , type        = "quantiles"
   , quantiles   = quantile.t
-  , num.threads = 1
-  )
+  , num.threads = 1)
 
   message("custom_alt_tune_grid checkpoint E: predict() complete")
 
@@ -163,7 +162,7 @@ custom_alt_tune_grid <- function(tuning.t, folds.t, grid.t, round, fitting_scale
 
   }) |>
   (\(x) do.call("rbind", x))()
-
+  
   cbind(pred_loss, grid.tt) |> mutate(bootid = folds.t$bootid, fold = folds.t$id, .before = 1)
 
 })
