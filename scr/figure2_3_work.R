@@ -2,6 +2,10 @@
 ### Making prediction maps for paper and presentation
 ############
 
+tar_load(Africa_covariate_set)
+tar_load(model_data_updated)
+tar_load(preds_with_fits_boot)
+tar_load(partially_cleaned_data)
 
 ##### Start by reading in some cluster maps produced on Sycorax and downloaded in a complete form ------------------
 clusters_25_50_0.8_0.2_0.5_0.90_0.7 <- readRDS("outputs/clusters/clusters_25_50_0.8_0.2_0.5_0.90_0.7.Rds")
@@ -70,17 +74,18 @@ out_of_data_est_wrapper_adj <- function(preds, predict_data, fitting_scale, outp
   
 }
 
-cind <- 232706
-cind <- 226841
-tar_load(Africa_covariate_set)
-tar_load(model_data_updated)
-tar_load(preds_with_fits_boot)
-tar_load(partially_cleaned_data)
-
-preds_with_fits_boot_adj <- preds_with_fits_boot_adj %>% filter(bootid < 50)
+# 
+cind <- 2821    # 1
+cind <- 9288    # 3
+cind <- 156909  # 29
+cind <- 229755  # 39
+cind <- 212149  # 41
+cind <- 234747  # 45
+cind <- 249137  # 49
+  
+preds_with_fits_boot_adj <- preds_with_fits_boot %>% filter(bootid %in% sample(preds_with_fits_boot$bootid, 30))
 
 smallset <- Africa_covariate_set %>%
-  # filter(lat <= -22, lon <= 40) %>%
   mutate(Species = factor(Species, levels = levels(model_data_updated$Species))) %>%
   mutate(N_as_pred = log(100), Outbreak_Numeric = NA) %>%
   mutate(y = NA, .after = index) %>%
@@ -93,11 +98,11 @@ for (i in 1:nrow(preds_with_fits_boot_adj)) {
   print(i)
   
   tf <- out_of_data_est_wrapper_adj(
-      preds              = preds_with_fits_boot_adj[i, ]
-    , predict_data       = tibble(chunk = list(smallset))
-    , fitting_scale      = fitting_scale
-    , outpath            = "outputs/predictions"
-    , overwrite          = FALSE)
+      preds         = preds_with_fits_boot_adj[i, ]
+    , predict_data  = tibble(chunk = list(smallset))
+    , fitting_scale = fitting_scale
+    , outpath       = "outputs/predictions"
+    , overwrite     = FALSE)
   
   if (i == 1) {
     tf.f <- tf
@@ -108,15 +113,19 @@ for (i in 1:nrow(preds_with_fits_boot_adj)) {
   
 }
 
-tf.f.232706 <- tf.f
-tf.f.226841 <- tf.f
+tf.f.s <- tf.f %>% dplyr::select(cdfs) %>% mutate(bootid = seq(n())) %>% unnest(cols = cdfs) 
 
-tf.f.232706.s <- tf.f.232706 %>% dplyr::select(cdfs) %>% mutate(bootid = seq(n())) %>% unnest(cols = cdfs) 
-tf.f.226841.s <- tf.f.226841 %>% dplyr::select(cdfs) %>% mutate(bootid = seq(n())) %>% unnest(cols = cdfs) 
+# tf.f.s.1  <- tf.f.s
+# tf.f.s.3  <- tf.f.s
+# tf.f.s.29 <- tf.f.s
+# tf.f.s.39 <- tf.f.s
+# tf.f.s.41 <- tf.f.s
+# tf.f.s.45 <- tf.f.s
+# tf.f.s.49 <- tf.f.s
 
 breaks <- seq(0, 1, by = 0.025)
 
-model_hist_overlay <- tf.f.226841.s %>%
+model_hist_overlay <- tf.f.s %>%
   rename(x = Prediction) %>%
   group_by(bootid) %>%
   do({
@@ -135,10 +144,8 @@ df <- partially_cleaned_data$raw_data[[5]] %>%
   filter(Country == "Kenya") %>%
   filter(Species != "Human") %>%
   filter(
-        Latitude  > -2.25, Latitude < 2.25
-      , Longitude > 36, Longitude < 38
-    #Latitude  > -2.25, Latitude < 2.25
-    #, Longitude > 37.75, Longitude < 40.25
+    Latitude  > -2.25, Latitude < 2.25
+  , Longitude > 36, Longitude < 38
   )
 
 ggplot(df, aes(x = Seroprevalence)) +

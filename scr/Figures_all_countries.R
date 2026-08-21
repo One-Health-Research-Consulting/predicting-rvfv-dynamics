@@ -1,7 +1,7 @@
 ## Make a pdf figure stack for every country
 
 predclust      <- readRDS("outputs/saved_from_sycorax/clusters_25_50_0.8_0.2_0.5_0.80_0.65.Rds")
-adj_pred_clust <- predclust$predictions[[1]]
+adj_pred_clust <- raw_preds_with_uncer.aoa
 tar_load(Africa_covariate_set)
 tar_load(africa_regions)
 tar_load(model_data_updated)

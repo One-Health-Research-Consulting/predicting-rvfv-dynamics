@@ -22,7 +22,10 @@ cdf_mean_var_plot$gg.4[[1]]
 
 ## AOA map
 aoa_envelope %>% mutate(aoa_flag = as.factor(aoa_flag)) %>% {
-  ggplot(., aes(lon, lat)) + geom_tile(aes(fill = aoa_flag)) +
+  ggplot(.) + 
+    geom_tile(aes(lon, lat, fill = aoa_flag)) +
+    geom_sf(data = africa_map, fill = NA, color = "black", size = 0.1) +
+    scale_y_continuous(limits = c(-37, 38)) +
     scale_fill_manual(values = c("firebrick3", "dodgerblue2"), labels = c("Out of AOA", "In AOA"),
                       name = "Area of
 Applicability") + xlab("Longitude") + ylab("Latitude")
