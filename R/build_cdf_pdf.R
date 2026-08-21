@@ -201,8 +201,8 @@ build_cdf_pdf_alt       <- function(preds, fitting_scale, cdfp, uni_point_id_nam
   newDF.f      <- purrr::map(seq_along(uni_point_id), .f = function(i) {
 
     if (((i / 50) %% 1) == 0) {
-        print(i)
-        }
+      print(i)
+    }
 
     ## Grab the predictions across all quantiles for one data point, use y on natural scale, x on logit scale
     dat_to_fit2 <- preds.t |> filter(!!sym(uni_point_id_name) == uni_point_id[i])

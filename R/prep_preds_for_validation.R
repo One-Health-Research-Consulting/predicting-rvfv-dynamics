@@ -153,10 +153,8 @@ fit_validation_lms <- function(hexpreds) {
   , presence           = ifelse(is.na(presence), 0, presence)
   , total_animal_cases = ifelse(is.na(total_animal_cases), 0, total_animal_cases)
   , n_animal_outbreak  = ifelse(is.na(n_animal_outbreak), 0, n_animal_outbreak)
-  , animal_presence    = ifelse(is.na(animal_presence), 0, animal_presence)
-  , average_human_sero = ifelse(is.na(average_human_sero), 0, average_human_sero)
-  )
-
+  , animal_presence    = ifelse(is.na(animal_presence), 0, animal_presence))
+  
   ## human cases
   glm.hcases <- glm(cases ~ cdf_mean * cdf_var, family = "poisson", data = hexpreds) |> summary()
   ## animal cases

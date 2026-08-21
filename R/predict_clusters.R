@@ -75,7 +75,13 @@ predict_clusters <- function(preds, dat, cutoff_tibble, color_vec) {
 
   ## loop over the bootstraps to get the groupings
   ## NOTE: Specific criteria used here
-  predicted_clusters <- purrr::map(seq_along(bootnames), .f = function(i) {
+  predicted_clusters <- purrr::map(
+    seq_along(bootnames)
+ , .f = function(i) {
+   
+   tfname <- paste0("outputs/predicted_groups/preds_wider_", bootnames[i], ".Rds")
+   if (file.exists(tfname)) return(tfname)
+   print(i)
 
     convert_to_disc_pdf <- preds |>
       dplyr::select(index, Prediction, !!bootnames[i]) |>
@@ -143,14 +149,21 @@ predict_clusters <- function(preds, dat, cutoff_tibble, color_vec) {
       mutate(grouping = factor(grouping, levels = c(1, 2, 3, 4, 5))) |>
       mutate(bootid = bootnames[i], .before = 1)
 
-      tibble(
+      aaa <- tibble(
         bootid      = bootnames[i]
       , raw_groups  = raw_groups  |> left_join(smallset) |> list()
-      , rank_groups = rank_groups |> left_join(smallset) |> list()
-      )
+      , rank_groups = rank_groups |> left_join(smallset) |> list())
+      
+      saveRDS(aaa, tfname)
+      
+      tfname
 
   }) |>
-    bind_rows()
+    unlist()
+  
+  predicted_clusters <- purrr::map(predicted_clusters, .f = function(x) {
+    readRDS(x)
+  }) |> bind_rows()
 
   nboot <- nrow(predicted_clusters)
 

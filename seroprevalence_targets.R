@@ -339,42 +339,42 @@ analysis_targets <- tar_plan(
    ## same hyperparameter grid. However, now at this point we hone into the unique hyperparameter
    ## set *for each quantile* to optimize fitting for each individual quantile so that we can get the
    ## best overall fitted cdf
-#, tar_target(second_grid_rf, build_fine_grid(
-#    coarse_tune = tuned_model_rf
-#  , grid_size   = 20) |>
-#    rowwise() |>
-#    mutate(sample.fraction = min(sample.fraction, 0.98)) |>
-#    ungroup() |>
-#    nest(tune_grid = -bootid))
+, tar_target(second_grid_rf, build_fine_grid(
+    coarse_tune = tuned_model_rf
+  , grid_size   = 20) |>
+    rowwise() |>
+    mutate(sample.fraction = min(sample.fraction, 0.98)) |>
+    ungroup() |>
+    nest(tune_grid = -bootid))
 
   ## folded data and tuning grid for fine tuning
-#, tar_target(folded_data_boot_for_fine, {
-#    folded_data_boot |> left_join(second_grid_rf) |> unnest(folded_data)
-#  })
+, tar_target(folded_data_boot_for_fine, {
+    folded_data_boot |> left_join(second_grid_rf) |> unnest(folded_data)
+  })
 
   ## Tuning for fine grid
-#, tar_target(tuned_model_rf_fine_files, custom_alt_tune_grid(
-#    tuning.t      = prepped_workflow_only |> dplyr::select(-quantile)
-#  , folds.t       = folded_data_boot_for_fine
-#  , grid.t        = NULL
-#  , round         = "fine"
-#  , fitting_scale = fitting_scale
-#  , use_lat_lon   = use_lat_lon
-#  , lambdas       = NULL
-#  , hypergrid_id  = hyperparam_grid$grid_id
-#  , fitting_focus = fitting_focus
-#  , outpath       = "outputs/fine_grid_tuning"
-#  , overwrite     = FALSE)
-#  , pattern       = map(folded_data_boot_for_fine)
-#  , error         = "null"
-#  , format        = "file")
+, tar_target(tuned_model_rf_fine_files, custom_alt_tune_grid(
+    tuning.t      = prepped_workflow_only |> dplyr::select(-quantile)
+  , folds.t       = folded_data_boot_for_fine
+  , grid.t        = NULL
+  , round         = "fine"
+  , fitting_scale = fitting_scale
+  , use_lat_lon   = use_lat_lon
+  , lambdas       = NULL
+  , hypergrid_id  = hyperparam_grid$grid_id
+  , fitting_focus = fitting_focus
+  , outpath       = "outputs/fine_grid_tuning"
+  , overwrite     = FALSE)
+  , pattern       = map(folded_data_boot_for_fine)
+  , error         = "null"
+  , format        = "file")
 
   ## Join all of the saved tuned_model_rf_fine_files Rds files
-#, tar_target(tuned_model_rf_fine, {
-#     purrr::map(tuned_model_rf_fine_files, .f = function(x) {
-#         readRDS(x)
-#      }) |> bind_rows()
-#    })
+, tar_target(tuned_model_rf_fine, {
+     purrr::map(tuned_model_rf_fine_files, .f = function(x) {
+         readRDS(x)
+      }) |> bind_rows()
+    })
 
   ## Now that we have tuned our model we can bring all of this back together and
    ## identify the best set of hyperparameters for each method. Once done, we can
@@ -390,11 +390,13 @@ analysis_targets <- tar_plan(
 
   ## Parameter set for CDF calibration
 , tar_target(cdf_parameters, expand.grid(
-    smooth_zeros      = c(TRUE, FALSE)
-  , smoothness_adjust = seq(1.5, 3, by = 0.5)
+    ## Work suggests that FALSE here is strictly worse so dropping it from the options
+     ## to save computation time
+    smooth_zeros      = TRUE
+  , smoothness_adjust = seq(1.5, 2.5, by = 0.5)
   , start_k           = seq(7, 11, by = 2)
   , sero_at_zero      = c(0.0001, 0.00001, 0.000001, 0.0000001)
-  , second_sero       = seq(0.001, 0.006, by = 0.001)) |>
+  , second_sero       = seq(0.002, 0.006, by = 0.001)) |>
     filter(!(smooth_zeros == FALSE & smoothness_adjust > 1)) |>
     as.data.frame() |>
     mutate(index = seq_len(n())) |>
@@ -420,7 +422,12 @@ analysis_targets <- tar_plan(
 
   ## Further data structure building for parallel processing
 , tar_target(fold_level_predictions_for_parallel, {
-    fold_level_predictions |>
+  
+    ttt <- purrr::map(fold_level_predictions, .f = function(x) {
+      read_parquet(x)
+    })
+  
+    ttt |>
     bind_rows() |>
     group_by(raw_id, Quantile) |>
     mutate(raw_id_seq = seq_len(n())) |>
@@ -436,12 +443,19 @@ analysis_targets <- tar_plan(
   , cdf_params        = cdf_parameters
   , fitting_scale     = fitting_scale
   , nbins             = 30
-  , uni_point_id_name = "raw_id_new")
+  , uni_point_id_name = "raw_id_new"
+  , outpath           = "outputs/cdf_parameters"
+  , overwrite         = FALSE)
   , pattern           = cross(fold_level_predictions_for_parallel, cdf_parameters))
 
   ## Determine the best set of tuning knobs for cdf fitting
 , tar_target(best_cdf_param_set, {
-    calibrated_cdf_parameters |>
+  
+    cp <- purrr::map(calibrated_cdf_parameters, .f = function(x) {
+      read_parquet(x)
+    }) |> bind_rows()
+  
+    cp |>
     group_by(bootid, method, penalty) |>
     arrange(loss) |>
     mutate(ord = seq_len(n())) |>
@@ -450,7 +464,9 @@ analysis_targets <- tar_plan(
     arrange(mean_ord) |>
     group_by(bootid) |>
     dplyr::slice(1) |>
-    dplyr::select(-mean_ord)})
+    dplyr::select(-mean_ord)
+    
+  })
 
   ## Fit with the best. Need the best parameter sets and the prepared workflows for each quantile
 , tar_target(fitted_model_rf_files,
@@ -571,22 +587,18 @@ prediction_setup_targets <- tar_plan(
 , tar_target(built_cdf_pdf_boot, built_cdf_pdf |> split_tibble("bootid"))
 
   ## Estimates for all training and test data (all empirical data)
-, tar_target(distributional_summaries_all, {
-   fullout <- calculate_distributional_summaries(
+, tar_target(distributional_summaries_all, calculate_distributional_summaries(
      dat          = model_data_updated
    , preds        = built_cdf_pdf_boot
    , known_cats   = FALSE
    , num_out      = 5
    , clust_number = "optimal")
-   fullout |> dplyr::select(bootid, dist_from_lin, )
-   }
-  , pattern       = map(built_cdf_pdf_boot))
+   , pattern      = map(built_cdf_pdf_boot))
 
   ## For dynamic branching build small "chunks" of covariates that cover all of Africa
 , tar_target(xy_chunked
    , tibble(
       chunk = Africa_covariate_set |>
-        #filter(lat <= -22, lon <= 40) |>
         mutate(Species = factor(Species, levels = levels(model_data_updated$Species))) |>
         mutate(N_as_pred = log(100), Outbreak_Numeric = NA) |>
         mutate(y = NA, .after = index) |>
@@ -657,7 +669,7 @@ prediction_targets <- tar_plan(
       , iteration = "group")
 
   ## Resort how predictions are stored for making CDFs
-, tar_target(raw_files_list_organized, organize_for_CDFs(all_preds = raw_files_list, chunklength = 3000))
+, tar_target(raw_files_list_organized, organize_for_CDFs(all_preds = raw_files_list, chunklength = 25))
 , tar_target(raw_files_list_organized.preds, raw_files_list_organized[[1]])
 , tar_target(raw_files_list_organized.cdfpars, raw_files_list_organized[[2]])
 

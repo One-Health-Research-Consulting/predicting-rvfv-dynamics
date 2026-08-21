@@ -171,12 +171,12 @@ predict_model_all_B <- function(preds_tib, cdf_params, fitting_scale, outpath1, 
     mutate(id_by_boot = interaction(index, bootid, sep = "-"))
 
   map_cdfs   <- build_cdf_pdf_alt(
-    preds               = tibble(chunk = preds_tib |> list())
-    , fitting_scale      = fitting_scale
+      preds             = tibble(chunk = preds_tib |> list())
+    , fitting_scale     = fitting_scale
     , cdfp              = cdfp
     , uni_point_id_name = "id_by_boot"
-    , save_filename1     = save_filename1
-    , save_filename2     = save_filename2
+    , save_filename1    = save_filename1
+    , save_filename2    = save_filename2
     , debugging         = FALSE)
 
   map_cdfs

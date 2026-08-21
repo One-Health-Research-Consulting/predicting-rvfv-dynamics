@@ -104,17 +104,34 @@ save_filename
 #' @author Morgan Kain
 #' @export
 
-calibrate_cdf_parameters <- function(preds, cdf_params, fitting_scale, nbins, uni_point_id_name) {
+calibrate_cdf_parameters <- function(preds, cdf_params, fitting_scale, nbins, uni_point_id_name, outpath, overwrite) {
 
   cdf_params.t <- cdf_params[[1]]
   preds        <- preds[[1]]
-
+  
+  ## Set filenames
+  save_filename <- paste(
+    outpath
+    , "/"
+    , "bootid_"
+    , unique(preds$bootid)
+    , "_cdf_pars_chunk_"
+    , unique(cdf_params.t$chunk_up)
+    , ".parquet"
+    , sep = "")
+  
+  ## Check if saved file exists and not overwrite
+  if (file.exists(save_filename) && !overwrite) {
+    message("file already exists and can be loaded, skipping processing")
+    return(save_filename)
+  }
+  
   all.u <- purrr::map(seq_len(nrow(cdf_params.t)), .f = function(i) {
 
     ## Build the cdfs
     built_cdfs <- build_cdf_pdf(
         preds             = tibble(chunk = preds |> list())
-      , fitting_scale      = fitting_scale
+      , fitting_scale     = fitting_scale
       , smooth_zeros      = cdf_params.t[i, ]$smooth_zeros
       , smoothness_adjust = cdf_params.t[i, ]$smoothness_adjust
       , sero_at_zero      = cdf_params.t[i, ]$sero_at_zero
@@ -192,7 +209,9 @@ calibrate_cdf_parameters <- function(preds, cdf_params, fitting_scale, nbins, un
 
   all.u <- all.u |> mutate(bootid = unique(preds$bootid), .before = 1)
 
-  all.u
+  write_parquet(all.u, save_filename, compression = "gzip", compression_level = 5)
+  
+  save_filename
 
 }
 

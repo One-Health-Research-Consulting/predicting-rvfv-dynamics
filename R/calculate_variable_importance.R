@@ -86,9 +86,11 @@ compare_vi <- function(variable_importance) {
 
   rf_imp.gg <- variable_importance$pdp_df |>
     (\(x) do.call("rbind", x))() |>
+    mutate(quantile = as.factor(quantile)) |>
+    rename(Quantile = quantile) |>
     mutate(value = as.numeric(value)) %>% {
       ggplot(., aes(value, yhat)) +
-        geom_line(aes(colour = as.factor(quantile))) +
+        geom_line(aes(colour = Quantile)) +
         theme(
           axis.text.x = element_text(size = 10)
         , axis.text.y = element_text(size = 10)
