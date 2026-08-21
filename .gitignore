@@ -12,3 +12,6 @@ seroprevalence_targets/
 shiny/sweep*
 duckdb/
 tout/
+logs/
+presentations/
+README.Rmd
