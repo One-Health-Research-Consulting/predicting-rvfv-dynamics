@@ -737,7 +737,7 @@ prediction_targets <- tar_plan(
   , dat           = Africa_covariate_set
   , cutoff_tibble = cutoff_options
   , save_path     = "shiny/"
-  , overwrite     = FALSE)
+  , overwrite     = TRUE)
   , pattern       = map(cutoff_options)
   , error         = "null"
   , format        = "file")
