@@ -1,23 +1,21 @@
 ################################################################################
 ### Project build script                                                     ###
+### Main script for code associated with the publication                     ###
+### "Beyond Epidemic and Inter-Epidemic: Predicting the Rift Valley Fever    ###
+###    Virus Transmission Spectrum Across Africa"                            ###
 ################################################################################
 
-## Notes ---------------------------------------------------------------------------
+#### Notes ---------------------------------------------------------------------------
 
 ## 1) For further description about each target see docs/REMIT_Code_Walkthrough.docx
 
-## 2) Due to a series of issues in using tune::tune_grid() and the custom pinball metric,
- ## targets, and dynamic branching, the current workflow is built without full
- ## reliance on the tidymodels ecosystem
+## 2) Some older commits that are not relevant to the publication but may be of interest:
+ ## A) Simulation data and model dev on simulated data see commit prior to October 7, 2025
+ ## B) For early development (multi-method fits including LightGBM) see commit prior to December 8, 2025
 
-## 3) For simulation data and model dev see commit prior to October 7, 2025 code has
- ## diverged from that simulated data structure.
- ## *Could be an alt branch*
-
-## 4) For multi-method fits see commit prior to December 8, 2025.
- ## On this date we decided to pursue only the quantile random forest
- ## Not hard to recover this code if we want to go back to multiple methods.
- ## *Could be an alt branch*
+## 4) Due to a series of issues in using tune::tune_grid() and the custom pinball metric,
+ ## the tidymodels ecosystem is used, but not entirely. Many of the targets and 
+ ## dynamic branching used in this workflow steps outside of canned tidymodels
 
 
 #### Setup  -----------------------------------------------------------------------
@@ -77,7 +75,8 @@ data_input_targets <- tar_plan(
 #### A bunch of parameters --------------------------------------------------------
 parameter_targets <- tar_plan(
 
-  ## Fitting focus -- "Human" or "non-human"
+  ## Fitting focus -- "Human" or "non-human". For the manuscript only "non-human"
+   ## is relevant
 , tar_target(fitting_focus, "non-human")
 
   ## Scale to fit on ('logit' or 'prob')
@@ -600,7 +599,8 @@ prediction_setup_targets <- tar_plan(
    , tibble(
       chunk = Africa_covariate_set |>
         mutate(Species = factor(Species, levels = levels(model_data_updated$Species))) |>
-        mutate(N_as_pred = log(100), Outbreak_Numeric = NA) |>
+        ## Mean in dataset
+        mutate(N_as_pred = log(71), Outbreak_Numeric = NA) |>
         mutate(y = NA, .after = index) |>
         ## irrelevant because this is just an index column and it means nothing for out of sample predictions
         mutate(chunk_up = floor(index / 2500) + 1, raw_id = 1, .after = index) |>

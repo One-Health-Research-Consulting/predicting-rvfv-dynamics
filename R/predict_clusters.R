@@ -79,7 +79,8 @@ predict_clusters <- function(preds, dat, cutoff_tibble, color_vec) {
     seq_along(bootnames)
  , .f = function(i) {
    
-   tfname <- paste0("outputs/predicted_groups/preds_wider_", bootnames[i], ".Rds")
+   #tfname <- paste0("outputs/predicted_groups/preds_wider_", bootnames[i], ".Rds")
+   tfname <- paste0("outputs/predicted_groups/preds_", bootnames[i], ".Rds")
    if (file.exists(tfname)) return(tfname)
    print(i)
 
