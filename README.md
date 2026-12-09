@@ -1,6 +1,18 @@
 
 <!-- README.Rmd generates README.pdf. Edit here to change that file -->
 
+# Beyond Epidemic and Inter-Epidemic: Predicting the Spectrum of Rift Valley Fever Dynamics Across Africa
+
+<!-- badges: start -->
+
+[![License (for code):
+MIT](https://img.shields.io/badge/License%20(for%20code)-MIT-green.svg)](https://opensource.org/licenses/MIT)
+[![License:
+CC0-1.0](https://img.shields.io/badge/License%20(for%20data)-CC0_1.0-lightgrey.svg)](http://creativecommons.org/publicdomain/zero/1.0/)
+[![License:
+CC-BY-4.0](https://img.shields.io/badge/License%20(for%20text)-CC_BY_4.0-blue.svg)](http://creativecommons.org/publicdomain/zero/1.0/)
+<!-- badges: end -->
+
 #### Project Description
 
 - Repo that holds a Quantile Random Forest pipeline for predicting the
